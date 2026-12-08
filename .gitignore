@@ -7,3 +7,4 @@ test/cdragon-fixture.json
 deploy-log.txt
 tu-dong-log.txt
 public/data/*.json
+_to_delete/
