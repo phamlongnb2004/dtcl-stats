@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DTCL Stats – Thống Kê Meta TFT & Đội Hình DTCL</title>
+  <meta name="description" content="Thống kê meta Đấu Trường Chân Lý: đội hình mạnh nhất, tỉ lệ thắng tướng, trang bị chuẩn — cập nhật từ dữ liệu trận đấu rank cao.">
+  <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Bỏ qua nội dung</a>
+  <header class="site-header">
+    <div class="container header-top">
+      <a class="logo" href="/" data-link>
+        <img src="/assets/logo.svg" alt="" width="38" height="38">
+        <span><b id="site-name">DTCL STATS</b><small id="site-tagline">Guides &amp; Stats</small></span>
+      </a>
+      <div class="search">
+        <input id="search" type="search" placeholder="Tìm tướng, đội hình, trang bị..." autocomplete="off" aria-label="Tìm kiếm">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2a8 8 0 0 1 6.3 12.9l5.4 5.4-1.4 1.4-5.4-5.4A8 8 0 1 1 10 2zm0 2a6 6 0 1 0 0 12 6 6 0 0 0 0-12z"/></svg>
+        <div id="search-results" class="search-results" hidden></div>
+      </div>
+      <button class="menu-btn" id="menu-btn" aria-label="Mở menu">☰</button>
+    </div>
+    <nav class="main-nav" id="main-nav"><div class="container" id="nav-items"></div></nav>
+  </header>
+  <div class="container"><div id="notice" class="notice" hidden></div></div>
+  <main id="main" class="container"><div class="loading">Đang tải dữ liệu…</div></main>
+  <footer class="site-footer" id="footer"></footer>
+  <script type="module" src="/assets/app.js"></script>
+</body>
+</html>

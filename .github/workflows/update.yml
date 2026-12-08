@@ -1,0 +1,49 @@
+# Chạy trên máy chủ GitHub (không cần bật máy tính): 6 giờ/lần lấy số liệu mới từ Riot API rồi đẩy web lên Cloudflare.
+# Cần 3 secret trong repo: Settings → Secrets and variables → Actions → New repository secret
+#   RIOT_API_KEY           key Personal của Riot (không dùng key dev vì hết hạn sau 24h)
+#   CLOUDFLARE_API_TOKEN   token mẫu "Edit Cloudflare Workers"
+#   CLOUDFLARE_ACCOUNT_ID  Account ID (trang Workers & Pages, cột bên phải)
+name: Cap nhat so lieu va deploy
+on:
+  schedule:
+    - cron: '17 */6 * * *'   # 00:17, 06:17, 12:17, 18:17 UTC (07:17, 13:17, 19:17, 01:17 giờ VN)
+  workflow_dispatch:          # bấm "Run workflow" để chạy ngay
+concurrency:
+  group: update
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Lấy kho trận đã lưu lần trước
+        uses: actions/cache/restore@v4
+        with:
+          path: data
+          key: tft-data-${{ github.run_id }}
+          restore-keys: tft-data-
+      - name: Crawl + thống kê (chưa có RIOT_API_KEY thì dùng dữ liệu giả lập để web vẫn lên)
+        run: |
+          if [ -n "$RIOT_API_KEY" ]; then node scripts/update.js; else echo "Chưa có RIOT_API_KEY → dữ liệu giả lập"; rm -rf data; npm run demo; fi
+        env:
+          RIOT_API_KEY: ${{ secrets.RIOT_API_KEY }}
+          PLATFORM: vn2
+          REGION: sea
+          MAX_PLAYERS: 300
+          MATCHES_PER_PLAYER: 20
+          DAYS: 7
+      - name: Lưu kho trận cho lần sau
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: data
+          key: tft-data-${{ github.run_id }}
+      - name: Đẩy lên Cloudflare
+        run: npx --yes wrangler@4 deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

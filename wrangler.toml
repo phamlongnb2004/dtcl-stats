@@ -1,0 +1,8 @@
+# DTCL Stats – web tĩnh chạy trên Cloudflare Workers (Static Assets, gói Free)
+name = "dtcl-stats"
+compatibility_date = "2026-11-01"
+
+[assets]
+directory = "./public"
+# /units/ahri/, /comps/... đều trả index.html để app tự định tuyến
+not_found_handling = "single-page-application"
