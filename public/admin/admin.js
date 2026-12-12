@@ -1163,8 +1163,8 @@ function barList(rows, { label = x => esc(x), total = null, more = 8, cols = ['L
     <span class="bl-n">${nf(r[1])}${r.length > 2 ? `<small>${nf(r[2])} người</small>` : `<small>${pct(r[1], sum)}</small>`}</span></li>`;
   return `<ul class="bl">${rows.map(li).join('')}</ul>${rows.length > more ? `<button class="btn link bl-more" type="button">Xem thêm ${rows.length - more}</button>` : ''}`;
 }
-function chartSvg(series, unit) {
-  const W = 640, H = 190, P = { l: 34, r: 8, t: 10, b: 24 };
+function chartSvg(series, unit, cw = 640) {
+  const W = Math.max(300, Math.round(cw)), H = W < 560 ? 190 : 240, P = { l: 34, r: 8, t: 10, b: 24 };
   const n = series.length, maxV = Math.max(4, ...series.map(s => s.v));
   const step = Math.pow(10, Math.floor(Math.log10(maxV))) / (maxV / Math.pow(10, Math.floor(Math.log10(maxV))) > 5 ? 0.5 : maxV / Math.pow(10, Math.floor(Math.log10(maxV))) > 2 ? 1 : 2);
   const top = Math.ceil(maxV / step) * step;
@@ -1208,7 +1208,7 @@ async function statsView(el) {
       <div><dt>Người mới / quay lại</dt><dd>${nf(t.newV)}<small>/ ${nf(t.retV)}</small></dd></div>
     </dl></section>
     <section class="card"><div class="card-h"><h2>Lượt xem theo ${d.unit === 'hour' ? 'giờ' : 'ngày'}</h2><span class="legend"><i class="lg-bar"></i>Lượt xem <i class="lg-ln"></i>Người xem</span></div>
-      <div class="card-b chart-wrap">${chartSvg(d.series, d.unit)}<p class="chart-cap muted" id="cap">Chạm vào cột để xem số liệu từng ${d.unit === 'hour' ? 'giờ' : 'ngày'}.</p></div></section>
+      <div class="card-b chart-wrap">${chartSvg(d.series, d.unit, el.clientWidth - (innerWidth > 760 ? 34 : 30))}<p class="chart-cap muted" id="cap">Chạm vào cột để xem số liệu từng ${d.unit === 'hour' ? 'giờ' : 'ngày'}.</p></div></section>
     <div class="st-grid">
       <section class="card"><div class="card-h"><h2>Giờ trong ngày</h2><span class="muted">Giờ Việt Nam</span></div><div class="card-b">${miniBars(d.hours, d.hours.map((_, i) => `${i}h`))}</div></section>
       <section class="card"><div class="card-h"><h2>Ngày trong tuần</h2></div><div class="card-b">${miniBars([1, 2, 3, 4, 5, 6, 0].map(i => d.wdays[i]), [1, 2, 3, 4, 5, 6, 0].map(i => WD[i]))}</div></section>
