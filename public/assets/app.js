@@ -1658,7 +1658,7 @@ function unlockCard(c) {
   const stat = u && u.games ? `<div class="ul-stat"><span>Có ở <b>${pctf(u.pick)}</b> bàn</span><span>TB <b class="${avgClass(u.avg)}">${fmt(u.avg)}</b></span><span>Top 4 <b>${pctf(u.top4)}</b></span></div>` : '';
   return `<article class="ul-card" data-cost="${c.cost}" data-s="${esc(slug(`${c.name} ${c.en || ''} ${c.text}`))}">
     <span class="ul-img img cost-${c.cost}">${img(u?.icon, c.name)}</span>
-    <div class="ul-body"><div class="ul-top"><b class="ul-name">${name}</b><span class="ul-cost costc-${Math.min(c.cost, 5)}">${c.cost} vàng</span>${ulLevel(c)}${u?.tier ? tierBox(u.tier, 1) : ''}</div>
+    <div class="ul-body"><div class="ul-top"><b class="ul-name">${name}</b><span class="ul-cost costc-${c.cost}">${c.cost} vàng</span>${ulLevel(c)}${u?.tier ? tierBox(u.tier, 1) : ''}</div>
       <p class="ul-cond">${condHtml(c)}</p>${c.note ? `<p class="ul-note">${esc(c.note)}</p>` : ''}${stat}</div></article>`;
 }
 function pageUnlocks(q) {
@@ -1694,7 +1694,7 @@ function pageUnlocks(q) {
     <div class="panel" id="ul-empty" hidden>Không có tướng nào khớp.</div>
   </div><aside>
     <div class="panel ul-rules"><h3>Luật mở khoá</h3><ol>${(U.rules || []).map(r => `<li>${esc(r)}</li>`).join('')}</ol></div>
-    ${played.length ? `<div class="panel"><h3>Tướng mở khoá hay được chơi</h3><ol class="ul-top5">${played.map(c => `<li><a class="uname" href="/units/${esc(c.unit.slug)}/"><span class="img cost-${Math.min(c.cost, 5)}">${img(c.unit.icon, c.name)}</span>${esc(c.name)}</a><span class="num">${pctf(c.unit.pick)}</span></li>`).join('')}</ol><p class="ul-note">Tỉ lệ bàn cuối trận có tướng này, tính từ ${sample()} xếp hạng.</p></div>` : ''}
+    ${played.length ? `<div class="panel"><h3>Tướng mở khoá hay được chơi</h3><ol class="ul-top5">${played.map(c => `<li><a class="uname" href="/units/${esc(c.unit.slug)}/"><span class="img cost-${c.cost}">${img(c.unit.icon, c.name)}</span>${esc(c.name)}</a><span class="num">${pctf(c.unit.pick)}</span></li>`).join('')}</ol><p class="ul-note">Tỉ lệ bàn cuối trận có tướng này, tính từ ${sample()} xếp hạng.</p></div>` : ''}
     <div class="panel ul-src"><h3>Nguồn</h3><p>Điều kiện lấy từ ghi chú bản cập nhật ${esc(U.patch || '')} của Riot và wiki, cập nhật ${esc(updated)}. Riot có thể đổi điều kiện ở bản sau, trong game xem ở sách bộ sưu tập.</p><ul>${(U.sources || []).map(x => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener nofollow">${esc(x.name)}</a></li>`).join('')}</ul></div>
   </aside></div>`;
 }
