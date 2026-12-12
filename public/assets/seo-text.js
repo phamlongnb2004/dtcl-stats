@@ -113,6 +113,15 @@ export function seoText(meta = {}) {
       desc: `Công cụ xếp đội hình DTCL (TFT) mùa ${set}: kéo thả tướng lên bàn cờ, xem tộc hệ kích hoạt, copy mã đội hình dán vào game.`,
       h1: `Team Builder – Tự Xếp Đội Hình DTCL Mùa ${set}`,
     }),
+    unlocks: U => {
+      const us = U?.set ?? set;
+      const k = U?.champions?.length || '';
+      return {
+        title: T(`Cách Mở Khoá Tướng DTCL Mùa ${us} – Điều Kiện ${k} Tướng`),
+        desc: `Cách mở khoá ${k} tướng DTCL (TFT) mùa ${us}: điều kiện từng tướng, cấp cần đạt, luật mở khoá và tướng mở khoá được chơi nhiều nhất ở máy chủ Việt Nam.`,
+        h1: `Cách Mở Khoá Tướng DTCL Mùa ${us}`,
+      };
+    },
     notFound: () => ({ title: T('Không tìm thấy'), desc: '', h1: '404' }),
   };
 }

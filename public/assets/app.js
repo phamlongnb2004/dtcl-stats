@@ -4,18 +4,20 @@ import { FORMATS, render as renderShare } from './share.js';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const D = { meta: {}, comps: [], units: [], items: [], traits: [], augments: [], boards: {}, posts: [], pages: [], movers: null, regions: null, odds: null, site: {} };
+const D = { meta: {}, comps: [], units: [], items: [], traits: [], augments: [], boards: {}, unlocks: null, posts: [], pages: [], movers: null, regions: null, odds: null, site: {} };
 const by = {};
 
 // ---------- tải dữ liệu
 async function load() {
   const get = async (f, fb) => { try { const r = await fetch(f.startsWith('/') ? f : `/data/${f}`, { cache: 'no-cache' }); if (!r.ok || !(r.headers.get('content-type') || '').includes('json')) return fb; return await r.json(); } catch { return fb; } };
-  const [meta, comps, units, items, traits, posts, movers, regions, odds, live, augments] = await Promise.all([
+  const [meta, comps, units, items, traits, posts, movers, regions, odds, live, augments, unlocks] = await Promise.all([
     get('meta.json', {}), get('comps.json', []), get('units.json', []), get('items.json', []), get('traits.json', []), get('posts.json', { posts: [], pages: [] }),
     get('movers.json', null), get('regions.json', null), get('odds.json', null),
     // cài đặt từ trang admin (thông báo, ghim/ẩn đội hình, bài viết mới) — không có thì web vẫn chạy bình thường
     get('/api/live', { site: {}, posts: [], pages: [] }),
     get('augments.json', []),
+    // điều kiện mở khoá tướng (content/unlocks.json → public/data/unlocks.json); không có thì ẩn trang
+    get('unlocks.json', null),
   ]);
   const site = live.site || {};
   // bài viết từ trang admin: cùng đường dẫn thì bản admin thay bản có sẵn
@@ -52,6 +54,7 @@ async function load() {
   by.traitSlug = Object.fromEntries(traits.map(t => [t.slug, t]));
   by.augId = Object.fromEntries(D.augments.map(a => [a.id, a]));
   by.augSlug = Object.fromEntries(D.augments.map(a => [a.slug, a]));
+  D.unlocks = unlocks?.champions?.length ? unlocks : null;
 }
 const pinned = () => (D.site.pinned || []).map(id => by.comp[id]).filter(c => c && D.comps.includes(c));
 const SERVER = { vn2: 'Việt Nam', kr: 'Hàn Quốc', jp1: 'Nhật Bản', euw1: 'Châu Âu', eun1: 'Bắc Âu', na1: 'Bắc Mỹ', br1: 'Brazil', tw2: 'Đài Loan', th2: 'Thái Lan', sg2: 'Singapore', ph2: 'Philippines', oc1: 'Châu Đại Dương', tr1: 'Thổ Nhĩ Kỳ', ru: 'Nga', la1: 'Mỹ Latinh Bắc', la2: 'Mỹ Latinh Nam', me1: 'Trung Đông' };
@@ -1591,6 +1594,61 @@ function builderInit(q) {
 const hashN = s => [...String(s || '')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 const authorOf = p => p.author || D.meta.author || D.meta.siteName || '';
 const readMin = p => p.minutes || Math.max(1, Math.round(String(p.html || '').replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length / 200));
+// ---------- MỞ KHOÁ TƯỚNG (tướng không có sẵn trong cửa hàng, phải làm điều kiện trong trận)
+function condHtml(c) {
+  return (c.parts || [{ text: c.text }]).map(p => p.unit ? `<a class="ul-ref" href="/units/${esc(p.unit.slug)}/">${img(p.unit.icon, p.unit.name, `cost-${p.unit.cost}`)}${esc(p.unit.name)}</a>`
+    : p.trait ? `<a class="ul-ref" href="/traits/${esc(p.trait.slug)}/">${img(p.trait.icon, p.trait.name, 'tr')}${esc(p.trait.name)}</a>`
+    : p.item ? `<a class="ul-ref" href="/items/${esc(p.item.slug)}/">${img(p.item.icon, p.item.name)}${esc(p.item.name)}</a>`
+    : p.em ? `<b>${esc(p.text)}</b>` : esc(p.text)).join('');
+}
+const ulLevel = c => (c.level ? `<span class="ul-lv">Cấp ${c.level}+</span>` : '');
+function unlockCard(c) {
+  const u = c.unit;
+  const name = u ? `<a href="/units/${esc(u.slug)}/">${esc(c.name)}</a>` : esc(c.name);
+  const stat = u && u.games ? `<div class="ul-stat"><span>Có ở <b>${pctf(u.pick)}</b> bàn</span><span>TB <b class="${avgClass(u.avg)}">${fmt(u.avg)}</b></span><span>Top 4 <b>${pctf(u.top4)}</b></span></div>` : '';
+  return `<article class="ul-card" data-cost="${c.cost}" data-s="${esc(slug(`${c.name} ${c.en || ''} ${c.text}`))}">
+    <span class="ul-img img cost-${Math.min(c.cost, 5)}">${img(u?.icon, c.name)}</span>
+    <div class="ul-body"><div class="ul-top"><b class="ul-name">${name}</b><span class="ul-cost costc-${Math.min(c.cost, 5)}">${c.cost} vàng</span>${ulLevel(c)}${u?.tier ? tierBox(u.tier, 1) : ''}</div>
+      <p class="ul-cond">${condHtml(c)}</p>${c.note ? `<p class="ul-note">${esc(c.note)}</p>` : ''}${stat}</div></article>`;
+}
+function pageUnlocks(q) {
+  const U = D.unlocks;
+  setSeo(SEO().unlocks(U));
+  if (!U) return `${crumb([['Mở khoá tướng']])}<h1>Cách Mở Khoá Tướng DTCL</h1><div class="panel empty-note"><b>Chưa có dữ liệu mở khoá tướng.</b><p>Thêm file content/unlocks.json rồi chạy lại cập nhật.</p></div>`;
+  const list = U.champions;
+  const costs = [...new Set(list.map(c => c.cost))].sort((a, b) => a - b);
+  const played = list.filter(c => c.unit?.games).sort((a, b) => b.unit.pick - a.unit.pick).slice(0, 5);
+  setTimeout(() => {
+    const st = { q: '', cost: q.get('cost') ? +q.get('cost') : 0 };
+    const draw = () => {
+      const qq = slug(st.q);
+      let shown = 0;
+      $$('.ul-card').forEach(el => { const ok = (!st.cost || +el.dataset.cost === st.cost) && (!qq || el.dataset.s.includes(qq)); el.hidden = !ok; if (ok) shown++; });
+      $$('.ul-group').forEach(g => { g.hidden = !$$('.ul-card', g).some(el => !el.hidden); });
+      $('#ul-empty').hidden = !!shown;
+      $$('#ul-cost button').forEach(b => b.classList.toggle('on', +b.dataset.c === st.cost));
+    };
+    $$('#ul-cost button').forEach(b => { b.onclick = () => { st.cost = +b.dataset.c; draw(); }; });
+    $('#ul-q').oninput = e => { st.q = e.target.value; draw(); };
+    draw();
+  });
+  const updated = U.updated ? new Date(U.updated).toLocaleDateString('vi-VN') : '';
+  return `${crumb([['Tướng DTCL', '/units/'], ['Mở khoá tướng']])}
+  <h1>${esc(SEO().unlocks(U).h1)}</h1>
+  <p class="intro">Mùa ${esc(U.set)}${U.setName ? ` (${esc(U.setName)})` : ''} có <b>${list.length}${U.total ? ` trên ${U.total}` : ''} tướng</b> không có sẵn trong cửa hàng. Muốn mua được, bạn phải làm đúng điều kiện của tướng đó ngay trong trận. Dưới đây là điều kiện của từng tướng, xếp theo giá.</p>
+  ${U.setMatch ? '' : `<div class="demo-flag">Điều kiện dưới đây là của <b>Mùa ${esc(U.set)}</b>, còn số liệu trên web đang là Mùa ${esc(U.siteSet)}. Ảnh tướng và số liệu trận sẽ hiện khi web lấy được số liệu Mùa ${esc(U.set)}.</div>`}
+  <div class="with-sidebar"><div>
+    <div class="ul-tools"><div class="tabs" id="ul-cost"><button data-c="0">Tất cả</button>${costs.map(c => `<button data-c="${c}">${c} vàng</button>`).join('')}</div>
+      <input id="ul-q" class="tb-input" type="search" placeholder="Tìm tướng, tộc hệ…" autocomplete="off"></div>
+    ${costs.map(cost => `<section class="ul-group"><h2>Tướng ${cost} vàng</h2><div class="ul-grid">${list.filter(c => c.cost === cost).map(unlockCard).join('')}</div></section>`).join('')}
+    <div class="panel" id="ul-empty" hidden>Không có tướng nào khớp.</div>
+  </div><aside>
+    <div class="panel ul-rules"><h3>Luật mở khoá</h3><ol>${(U.rules || []).map(r => `<li>${esc(r)}</li>`).join('')}</ol></div>
+    ${played.length ? `<div class="panel"><h3>Tướng mở khoá hay được chơi</h3><ol class="ul-top5">${played.map(c => `<li><a class="uname" href="/units/${esc(c.unit.slug)}/"><span class="img cost-${Math.min(c.cost, 5)}">${img(c.unit.icon, c.name)}</span>${esc(c.name)}</a><span class="num">${pctf(c.unit.pick)}</span></li>`).join('')}</ol><p class="ul-note">Tỉ lệ bàn cuối trận có tướng này, tính từ ${sample()} xếp hạng.</p></div>` : ''}
+    <div class="panel ul-src"><h3>Nguồn</h3><p>Điều kiện lấy từ ghi chú bản cập nhật ${esc(U.patch || '')} của Riot và wiki, cập nhật ${esc(updated)}. Riot có thể đổi điều kiện ở bản sau, trong game xem ở sách bộ sưu tập.</p><ul>${(U.sources || []).map(x => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener nofollow">${esc(x.name)}</a></li>`).join('')}</ul></div>
+  </aside></div>`;
+}
+
 // Ảnh bìa: ảnh bài viết tự chọn; không có thì lấy ảnh Linh Thú hoặc ảnh tướng chính thức của Riot (cố định theo bài)
 function postArt(p) {
   if (p.cover) return { src: p.cover, alt: p.title, kind: 'cover' };
@@ -1632,6 +1690,7 @@ function route() {
   else if (a === 'luyen-tap') html = pagePractice(q);
   else if (a === 'may-tinh-roll') html = pageRollTools(q);
   else if (a === 'tao-tier-list') html = pageTierMaker(q);
+  else if (a === 'mo-khoa-tuong') html = pageUnlocks(q);
   else if (a === 'bang-xep-hang' && D.meta.hasLeaderboard) html = pageLeaderboard(q);
   else if (a === 'category' && b) html = pageCategory(b);
   else { const p = D.posts.find(x => x.slug === a) || D.pages.find(x => x.slug === a); html = p ? pagePost(p) : page404(); }
@@ -1668,6 +1727,7 @@ const ICONS = {
   globe: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.9 6h-3a15 15 0 0 0-1.3-4 8 8 0 0 1 4.3 4zM12 4c.8 1.1 1.6 2.6 2 4h-4c.4-1.4 1.2-2.9 2-4zM4.3 14a8 8 0 0 1 0-4h3.4a16 16 0 0 0 0 4zm.8 2h3a15 15 0 0 0 1.3 4 8 8 0 0 1-4.3-4zm3-8h-3a8 8 0 0 1 4.3-4 15 15 0 0 0-1.3 4zM12 20c-.8-1.1-1.6-2.6-2-4h4c-.4 1.4-1.2 2.9-2 4zm2.3-6H9.7a14 14 0 0 1 0-4h4.6a14 14 0 0 1 0 4zm.3 5.9a15 15 0 0 0 1.3-3.9h3a8 8 0 0 1-4.3 4zM16.3 14a16 16 0 0 0 0-4h3.4a8 8 0 0 1 0 4z',
   hex: 'M12 2l8.66 5v10L12 22l-8.66-5V7zm0 4.3L7.4 9v6l4.6 2.7 4.6-2.7V9z',
   grid: 'M12 2l4 2.3v4.6L12 11 8 8.9V4.3zM6 11l4 2.3v4.6L6 20l-4-2.1v-4.6zm12 0l4 2.3v4.6L18 20l-4-2.1v-4.6z',
+  lock: 'M7 10V7a5 5 0 0 1 10 0v3h1a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zm2 0h6V7a3 3 0 0 0-6 0z',
   target: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16zm0 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6z',
 };
 function frame() {
@@ -1676,6 +1736,7 @@ function frame() {
   $('#site-tagline').textContent = m.tagline || '';
   const patchPost = D.posts.find(p => /cập nhật/i.test(p.category || ''));
   const nav = [['fire', `Đội Hình Mùa ${set()}`, '/comps/', 'comps'], ['user', 'Tướng', '/units/', 'units'], ['box', 'Trang Bị', '/items/', 'items'], ['hex', 'Lõi', '/augments/', 'augments'], ['grid', 'Team Builder', '/team-builder/', 'team-builder'],
+    ...(D.unlocks ? [['lock', 'Mở Khoá Tướng', '/mo-khoa-tuong/', 'mo-khoa-tuong']] : []),
     ['trend', 'Ai Lên Ai Xuống', '/ai-len-ai-xuong/', 'ai-len-ai-xuong'], ['globe', `VN vs ${D.meta.comparePlatform ? serverName(D.meta.comparePlatform).replace('Hàn Quốc', 'Hàn') : 'Hàn'}`, '/so-sanh-server/', 'so-sanh-server'],
     ...(D.meta.hasLeaderboard ? [['trophy', 'Bảng Xếp Hạng', '/bang-xep-hang/', 'bang-xep-hang']] : []), ['calc', 'Máy Tính Roll', '/may-tinh-roll/', 'may-tinh-roll'], ['list', 'Tạo Tier List', '/tao-tier-list/', 'tao-tier-list'], ['target', 'Luyện Tập', '/luyen-tap/', 'luyen-tap'], ['table', 'Bảng Tỷ Lệ', '/table/', 'table'], ['sync', `Cập Nhật TFT ${pv()}`, patchPost ? `/${patchPost.slug}/` : '/category/cap-nhat/', patchPost?.slug || 'category']];
   $('#nav-items').innerHTML = nav.map(([i, t, h, s]) => `<a href="${h}" data-sec="${s}"><svg viewBox="0 0 24 24"><path d="${ICONS[i]}"/></svg>${esc(t)}</a>`).join('');
@@ -1699,7 +1760,7 @@ function frame() {
       <p class="foot-stat"><span>Bản ${esc(pv())}</span><span>${sample()}</span><span>Cập nhật ${timeAgo(m.updatedAt)}</span></p>
       <button type="button" class="btn ghost sm install-app" hidden><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M11 3h2v9.6l3.3-3.3 1.4 1.4L12 16.4l-5.7-5.7 1.4-1.4 3.3 3.3zM5 19h14v2H5z"/></svg>Cài MetaCoVN lên máy</button>
       ${socials.length ? `<div class="socials">${socials.map(([k, u]) => `<a class="soc soc-${k}" href="${esc(u)}" ${k === 'email' ? '' : 'target="_blank" rel="noopener"'} title="${NAMES[k]}" aria-label="${NAMES[k]}"><svg viewBox="0 0 24 24"><path d="${SOC[k]}"/></svg></a>`).join('')}</div>` : ''}</div>
-    <div><h4>Tra cứu</h4><ul><li><a href="/comps/">Đội hình</a></li><li><a href="/units/">Tướng</a></li><li><a href="/items/">Trang bị</a></li><li><a href="/traits/">Tộc hệ</a></li><li><a href="/augments/">Lõi nâng cấp</a></li><li><a href="/team-builder/">Team Builder</a></li></ul></div>
+    <div><h4>Tra cứu</h4><ul><li><a href="/comps/">Đội hình</a></li><li><a href="/units/">Tướng</a></li><li><a href="/items/">Trang bị</a></li><li><a href="/traits/">Tộc hệ</a></li><li><a href="/augments/">Lõi nâng cấp</a></li><li><a href="/team-builder/">Team Builder</a></li>${D.unlocks ? '<li><a href="/mo-khoa-tuong/">Mở khoá tướng</a></li>' : ''}</ul></div>
     <div><h4>Mùa ${esc(set())}${lbl ? ` · ${esc(lbl)}` : ''}</h4><ul><li><a href="/may-tinh-roll/">Máy tính roll</a></li><li><a href="/tao-tier-list/">Tự tạo tier list</a></li>${D.meta.hasLeaderboard ? '<li><a href="/bang-xep-hang/">Bảng xếp hạng</a></li>' : ''}<li><a href="/table/">Bảng tỷ lệ</a></li><li><a href="/ai-len-ai-xuong/">Ai lên, ai xuống</a></li><li><a href="/so-sanh-server/">Việt Nam vs Hàn Quốc</a></li><li><a href="/luyen-tap/">Góc luyện tập</a></li>${cats.map(c => `<li><a href="/category/${slug(c)}/">${esc(c)}</a></li>`).join('')}</ul></div>
     <div><h4>Thông tin</h4><ul>${D.pages.filter(p => p.group === 'Thông Tin').map(p => `<li><a href="/${p.slug}/">${esc(p.title)}</a></li>`).join('')}${D.pages.some(p => p.slug === 'lien-he') ? '' : '<li><a href="/lien-he/">Liên hệ</a></li>'}</ul></div>
   </div><div class="legal"><span>© ${new Date().getFullYear()} ${esc(m.siteName || '')}${m.contactEmail ? ` · <a href="mailto:${esc(m.contactEmail)}">${esc(m.contactEmail)}</a>` : ''}</span>
@@ -1715,6 +1776,7 @@ function frame() {
     ...D.traits.map(t => ({ t: t.name, h: `/traits/${t.slug}/`, k: 'Tộc hệ', icon: t.icon })),
     ...D.augments.map(a => ({ t: a.name, h: `/augments/${a.slug}/`, k: 'Lõi', icon: a.icon })),
     ...D.posts.map(p => ({ t: p.title, h: `/${p.slug}/`, k: 'Bài viết' })),
+    ...(D.unlocks ? [{ t: `Cách mở khoá tướng Mùa ${D.unlocks.set}`, h: '/mo-khoa-tuong/', k: 'Hướng dẫn' }, ...D.unlocks.champions.filter(c => !c.unit).map(c => ({ t: `${c.name} (mở khoá)`, h: '/mo-khoa-tuong/', k: 'Mở khoá' }))] : []),
   ].map(x => ({ ...x, s: slug(x.t) }));
   const box = $('#search-results'), input = $('#search');
   input.oninput = () => {

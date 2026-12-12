@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { paths, config } from '../lib/env.js';
 import { buildSeo } from './seo.js';
+import { buildUnlocks } from './unlocks.js';
 import { slugify } from '../lib/util.js';
 import { markdown, plainText } from '../public/assets/md.js';
 
@@ -62,5 +63,7 @@ fs.writeFileSync(path.join(paths.out, 'posts.json'), JSON.stringify({ posts, pag
 // Tỉ lệ cửa hàng cho máy tính roll ở Góc luyện tập
 try { fs.copyFileSync(path.join(paths.content, 'odds.json'), path.join(paths.out, 'odds.json')); } catch { /* không có file */ }
 console.log(`Nội dung: ${posts.length} bài viết, ${pages.length} trang`);
+// Điều kiện mở khoá tướng (content/unlocks.json) ghép với ảnh tướng và số liệu trận → public/data/unlocks.json
+buildUnlocks();
 await buildSeo();
 

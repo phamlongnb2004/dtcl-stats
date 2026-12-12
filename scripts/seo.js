@@ -26,6 +26,7 @@ export async function buildSeo() {
   const comps = readJson('comps.json', []), units = readJson('units.json', []), items = readJson('items.json', []);
   const traits = readJson('traits.json', []), posts = readJson('posts.json', { posts: [], pages: [] });
   const augments = readJson('augments.json', []);
+  const unlocks = readJson('unlocks.json', null);
   const S = seoText(meta);
   const site = config.siteUrl;
 
@@ -54,6 +55,9 @@ export async function buildSeo() {
   add('/luyen-tap/', S.practice());
   add('/may-tinh-roll/', S.rollTools());
   add('/tao-tier-list/', S.tierMaker());
+  // Mở khoá tướng: in sẵn điều kiện từng tướng thành chữ để Google đọc được
+  if (unlocks?.champions?.length) add('/mo-khoa-tuong/', S.unlocks(unlocks),
+    `<ol>${(unlocks.rules || []).map(r => `<li>${esc(r)}</li>`).join('')}</ol><ul>${unlocks.champions.map(c => `<li><b>${esc(c.name)}</b> (${c.cost} vàng${c.level ? `, cấp ${c.level}+` : ''}): ${esc(c.text)}</li>`).join('')}</ul>`);
   if (meta.hasLeaderboard) add('/bang-xep-hang/', S.leaderboard());
   for (const p of [...(posts.posts || []), ...(posts.pages || [])]) {
     // Bài viết có tác giả, ngày đăng cho Google (Article); trang thông tin thì không
@@ -86,7 +90,7 @@ export async function buildSeo() {
   }
   fs.writeFileSync(MANIFEST, JSON.stringify(written));
   // xoá thư mục rỗng còn sót
-  for (const d of ['comps', 'units', 'items', 'traits', 'category', 'augments', 'team-builder']) {
+  for (const d of ['comps', 'units', 'items', 'traits', 'category', 'augments', 'team-builder', 'mo-khoa-tuong']) {
     const dir = path.join(paths.public, d);
     if (!fs.existsSync(dir)) continue;
     for (const sub of fs.readdirSync(dir)) { const p = path.join(dir, sub); if (fs.statSync(p).isDirectory() && !fs.readdirSync(p).length) fs.rmdirSync(p); }
