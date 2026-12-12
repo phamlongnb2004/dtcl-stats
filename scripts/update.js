@@ -14,3 +14,8 @@ for (const s of ['crawl', 'static', 'aggregate', 'content']) {
   const r = spawnSync(process.execPath, [path.join(ROOT, 'scripts', `${s}.js`)], { stdio: 'inherit' });
   if (r.status !== 0) process.exit(r.status);
 }
+
+// Sao lưu lên Backblaze B2 (lỗi mạng cũng không làm hỏng lần cập nhật)
+console.log('\n=== backup ===');
+spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'backup.js')], { stdio: 'inherit' });
+

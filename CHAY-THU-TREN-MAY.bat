@@ -6,3 +6,4 @@ where node >nul 2>nul || (echo Can cai Node.js tai https://nodejs.org roi chay l
 start "" http://localhost:3000
 node server.js
 pause
+

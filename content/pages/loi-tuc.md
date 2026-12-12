@@ -1,7 +1,6 @@
 ---
 title: Lợi Tức
 group: Hệ Thống
-icon: 💰
 ---
 Cuối mỗi vòng đấu người chơi nhận thêm vàng lợi tức dựa trên số vàng đang giữ.
 
@@ -17,3 +16,4 @@ Cuối mỗi vòng đấu người chơi nhận thêm vàng lợi tức dựa tr
 | 50 trở lên | +5 |
 
 > Giữ mốc 50 vàng giúp nhận tối đa lợi tức. Hãy kiểm tra lại khi có bản vá thay đổi kinh tế.
+

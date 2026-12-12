@@ -55,3 +55,4 @@ const raw = {
 };
 fs.writeFileSync(new URL('./cdragon-fixture.json', import.meta.url), JSON.stringify(raw));
 console.log('fixture ok');
+

@@ -18,3 +18,4 @@ git push -u origin main
 echo.
 echo Xong. Nho them 3 secret trong repo: Settings - Secrets and variables - Actions (xem README).
 pause
+

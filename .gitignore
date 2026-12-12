@@ -1,6 +1,7 @@
 node_modules/
 .env
-data/
+data/*
+!data/team-planner/
 test/cdragon-fixture.json
 .cloudflare-token.json
 .wrangler/
@@ -8,3 +9,4 @@ deploy-log.txt
 tu-dong-log.txt
 public/data/*.json
 _to_delete/
+

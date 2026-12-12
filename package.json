@@ -1,7 +1,7 @@
 {
-  "name": "dtcl-stats",
+  "name": "metacovn",
   "version": "1.0.0",
-  "description": "Web thống kê meta Đấu Trường Chân Lý (TFT): đội hình, tướng, trang bị, tộc hệ — dữ liệu lấy từ Riot API + CommunityDragon",
+  "description": "Web thống kê meta Đấu Trường Chân Lý (TFT): đội hình, tướng, trang bị, tộc hệ — dữ liệu lấy từ Riot API + Data Dragon (CommunityDragon dự phòng)",
   "author": "Phạm Thành Long (thlong)",
   "license": "UNLICENSED",
   "private": true,
@@ -13,7 +13,10 @@
     "aggregate": "node scripts/aggregate.js",
     "content": "node scripts/content.js",
     "update": "node scripts/update.js",
-    "demo": "node scripts/demo-matches.js && node scripts/static.js && node scripts/aggregate.js && node scripts/content.js",
+    "backup": "node scripts/backup.js",
+    "restore": "node scripts/restore.js",
+    "demo": "node scripts/demo-matches.js && node scripts/aggregate.js && node scripts/content.js",
     "dev": "node server.js"
   }
 }
+

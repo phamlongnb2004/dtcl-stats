@@ -1,47 +1,87 @@
-# Chạy trên máy chủ GitHub (không cần bật máy tính): 6 giờ/lần lấy số liệu mới từ Riot API rồi đẩy web lên Cloudflare.
-# Cần 3 secret trong repo: Settings → Secrets and variables → Actions → New repository secret
-#   RIOT_API_KEY           key Personal của Riot (không dùng key dev vì hết hạn sau 24h)
+# MetaCoVN chạy trên máy chủ GitHub — không cần bật máy tính.
+# Mở repo trên GitHub (cả điện thoại) › Actions › "MetaCoVN - cap nhat va day len" › Run workflow, chọn:
+#   day-len  : tính lại thống kê từ trận đã sao lưu trên B2 rồi đẩy web lên Cloudflare (dùng khi sửa code/giao diện)
+#   lay-tran : lấy thêm trận mới từ Riot API, tính lại, sao lưu B2 rồi đẩy lên (cần RIOT_API_KEY còn hạn)
+#
+# Secret cần có (Settings › Secrets and variables › Actions › New repository secret):
 #   CLOUDFLARE_API_TOKEN   token mẫu "Edit Cloudflare Workers"
-#   CLOUDFLARE_ACCOUNT_ID  Account ID (trang Workers & Pages, cột bên phải)
-name: Cap nhat so lieu va deploy
+#   CLOUDFLARE_ACCOUNT_ID  Account ID (Cloudflare › Workers & Pages, cột bên phải)
+#   B2_KEY_ID, B2_APP_KEY  key Backblaze B2 (giống trong file .env trên máy)
+#   RIOT_API_KEY           chỉ cần cho "lay-tran"; key dev hết hạn sau 24 giờ, nên đổi sang key production khi Riot duyệt
+#
+# Không bao giờ đẩy dữ liệu giả lập: thiếu trận hoặc thiếu secret thì dừng, web giữ nguyên bản cũ.
+name: MetaCoVN - cap nhat va day len
 on:
-  schedule:
-    - cron: '17 */6 * * *'   # 00:17, 06:17, 12:17, 18:17 UTC (07:17, 13:17, 19:17, 01:17 giờ VN)
-  workflow_dispatch:          # bấm "Run workflow" để chạy ngay
+  workflow_dispatch:
+    inputs:
+      che_do:
+        description: 'day-len = tinh lai tu tran da luu + day web | lay-tran = lay tran moi tu Riot + day web'
+        required: true
+        default: day-len
+        type: choice
+        options: [day-len, lay-tran]
+  # Tự động 6 giờ/lần: bỏ dấu # ở 2 dòng dưới khi đã có key Riot production
+  # schedule:
+  #   - cron: '17 */6 * * *'
 concurrency:
-  group: update
+  group: metacovn
   cancel-in-progress: false
 jobs:
-  update:
+  run:
     runs-on: ubuntu-latest
-    timeout-minutes: 340
+    timeout-minutes: 300
+    env:
+      PLATFORM: vn2
+      REGION: sea
+      TIERS: CHALLENGER,GRANDMASTER,MASTER
+      MAX_PLAYERS: 300
+      MATCHES_PER_PLAYER: 20
+      DAYS: 7
+      COMPARE_PLATFORM: kr
+      COMPARE_REGION: asia
+      COMPARE_MAX_PLAYERS: 100
+      COMPARE_MATCHES_PER_PLAYER: 10
+      LATEST_PATCH_ONLY: 'true'
+      LOCALE: vi_vn
+      CDRAGON_CHANNEL: latest
+      DDRAGON: all
+      SITE_NAME: MetaCoVN
+      SITE_TAGLINE: Meta TFT & Đội Hình DTCL
+      SITE_URL: https://metacovn.com
+      CONTACT_EMAIL: phamthanhlong.contact@gmail.com
+      AUTHOR_NAME: Phạm Thành Long
+      RIOT_VERIFICATION: d7c5eef7-cd58-4a5e-9a9d-4f1f244602fb
+      B2_BUCKET: metacovn-saoluu
+      B2_KEY_ID: ${{ secrets.B2_KEY_ID }}
+      B2_APP_KEY: ${{ secrets.B2_APP_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Lấy kho trận đã lưu lần trước
-        uses: actions/cache/restore@v4
-        with:
-          path: data
-          key: tft-data-${{ github.run_id }}
-          restore-keys: tft-data-
-      - name: Crawl + thống kê (chưa có RIOT_API_KEY thì dùng dữ liệu giả lập để web vẫn lên)
+      - name: Kiểm tra secret
         run: |
-          if [ -n "$RIOT_API_KEY" ]; then node scripts/update.js; else echo "Chưa có RIOT_API_KEY → dữ liệu giả lập"; rm -rf data; npm run demo; fi
+          miss=""
+          for k in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID B2_KEY_ID B2_APP_KEY; do [ -n "${!k}" ] || miss="$miss $k"; done
+          if [ "${{ inputs.che_do || 'lay-tran' }}" = "lay-tran" ] && [ -z "$RIOT_API_KEY" ]; then miss="$miss RIOT_API_KEY"; fi
+          if [ -n "$miss" ]; then echo "::error::Thiếu secret:$miss (Settings › Secrets and variables › Actions)"; exit 1; fi
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          RIOT_API_KEY: ${{ secrets.RIOT_API_KEY }}
+      - name: Lấy trận đã sao lưu từ Backblaze B2
+        run: node scripts/restore.js
+      - name: Lấy trận mới từ Riot + tính thống kê + sao lưu
+        if: ${{ (inputs.che_do || 'lay-tran') == 'lay-tran' }}
+        run: node scripts/update.js
         env:
           RIOT_API_KEY: ${{ secrets.RIOT_API_KEY }}
-          PLATFORM: vn2
-          REGION: sea
-          MAX_PLAYERS: 300
-          MATCHES_PER_PLAYER: 20
-          DAYS: 7
-      - name: Lưu kho trận cho lần sau
-        if: always()
-        uses: actions/cache/save@v4
-        with:
-          path: data
-          key: tft-data-${{ github.run_id }}
+      - name: Tính lại thống kê từ trận đã lưu
+        if: ${{ (inputs.che_do || 'lay-tran') == 'day-len' }}
+        run: node scripts/static.js && node scripts/aggregate.js && node scripts/content.js
+      - name: Kiểm tra số liệu trước khi đẩy
+        run: |
+          node -e "const m=require('./public/data/meta.json'); if(m.demo||!(m.matches>500)){console.error('Số liệu bất thường (demo hoặc quá ít trận: '+m.matches+') → không đẩy');process.exit(1)} console.log('Bản '+m.patchLabel+': '+m.matches+' trận')"
       - name: Đẩy lên Cloudflare
         run: npx --yes wrangler@4 deploy
         env:

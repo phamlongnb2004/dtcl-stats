@@ -13,3 +13,4 @@ Trang tổng hợp đội hình, tướng, trang bị và tộc hệ Đấu Trư
 - **Bảng Tỷ Lệ**: bảng tộc hệ và các bài cơ chế.
 
 Dữ liệu được cập nhật tự động theo lịch.
+

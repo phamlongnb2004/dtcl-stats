@@ -6,84 +6,61 @@
 // category: Cập Nhật            (bài viết)  |  group: Hệ Thống  (trang trong "Bảng Tỷ Lệ")
 // cover: /assets/covers/16-1.jpg  (tuỳ chọn)
 // excerpt: Tóm tắt ngắn            (tuỳ chọn)
+// author: Tên tác giả              (tuỳ chọn, mặc định là AUTHOR_NAME trong .env)
 // ---
 import fs from 'node:fs';
 import path from 'node:path';
-import { paths } from '../lib/env.js';
+import { paths, config } from '../lib/env.js';
+import { buildSeo } from './seo.js';
 import { slugify } from '../lib/util.js';
+import { markdown, plainText } from '../public/assets/md.js';
 
-const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-function inline(s) {
-  return esc(s)
-    .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, '<img src="$2" alt="$1" loading="lazy">')
-    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '<a href="$2">$1</a>')
-    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-    .replace(/\*([^*]+)\*/g, '<em>$1</em>')
-    .replace(/`([^`]+)`/g, '<code>$1</code>');
-}
-
-export function markdown(md) {
-  const lines = md.replace(/\r/g, '').split('\n');
-  const out = [], toc = [];
-  let i = 0;
-  while (i < lines.length) {
-    const l = lines[i];
-    if (!l.trim()) { i++; continue; }
-    let m;
-    if ((m = l.match(/^(#{1,4})\s+(.*)$/))) {
-      const lv = m[1].length, text = m[2].trim(), id = slugify(text);
-      if (lv <= 3) toc.push({ level: lv, text, id });
-      out.push(`<h${lv} id="${id}">${inline(text)}</h${lv}>`); i++; continue;
-    }
-    if (/^\|/.test(l)) {
-      const rows = [];
-      while (i < lines.length && /^\|/.test(lines[i])) rows.push(lines[i++]);
-      const cells = r => r.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
-      const head = cells(rows[0]);
-      const body = rows.slice(/^\|?\s*:?-{2,}/.test(rows[1] || '') ? 2 : 1).map(cells);
-      out.push(`<div class="table-wrap"><table><thead><tr>${head.map(h => `<th>${inline(h)}</th>`).join('')}</tr></thead><tbody>${body.map(r => `<tr>${r.map(c => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
-      continue;
-    }
-    if (/^\s*[-*]\s+/.test(l) || /^\s*\d+\.\s+/.test(l)) {
-      const ordered = /^\s*\d+\./.test(l), items = [];
-      while (i < lines.length && (/^\s*[-*]\s+/.test(lines[i]) || /^\s*\d+\.\s+/.test(lines[i]))) items.push(lines[i++].replace(/^\s*([-*]|\d+\.)\s+/, ''));
-      out.push(`<${ordered ? 'ol' : 'ul'}>${items.map(x => `<li>${inline(x)}</li>`).join('')}</${ordered ? 'ol' : 'ul'}>`);
-      continue;
-    }
-    if (/^>\s?/.test(l)) {
-      const q = [];
-      while (i < lines.length && /^>\s?/.test(lines[i])) q.push(lines[i++].replace(/^>\s?/, ''));
-      out.push(`<blockquote>${inline(q.join(' '))}</blockquote>`); continue;
-    }
-    const para = [];
-    while (i < lines.length && lines[i].trim() && !/^(#|\||>|\s*[-*]\s|\s*\d+\.\s)/.test(lines[i])) para.push(lines[i++]);
-    out.push(`<p>${inline(para.join(' '))}</p>`);
-  }
-  return { html: out.join('\n'), toc };
-}
+export { markdown };
 
 function readDir(dir, type) {
   if (!fs.existsSync(dir)) return [];
   return fs.readdirSync(dir).filter(f => f.endsWith('.md')).map(f => {
     const src = fs.readFileSync(path.join(dir, f), 'utf8');
     const fm = {};
-    let body = src;
-    const m = src.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
+    let body = src
+      .replace(/\{\{SITE_NAME\}\}/g, config.siteName)
+      .replace(/\{\{CONTACT_EMAIL\}\}/g, config.contactEmail ? `[${config.contactEmail}](mailto:${config.contactEmail})` : '(chưa cập nhật email liên hệ)');
+    const m = body.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/); // khớp trên bản đã thay {{...}} để cắt đúng độ dài
     if (m) {
-      body = src.slice(m[0].length);
+      body = body.slice(m[0].length);
       for (const line of m[1].split(/\r?\n/)) { const k = line.match(/^(\w+):\s*(.*)$/); if (k) fm[k[1]] = k[2].trim(); }
     }
     const { html, toc } = markdown(body);
-    const text = body.replace(/[#*>|`[\]()!-]/g, ' ').replace(/\s+/g, ' ').trim();
+    const text = plainText(body);
     return {
       type, slug: fm.slug || slugify(f.replace(/\.md$/, '')), title: fm.title || f, date: fm.date || null,
       category: fm.category || (type === 'post' ? 'Tin Tức' : null), group: fm.group || null, icon: fm.icon || null,
       cover: fm.cover || null, excerpt: fm.excerpt || text.slice(0, 160), html, toc,
+      author: type === 'post' ? (fm.author || config.authorName) : (fm.author || null),
+      minutes: Math.max(1, Math.round(text.split(/\s+/).filter(Boolean).length / 200)),
     };
   });
 }
 
-const posts = readDir(path.join(paths.content, 'posts'), 'post').sort((a, b) => String(b.date).localeCompare(String(a.date)));
-const pages = readDir(path.join(paths.content, 'pages'), 'page');
+// Bài viết soạn trên trang admin: lấy về để tạo trang SEO + sitemap (cần SITE_URL). Không lấy được thì dùng bản đã lưu lần trước.
+async function adminContent() {
+  const cache = path.join(paths.data, 'admin-posts.json');
+  if (config.siteUrl) {
+    try {
+      const r = await fetch(`${config.siteUrl}/api/live`, { signal: AbortSignal.timeout(8000) });
+      const j = r.ok && (r.headers.get('content-type') || '').includes('json') ? await r.json() : null;
+      if (j && Array.isArray(j.posts)) { fs.writeFileSync(cache, JSON.stringify({ posts: j.posts, pages: j.pages || [] })); return j; }
+    } catch { /* mạng lỗi → dùng bản lưu */ }
+  }
+  try { return JSON.parse(fs.readFileSync(cache, 'utf8')); } catch { return { posts: [], pages: [] }; }
+}
+const merge = (base, extra) => { const m = new Map(base.map(p => [p.slug, p])); for (const p of extra || []) if (p?.slug) m.set(p.slug, p); return [...m.values()]; };
+const live = await adminContent();
+const posts = merge(readDir(path.join(paths.content, 'posts'), 'post'), live.posts).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+const pages = merge(readDir(path.join(paths.content, 'pages'), 'page'), live.pages);
 fs.writeFileSync(path.join(paths.out, 'posts.json'), JSON.stringify({ posts, pages }));
+// Tỉ lệ cửa hàng cho máy tính roll ở Góc luyện tập
+try { fs.copyFileSync(path.join(paths.content, 'odds.json'), path.join(paths.out, 'odds.json')); } catch { /* không có file */ }
 console.log(`Nội dung: ${posts.length} bài viết, ${pages.length} trang`);
+await buildSeo();
+

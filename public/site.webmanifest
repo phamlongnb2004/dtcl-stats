@@ -1,0 +1,27 @@
+{
+  "id": "/",
+  "name": "MetaCoVN – Meta TFT & Đội Hình DTCL",
+  "short_name": "MetaCoVN",
+  "description": "Meta TFT, đội hình Đấu Trường Chân Lý mạnh nhất, cập nhật từ trận xếp hạng máy chủ Việt Nam",
+  "lang": "vi",
+  "dir": "ltr",
+  "start_url": "/?utm_source=app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#121110",
+  "theme_color": "#121110",
+  "categories": ["games", "entertainment", "utilities"],
+  "icons": [
+    { "src": "/assets/brand/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/brand/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/brand/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/assets/brand/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Đội hình mạnh nhất", "short_name": "Đội hình", "url": "/comps/", "icons": [{ "src": "/assets/brand/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Máy tính roll", "short_name": "Tính roll", "url": "/may-tinh-roll/", "icons": [{ "src": "/assets/brand/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Bảng xếp hạng VN", "short_name": "Xếp hạng", "url": "/bang-xep-hang/", "icons": [{ "src": "/assets/brand/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Team Builder", "short_name": "Builder", "url": "/team-builder/", "icons": [{ "src": "/assets/brand/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

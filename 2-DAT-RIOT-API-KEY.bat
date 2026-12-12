@@ -7,3 +7,4 @@ start "" https://developer.riotgames.com
 node scripts\setkey.mjs
 echo.
 pause
+

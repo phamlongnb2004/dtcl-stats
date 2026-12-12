@@ -24,10 +24,10 @@ const step = t => console.log(`\n\x1b[36m▶ ${t}\x1b[0m`);
 const ok = t => console.log(`\x1b[32m✔ ${t}\x1b[0m`);
 const warn = t => console.log(`\x1b[33m! ${t}\x1b[0m`);
 function run(cmd, args, { capture = false } = {}) {
-  const r = spawnSync(cmd, args, { cwd: ROOT, shell: isWin, encoding: 'utf8', stdio: capture ? ['inherit', 'pipe', 'pipe'] : 'inherit' });
+  const r = spawnSync(cmd, args, { cwd: ROOT, shell: isWin && cmd !== process.execPath, encoding: 'utf8', stdio: capture ? ['inherit', 'pipe', 'pipe'] : 'inherit' });
   return { code: r.status, out: `${r.stdout || ''}${r.stderr || ''}` };
 }
-const wrangler = (args, opts) => run('npx', ['--yes', 'wrangler@4', ...args], opts);
+const wrangler = (args, opts) => run('npx', ['--yes', '--package=wrangler@4', 'wrangler', ...args], opts);
 
 function loggedIn() {
   const out = wrangler(['whoami'], { capture: true }).out;
@@ -52,10 +52,14 @@ async function askHidden(q) {
   });
 }
 
-async function ensureLogin() {
+async function ensureLogin(auto = false) {
   step('Kiểm tra đăng nhập Cloudflare');
   let w = loggedIn();
   if (w.yes) return ok('Đã đăng nhập Cloudflare (dùng phiên đăng nhập sẵn có trên máy)');
+  if (auto) throw new Error('Phiên đăng nhập Cloudflare đã hết — bấm 4-DAY-LEN-CLOUDFLARE.bat một lần để đăng nhập lại');
+  // In vài dòng Cloudflare trả về để biết vì sao (hết hạn phiên, lỗi mạng, sai Node...)
+  console.log(w.out.split(/\r?\n/).filter(l => l.trim()).slice(-6).join('\n'));
+  fs.writeFileSync(LOG, `${new Date().toLocaleString('vi-VN')} | whoami | Node ${process.version}\n${w.out}`);
   warn('Chưa đăng nhập. Chọn cách:\n  1. Bằng trình duyệt (bấm "Allow" trên trang Cloudflare)\n  2. Bằng API Token');
   const pick = (await rl.question('Nhập 1 hoặc 2 [1]: ')).trim() || '1';
   if (pick === '1') {
@@ -86,7 +90,7 @@ async function deploy({ auto = false } = {}) {
     const a = (await rl.question('Vẫn đẩy lên để xem thử? (c/K) ')).trim().toLowerCase();
     if (a !== 'c' && a !== 'y') return console.log('Đã huỷ.');
   }
-  await ensureLogin();
+  await ensureLogin(auto);
   step('Biên dịch bài viết');
   if (run(process.execPath, [path.join(ROOT, 'scripts', 'content.js')]).code !== 0) throw new Error('Biên dịch bài viết lỗi');
   step('Đẩy lên Cloudflare');
@@ -96,7 +100,7 @@ async function deploy({ auto = false } = {}) {
   if (r.code !== 0) throw new Error('Deploy thất bại — xem deploy-log.txt');
   const url = (r.out.match(/https:\/\/[^\s]+\.workers\.dev/) || [])[0];
   ok(`Xong! Web: ${url || '(xem dòng URL ở trên)'}`);
-  console.log('Gắn tên miền riêng: Cloudflare Dashboard › Workers & Pages › dtcl-stats › Settings › Domains & Routes › Add › Custom domain.');
+  console.log('Gắn tên miền riêng: Cloudflare Dashboard › Workers & Pages › metacovn › Settings › Domains & Routes › Add › Custom domain.');
 }
 
 const cmd = process.argv[2];
@@ -111,3 +115,4 @@ try {
 } finally {
   rl.close();
 }
+

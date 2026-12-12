@@ -6,3 +6,4 @@ where node >nul 2>nul || (echo Can cai Node.js tai https://nodejs.org roi chay l
 call npm run update
 echo.
 pause
+

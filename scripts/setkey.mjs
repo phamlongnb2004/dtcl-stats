@@ -35,3 +35,4 @@ if (process.stdin.isTTY) {
 } else {
   process.stdin.on('data', d => { key += d; }).on('end', done);
 }
+

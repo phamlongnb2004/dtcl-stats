@@ -1,8 +1,29 @@
-# DTCL Stats – web tĩnh chạy trên Cloudflare Workers (Static Assets, gói Free)
-name = "dtcl-stats"
+# MetaCoVN – web tĩnh + API nhỏ cho trang admin, chạy trên Cloudflare Workers (gói Free)
+name = "metacovn"
 compatibility_date = "2026-11-01"
+main = "worker/index.js"
+
+# Tên miền riêng (mua ở Hostinger, DNS trên Cloudflare).
+# Tắt link *.workers.dev để Google không thấy 2 bản trùng nội dung (SEO chỉ dồn về metacovn.com)
+workers_dev = false
+preview_urls = false
+routes = [
+  { pattern = "metacovn.com", custom_domain = true },
+  { pattern = "www.metacovn.com", custom_domain = true }
+]
+# (các dòng trên phải nằm trước [assets], nếu không wrangler coi là cài đặt của [assets] và bỏ qua)
 
 [assets]
 directory = "./public"
+binding = "ASSETS"
 # /units/ahri/, /comps/... đều trả index.html để app tự định tuyến
 not_found_handling = "single-page-application"
+# chỉ /api/* chạy qua Worker; mọi trang và file khác phục vụ thẳng như web tĩnh
+run_worker_first = ["/api/*", "/admin", "/admin/*"]
+
+# Kho lưu nội dung trang admin. 7-CAI-DAT-TRANG-ADMIN.bat tự tạo và điền dòng dưới.
+# (Mật khẩu KHÔNG để ở đây — nó nằm trong Cloudflare secret.)
+
+[[kv_namespaces]]
+binding = "ADMIN_KV"
+id = "3ebc5cd37f15454d9c747aac17c114eb"

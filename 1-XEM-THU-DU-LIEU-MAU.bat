@@ -9,3 +9,4 @@ echo Mo http://localhost:3000 ... (tat cua so nay de dung)
 start "" http://localhost:3000
 node server.js
 pause
+

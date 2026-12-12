@@ -31,3 +31,4 @@ Phần trăm đội hình trong toàn bộ dữ liệu có dùng đội hình/t�
 Tier S/A/B/C/D xếp theo vị trí TB đã "làm mượt" (mẫu nhỏ bị kéo về mức trung bình 4.5) để tránh một đội hình chỉ chơi vài trận mà lên tier S.
 
 > Mẹo: ưu tiên bài có Top 4 cao và tỉ lệ chọn vừa phải — vừa ổn định, vừa ít bị tranh.
+

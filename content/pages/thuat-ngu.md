@@ -1,7 +1,6 @@
 ---
 title: Thuật Ngữ DTCL
 group: Hệ Thống
-icon: 📖
 ---
 ## Thuật ngữ hay gặp
 
@@ -15,3 +14,4 @@ icon: 📖
 | Vị trí TB | Thứ hạng trung bình của đội hình |
 | Tranh tướng | Nhiều người cùng chơi một bài nên khó tìm tướng |
 | Lõi | Lõi nâng cấp chọn ở các vòng nhất định |
+

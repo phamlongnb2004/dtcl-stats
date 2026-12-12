@@ -29,3 +29,4 @@ excerpt: Bài mẫu — copy file này, đổi tên và điền nội dung bản
 ## Trang Bị
 
 - Tên trang bị: thay đổi cụ thể.
+

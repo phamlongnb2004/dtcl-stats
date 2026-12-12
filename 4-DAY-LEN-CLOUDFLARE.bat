@@ -6,3 +6,4 @@ where npx >nul 2>nul || (echo Can cai Node.js tai https://nodejs.org roi chay la
 call npx -y -p node@22 node scripts\cloudflare.mjs deploy
 echo.
 pause
+
