@@ -1,0 +1,24 @@
+# MetaCoVN (metacovn.com) — ghi chú cho Claude
+
+Web thống kê meta Đấu Trường Chân Lý (TFT) tiếng Việt, máy chủ VN2. Chủ dự án: Phạm Thành Long (thlong). Trả lời bằng tiếng Việt.
+
+## Quy tắc
+- Không bao giờ ghi Claude là tác giả/đồng tác giả (commit, package.json). Commit với tên "Phạm Thành Long".
+- Không nhập hay yêu cầu dán API key/token/mật khẩu vào chat. Key nằm trong `.env` trên máy và trong Cloudflare Build secrets.
+- Tuân thủ chính sách Riot: không thống kê lõi (Riot đã bỏ khỏi dữ liệu trận), không tra cứu/làm nhục người chơi. Bảng xếp hạng đang TẮT (`LEADERBOARD`) cho tới khi Riot duyệt app 921568 — mô tả app đã cam kết không có leaderboard.
+- Không dùng logo Riot, không copy ảnh tự host của metatft.gg, không dùng thương hiệu "MetaTFT". Màu sắc khác metatft.gg.
+- Giao diện phải trông chuyên nghiệp; kiểm tra cả điện thoại 360–390px (không tràn ngang).
+- Báo cáo từng bước khi làm việc dài.
+
+## Đẩy web (không cần máy tính)
+- Repo GitHub `phamlongnb2004/dtcl-stats` nối với Worker `metacovn` qua **Cloudflare Workers Builds**: push lên `main` → Cloudflare chạy `bash scripts/cf-build.sh` (lấy trận từ Backblaze B2 → static → aggregate → content) rồi `npx wrangler deploy`.
+- Chạy lại không đổi code: Cloudflare › metacovn › Deployments › Retry build.
+- GitHub Actions (`.github/workflows/update.yml`) KHÔNG chạy được: tài khoản GitHub bị khoá thanh toán.
+
+## Dữ liệu
+- Trận đấu lấy trên máy Windows của chủ dự án (`D:\DTCL-Stats`, chạy `3-LAY-SO-LIEU-THAT.bat`, có sẵn bước sao lưu B2). Key Riot dev hết hạn 24h.
+- `data/` không lên Git, trừ `data/team-planner/TFTSet19.json` (mã Team Planner Mùa 19 — CommunityDragon chưa có; Graves 1097, Nasus 1098, Mordekaiser 1099, Kennen 1039, Kobuko 1040 đã thử trong game). Mã đội dạng `02` + 10 ô × 3 hex + `TFTSet19`.
+- Hướng dẫn đội hình, bài viết, xếp vị trí: biên tập ở `/admin` (lưu trong KV, không cần build).
+
+## Cấu trúc
+- `scripts/aggregate.js` tính thống kê → `public/data/*.json`; `public/assets/app.js` giao diện (SPA); `public/admin/` trang quản trị; `worker/index.js` + `lib/admin-core.js` API admin; `scripts/seo.js` trang tĩnh SEO.
