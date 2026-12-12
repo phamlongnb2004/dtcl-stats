@@ -192,3 +192,13 @@ Nếu muốn sửa giờ cho chính xác hơn, sửa dòng tương ứng trong `
 - **Khôi phục** (đổi máy, hỏng ổ, lỡ xoá): `node scripts\restore.js` (14 ngày gần nhất) hoặc `node scripts\restore.js --all`, rồi chạy 3B.
 - Key B2 nằm trong `.env` (không đưa lên web).
 
+
+## Đẩy web không cần mở máy (Cloudflare Workers Builds)
+
+Repo này đã nối với Worker `metacovn` trên Cloudflare. Mỗi khi có code mới trên nhánh `main`, Cloudflare tự chạy:
+
+- Build: `bash scripts/cf-build.sh` — lấy trận đã sao lưu trên Backblaze B2, tính lại thống kê, tạo trang.
+- Deploy: `npx wrangler deploy`.
+
+Key B2 (`B2_KEY_ID`, `B2_APP_KEY`) nằm trong Cloudflare › Workers & Pages › metacovn › Settings › Build › Variables and secrets.
+Muốn chạy lại mà không đổi code: Cloudflare › metacovn › Deployments › Builds › Retry build.
