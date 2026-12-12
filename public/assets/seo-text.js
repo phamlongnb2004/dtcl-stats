@@ -122,6 +122,11 @@ export function seoText(meta = {}) {
         h1: `Cách Mở Khoá Tướng DTCL Mùa ${us}`,
       };
     },
+    feedback: () => ({
+      title: T('Góp Ý & Báo Lỗi'),
+      desc: 'Gửi góp ý, báo lỗi số liệu hoặc lỗi trang cho đội ngũ web. Chúng tôi đọc từng thư và trả lời qua email của bạn.',
+      h1: 'Góp Ý & Báo Lỗi',
+    }),
     notFound: () => ({ title: T('Không tìm thấy'), desc: '', h1: '404' }),
   };
 }

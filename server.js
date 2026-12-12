@@ -24,6 +24,15 @@ const fileStore = {
   async put(k, v, o) { const s = readStore(); s[k] = { v, exp: o?.expirationTtl ? Date.now() + o.expirationTtl * 1000 : null }; fs.writeFileSync(STORE_FILE, JSON.stringify(s)); },
   async delete(k) { const s = readStore(); delete s[k]; fs.writeFileSync(STORE_FILE, JSON.stringify(s)); },
 };
+// số liệu người xem + góp ý khi chạy thử: SQLite trong data/site-data.sqlite (cần Node 22.5+)
+let siteData = null;
+try {
+  const { DatabaseSync } = await import('node:sqlite');
+  const { SiteData } = await import('./lib/site-data.js');
+  const db = new DatabaseSync(path.join(paths.data, 'site-data.sqlite'));
+  const core = new SiteData((q, ...p) => { const st = db.prepare(q); return /^\s*(SELECT|INSERT[\s\S]*RETURNING)/i.test(q) ? st.all(...p) : (st.run(...p), []); });
+  siteData = { call: async (m, ...a) => core[m](...a) };
+} catch (e) { console.log('(Không bật được số liệu người xem khi chạy thử: ' + e.message + ')'); }
 const SESSION_KEY = nodeCrypto.randomBytes(32).toString('hex'); // mỗi lần chạy server là một khoá mới
 
 async function api(req, res) {
@@ -35,6 +44,9 @@ async function api(req, res) {
   const r = await handleApi(request, fileStore, {
     password: config.adminPassword, sessionKey: config.adminPassword ? SESSION_KEY : '', ip: req.socket.remoteAddress, ownerUser: process.env.ADMIN_USERNAME || 'admin', issuer: 'MetaCoVN Admin (thử)',
     setupHint: 'Chạy thử trên máy: thêm dòng ADMIN_PASSWORD=mat-khau-cua-ban vào file .env rồi chạy lại server.',
+    data: siteData, ua: req.headers['user-agent'] || '', cf: { country: req.headers['x-test-country'] || 'VN', city: req.headers['x-test-city'] || 'Hà Nội' }, salt: 'local',
+    turnstile: { site: process.env.TURNSTILE_SITE_KEY, secret: process.env.TURNSTILE_SECRET },
+    mail: { key: process.env.RESEND_API_KEY, from: process.env.MAIL_FROM, notify: process.env.MAIL_NOTIFY, replyTo: process.env.MAIL_REPLY_TO },
   });
   res.writeHead(r.status, Object.fromEntries(r.headers));
   res.end(Buffer.from(await r.arrayBuffer()));

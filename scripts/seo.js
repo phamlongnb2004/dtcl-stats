@@ -55,6 +55,7 @@ export async function buildSeo() {
   add('/luyen-tap/', S.practice());
   add('/may-tinh-roll/', S.rollTools());
   add('/tao-tier-list/', S.tierMaker());
+  add('/gop-y/', S.feedback());
   // Mở khoá tướng: in sẵn điều kiện từng tướng thành chữ để Google đọc được
   if (unlocks?.champions?.length) add('/mo-khoa-tuong/', S.unlocks(unlocks),
     `<ol>${(unlocks.rules || []).map(r => `<li>${esc(r)}</li>`).join('')}</ol><ul>${unlocks.champions.map(c => `<li><b>${esc(c.name)}</b> (${c.cost} vàng${c.level ? `, cấp ${c.level}+` : ''}): ${esc(c.text)}</li>`).join('')}</ul>`);

@@ -951,3 +951,40 @@ article.post .cover{border-radius:12px;margin:12px 0;width:100%}
 .ul-more{font-size:12.5px;margin:10px 0 0;color:var(--text2)}
 .tcu-traits .ph-img,.tipcard .tcu-ul .ul-ref .ph-img{display:inline-grid;width:16px;height:16px;font-size:7px;flex:none}
 .tipcard .tcu-items .ph-img{display:inline-grid;width:24px;height:24px;font-size:8px}
+
+/* ---------- Góp ý / Báo lỗi */
+.fb-wrap{max-width:760px}
+.fb-form{display:grid;gap:16px;padding:20px}
+.fb-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.fb-field{display:grid;gap:6px;min-width:0;position:relative}
+.fb-lbl{color:var(--white);font-weight:600;font-size:13.5px}
+.fb-lbl i{color:var(--text);font-weight:400;font-style:normal}
+.fb-form input:not([type=checkbox]),.fb-form textarea{width:100%;box-sizing:border-box;background:var(--bg2);border:1px solid var(--line2);border-radius:8px;color:var(--white);font:inherit;font-size:15px;padding:11px 12px;transition:border-color .15s}
+.fb-form textarea{resize:vertical;min-height:140px;line-height:1.55}
+.fb-form input:focus,.fb-form textarea:focus{outline:none;border-color:var(--accent)}
+.fb-form ::placeholder{color:#6f685f}
+.fb-kind{display:flex;flex-wrap:wrap;gap:6px}
+.fb-kind .chip{margin:0;padding:7px 12px;font-size:13px;font-family:inherit}
+.fb-cnt{position:absolute;right:8px;bottom:6px;color:#6f685f;font-size:11.5px;pointer-events:none}
+.fb-up{justify-self:start;cursor:pointer}
+.fb-prev{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.fb-prev img{max-width:220px;max-height:140px;border-radius:8px;border:1px solid var(--line2)}
+.fb-hp{position:absolute!important;left:-9999px;width:1px;height:1px;overflow:hidden}
+.fb-check{min-height:30px}
+.fb-q{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:var(--text2)}
+.fb-q b{color:var(--white);font-size:16px;white-space:nowrap}
+.fb-form .fb-q input{width:110px}
+.fb-note{margin:0;color:var(--text);font-size:13px}
+.fb-agree{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;color:var(--text2);cursor:pointer}
+.fb-agree input{width:18px;height:18px;margin:2px 0 0;accent-color:var(--accent);flex:none}
+.fb-err{margin:0;padding:10px 12px;border-radius:8px;background:rgba(193,39,44,.14);border:1px solid rgba(193,39,44,.45);color:#ffb3ad;font-size:13.5px}
+.btn.big{padding:12px 22px;font-size:15px;justify-content:center}
+.fb-form .btn.big{justify-self:start;min-width:180px}
+.btn:disabled{opacity:.6;cursor:wait}
+.fb-done{text-align:center;padding:36px 20px}
+.fb-done svg{width:52px;height:52px;fill:var(--good);margin-bottom:8px}
+@media (max-width:600px){
+  .fb-form{padding:16px 14px}
+  .fb-row{grid-template-columns:1fr}
+  .fb-form .btn.big{justify-self:stretch}
+}

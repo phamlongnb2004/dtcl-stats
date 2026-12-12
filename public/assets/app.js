@@ -1742,12 +1742,14 @@ function route() {
   else if (a === 'tao-tier-list') html = pageTierMaker(q);
   else if (a === 'mo-khoa-tuong') html = pageUnlocks(q);
   else if (a === 'bang-xep-hang' && D.meta.hasLeaderboard) html = pageLeaderboard(q);
+  else if (a === 'gop-y') html = pageFeedback(q);
   else if (a === 'category' && b) html = pageCategory(b);
   else { const p = D.posts.find(x => x.slug === a) || D.pages.find(x => x.slug === a); html = p ? pagePost(p) : page404(); }
   $('#main').innerHTML = html;
   $$('#nav-items a').forEach(l => l.classList.toggle('active', l.dataset.sec === a || (!a && l.dataset.sec === '')));
   $('#main-nav').classList.remove('open');
   if (!url.hash) window.scrollTo(0, 0);
+  track();
 }
 
 document.addEventListener('click', e => {
@@ -1812,7 +1814,7 @@ function frame() {
       ${socials.length ? `<div class="socials">${socials.map(([k, u]) => `<a class="soc soc-${k}" href="${esc(u)}" ${k === 'email' ? '' : 'target="_blank" rel="noopener"'} title="${NAMES[k]}" aria-label="${NAMES[k]}"><svg viewBox="0 0 24 24"><path d="${SOC[k]}"/></svg></a>`).join('')}</div>` : ''}</div>
     <div><h4>Tra cứu</h4><ul><li><a href="/comps/">Đội hình</a></li><li><a href="/units/">Tướng</a></li><li><a href="/items/">Trang bị</a></li><li><a href="/traits/">Tộc hệ</a></li><li><a href="/augments/">Lõi nâng cấp</a></li><li><a href="/team-builder/">Team Builder</a></li>${D.unlocks ? '<li><a href="/mo-khoa-tuong/">Mở khoá tướng</a></li>' : ''}</ul></div>
     <div><h4>Mùa ${esc(set())}${lbl ? ` · ${esc(lbl)}` : ''}</h4><ul><li><a href="/may-tinh-roll/">Máy tính roll</a></li><li><a href="/tao-tier-list/">Tự tạo tier list</a></li>${D.meta.hasLeaderboard ? '<li><a href="/bang-xep-hang/">Bảng xếp hạng</a></li>' : ''}<li><a href="/table/">Bảng tỷ lệ</a></li><li><a href="/ai-len-ai-xuong/">Ai lên, ai xuống</a></li><li><a href="/so-sanh-server/">Việt Nam vs Hàn Quốc</a></li><li><a href="/luyen-tap/">Góc luyện tập</a></li>${cats.map(c => `<li><a href="/category/${slug(c)}/">${esc(c)}</a></li>`).join('')}</ul></div>
-    <div><h4>Thông tin</h4><ul>${D.pages.filter(p => p.group === 'Thông Tin').map(p => `<li><a href="/${p.slug}/">${esc(p.title)}</a></li>`).join('')}${D.pages.some(p => p.slug === 'lien-he') ? '' : '<li><a href="/lien-he/">Liên hệ</a></li>'}</ul></div>
+    <div><h4>Thông tin</h4><ul>${D.pages.filter(p => p.group === 'Thông Tin').map(p => `<li><a href="/${p.slug}/">${esc(p.title)}</a></li>`).join('')}${D.pages.some(p => p.slug === 'lien-he') ? '' : '<li><a href="/lien-he/">Liên hệ</a></li>'}<li><a href="/gop-y/">Góp ý / Báo lỗi</a></li></ul></div>
   </div><div class="legal"><span>© ${new Date().getFullYear()} ${esc(m.siteName || '')}${m.contactEmail ? ` · <a href="mailto:${esc(m.contactEmail)}">${esc(m.contactEmail)}</a>` : ''}</span>
   <span>${esc(m.siteName || '')} isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</span>
   <span>${esc(m.siteName || '')} không được Riot Games xác nhận và không phản ánh quan điểm của Riot Games hay bất kỳ ai chính thức tham gia sản xuất hoặc quản lý các sản phẩm của Riot Games. Riot Games và mọi sản phẩm liên quan là thương hiệu hoặc thương hiệu đã đăng ký của Riot Games, Inc.</span></div></div>`;
@@ -1838,6 +1840,139 @@ function frame() {
   };
   input.onkeydown = e => { if (e.key === 'Enter') { const f = $('a', box); if (f) f.click(); input.blur(); } if (e.key === 'Escape') box.hidden = true; };
   document.addEventListener('click', e => { if (!e.target.closest('.search')) box.hidden = true; });
+}
+
+// ---------- ĐẾM LƯỢT XEM (của chính web, không cookie, không bên thứ ba; tôn trọng "Do Not Track")
+// Chỉ gửi: đường dẫn trang, trang giới thiệu (lần đầu), utm_source, độ rộng màn hình, ngôn ngữ, đã từng ghé chưa. Không gửi gì để nhận ra bạn.
+const TRK = { id: null, path: '', t0: 0, vis: 0, first: true };
+const trkOff = () => navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.globalPrivacyControl === true || !/^https?:$/.test(location.protocol) || /^\/admin/.test(location.pathname);
+function trkLeave() {
+  if (!TRK.id) return;
+  const ms = TRK.vis + (document.visibilityState === 'visible' ? performance.now() - TRK.t0 : 0);
+  if (ms < 1000) return;
+  const body = JSON.stringify({ id: TRK.id, d: Math.round(ms / 1000) });
+  try { navigator.sendBeacon('/api/hit/leave', new Blob([body], { type: 'text/plain' })); } catch { /* bỏ qua */ }
+}
+function track() {
+  if (trkOff() || location.pathname === TRK.path) return;
+  trkLeave();
+  TRK.id = null; TRK.path = location.pathname; TRK.vis = 0; TRK.t0 = performance.now();
+  let ret = false, ent = false;
+  try {
+    const today = new Date().toISOString().slice(0, 10), seen = localStorage.getItem('mcv_seen');
+    ret = !!seen && seen !== today; if (!seen) localStorage.setItem('mcv_seen', today);
+    if (!sessionStorage.getItem('mcv_s')) { ent = true; sessionStorage.setItem('mcv_s', '1'); }
+  } catch { /* trình duyệt chặn bộ nhớ */ }
+  const u = new URL(location.href);
+  const data = { p: location.pathname, r: TRK.first ? document.referrer : '', u: TRK.first ? u.searchParams.get('utm_source') || '' : '', w: screen.width || innerWidth, l: (navigator.language || '').slice(0, 12), ret, ent };
+  TRK.first = false;
+  const path = TRK.path;
+  fetch('/api/hit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data), keepalive: true })
+    .then(r => (r.ok ? r.json() : null)).then(j => { if (j?.id && TRK.path === path) TRK.id = j.id; }).catch(() => {});
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') { TRK.vis += performance.now() - TRK.t0; trkLeave(); } else TRK.t0 = performance.now();
+});
+addEventListener('pagehide', () => { if (document.visibilityState === 'visible') trkLeave(); });
+
+// ---------- GÓP Ý / BÁO LỖI
+const FB_KIND = [['gop-y', 'Góp ý'], ['loi-so-lieu', 'Báo lỗi số liệu'], ['loi-trang', 'Báo lỗi trang web'], ['noi-dung', 'Báo cáo nội dung'], ['khac', 'Khác']];
+function shrinkImage(file, maxW = 1400) {
+  return new Promise((res, rej) => {
+    const im = new Image(), url = URL.createObjectURL(file);
+    im.onload = () => {
+      URL.revokeObjectURL(url);
+      let w = im.naturalWidth, h = im.naturalHeight; const k = Math.min(1, maxW / w); w = Math.round(w * k); h = Math.round(h * k);
+      const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(im, 0, 0, w, h);
+      let q = 0.82, out = c.toDataURL('image/webp', q);
+      if (!out.startsWith('data:image/webp')) out = c.toDataURL('image/jpeg', q);
+      while (out.length > 520_000 && q > 0.35) { q -= 0.12; out = c.toDataURL(out.startsWith('data:image/webp') ? 'image/webp' : 'image/jpeg', q); }
+      out.length > 540_000 ? rej(new Error('Ảnh quá lớn, hãy chụp nhỏ hơn')) : res(out);
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('Không đọc được ảnh này')); };
+    im.src = url;
+  });
+}
+function pageFeedback(q) {
+  setSeo(SEO().feedback());
+  const kind = FB_KIND.some(k => k[0] === q.get('loai')) ? q.get('loai') : 'gop-y';
+  const page = (q.get('trang') || '').slice(0, 300);
+  const mail = D.meta.contactEmail;
+  setTimeout(async () => {
+    const form = $('#fb-form'); if (!form) return;
+    const st = { kind, img: null, t0: Date.now(), ts: '', qt: '', wid: null };
+    const err = $('#fb-err'), btn = $('#fb-send');
+    const showErr = m => { err.textContent = m; err.hidden = !m; if (m) err.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
+    $$('#fb-kind button').forEach(b => { b.onclick = () => { st.kind = b.dataset.k; $$('#fb-kind button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); }); }; });
+    const msg = $('#fb-msg'), cnt = $('#fb-cnt');
+    msg.oninput = () => { cnt.textContent = `${msg.value.length}/3000`; };
+    $('#fb-file').onchange = async e => {
+      const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+      if (!/^image\//.test(f.type)) return showErr('Chỉ đính kèm được ảnh (PNG, JPG, WebP)');
+      try { st.img = await shrinkImage(f); $('#fb-prev').innerHTML = `<img src="${st.img}" alt="Ảnh đính kèm"><button type="button" class="btn ghost sm" id="fb-noimg">Bỏ ảnh</button>`; $('#fb-noimg').onclick = () => { st.img = null; $('#fb-prev').innerHTML = ''; }; showErr(''); }
+      catch (x) { showErr(x.message); }
+    };
+    const check = $('#fb-check');
+    const loadCheck = async () => {
+      let c = {};
+      try { c = await (await fetch('/api/feedback/config', { cache: 'no-store' })).json(); } catch { /* bỏ qua */ }
+      if (c.off) { form.hidden = true; $('#fb-off').hidden = false; return; }
+      if (c.turnstile) {
+        check.innerHTML = '<div id="fb-ts"></div>';
+        const draw = () => { st.wid = window.turnstile.render('#fb-ts', { sitekey: c.turnstile, theme: 'dark', language: 'vi', callback: t => { st.ts = t; }, 'expired-callback': () => { st.ts = ''; }, 'error-callback': () => { st.ts = ''; } }); };
+        if (window.turnstile) draw();
+        else { const sc = document.createElement('script'); sc.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; sc.async = true; sc.onload = draw; sc.onerror = () => { check.innerHTML = '<p class="fb-note">Không tải được ô kiểm tra người thật. Hãy tắt chặn quảng cáo cho trang này rồi tải lại.</p>'; }; document.head.appendChild(sc); }
+      } else if (c.q) setQ(c.q);
+    };
+    const setQ = qq => { st.qt = qq.token; check.innerHTML = `<label class="fb-q"><span>Kiểm tra bạn không phải người máy: <b>${esc(qq.text)}</b></span><input id="fb-qa" inputmode="numeric" autocomplete="off" maxlength="3" required placeholder="Kết quả"></label>`; };
+    await loadCheck();
+    form.onsubmit = async e => {
+      e.preventDefault(); showErr('');
+      const v = id => $(id).value.trim();
+      const body = { name: v('#fb-name'), email: v('#fb-email'), kind: st.kind, page: v('#fb-page'), msg: v('#fb-msg'), img: st.img, agree: $('#fb-agree').checked, website: $('#fb-web').value, t: Date.now() - st.t0, ts: st.ts, qt: st.qt, qa: $('#fb-qa')?.value || '' };
+      if (body.name.length < 2) return showErr('Vui lòng nhập tên của bạn');
+      if (!/^\S+@\S+\.\S+$/.test(body.email)) return showErr('Email chưa đúng. Chúng tôi trả lời qua email này.');
+      if (body.msg.length < 10) return showErr('Nội dung hơi ngắn, bạn viết rõ hơn một chút nhé');
+      if (!body.agree) return showErr('Vui lòng tích vào ô đồng ý ở cuối');
+      if (st.wid !== null && !st.ts) return showErr('Bấm vào ô kiểm tra người thật trước khi gửi');
+      btn.disabled = true; btn.textContent = 'Đang gửi…';
+      try {
+        const r = await fetch('/api/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          if (j.newQ) setQ(j.newQ);
+          if (st.wid !== null && window.turnstile) { window.turnstile.reset(st.wid); st.ts = ''; }
+          throw new Error(j.error || 'Không gửi được, thử lại sau nhé');
+        }
+        $('#fb-wrap').innerHTML = `<div class="panel fb-done"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.2 14.2-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4z"/></svg>
+          <h2>Đã nhận được, cảm ơn ${esc(body.name)}!</h2><p>Chúng tôi sẽ xem và trả lời qua <b>${esc(body.email)}</b>. Nếu không thấy thư, bạn xem thử cả mục Thư rác (Spam).</p>
+          <p><a class="btn ghost" href="/">Về trang chủ</a> <a class="btn ghost" href="/gop-y/">Gửi thêm góp ý</a></p></div>`;
+        window.scrollTo(0, 0);
+      } catch (x) { showErr(x.message); btn.disabled = false; btn.textContent = 'Gửi góp ý'; }
+    };
+  });
+  return `${crumb([['Góp ý & Báo lỗi']])}
+  <h1>${esc(SEO().feedback().h1)}</h1>
+  <p class="intro">Thấy số liệu sai, trang bị lỗi hay muốn web có thêm tính năng gì? Gửi cho chúng tôi ở đây. Mỗi thư đều được đọc, và chúng tôi trả lời qua email bạn để lại.</p>
+  <div id="fb-wrap" class="fb-wrap">
+  <div class="panel" id="fb-off" hidden><p>Hộp thư góp ý đang tạm nghỉ.${mail ? ` Bạn gửi email tới <a href="mailto:${esc(mail)}">${esc(mail)}</a> nhé.` : ''}</p></div>
+  <form id="fb-form" class="panel fb-form" novalidate>
+    <div class="fb-field"><span class="fb-lbl">Bạn muốn gửi gì?</span><div class="fb-kind" id="fb-kind" role="radiogroup">${FB_KIND.map(([k, t]) => `<button type="button" class="chip${k === kind ? ' on' : ''}" data-k="${k}" role="radio" aria-checked="${k === kind}">${t}</button>`).join('')}</div></div>
+    <div class="fb-row">
+      <label class="fb-field"><span class="fb-lbl">Tên của bạn</span><input id="fb-name" maxlength="80" autocomplete="name" required placeholder="Ví dụ: Long"></label>
+      <label class="fb-field"><span class="fb-lbl">Email để nhận trả lời</span><input id="fb-email" type="email" maxlength="120" autocomplete="email" inputmode="email" required placeholder="ban@gmail.com"></label>
+    </div>
+    <label class="fb-field"><span class="fb-lbl">Nội dung</span><textarea id="fb-msg" rows="6" maxlength="3000" required placeholder="Mô tả càng rõ càng tốt: bạn thấy gì, ở đâu, đúng ra phải thế nào…"></textarea><small class="fb-cnt" id="fb-cnt">0/3000</small></label>
+    <label class="fb-field"><span class="fb-lbl">Trang liên quan <i>(không bắt buộc)</i></span><input id="fb-page" maxlength="300" inputmode="url" value="${esc(page)}" placeholder="Dán link trang, ví dụ https://metacovn.com/comps/..."></label>
+    <div class="fb-field"><span class="fb-lbl">Ảnh chụp màn hình <i>(không bắt buộc)</i></span>
+      <label class="btn ghost fb-up"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M5 5h3l2-2h4l2 2h3a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm7 3.5A4.5 4.5 0 1 0 12 17.5 4.5 4.5 0 0 0 12 8.5zm0 2a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z"/></svg>Chọn ảnh<input type="file" id="fb-file" accept="image/*" hidden></label>
+      <div class="fb-prev" id="fb-prev"></div></div>
+    <label class="fb-hp" aria-hidden="true">Website<input id="fb-web" tabindex="-1" autocomplete="off"></label>
+    <div class="fb-check" id="fb-check"><p class="fb-note">Đang tải ô kiểm tra người thật…</p></div>
+    <label class="fb-agree"><input type="checkbox" id="fb-agree"><span>Tôi đồng ý để ${esc(D.meta.siteName || 'web')} lưu thư này và dùng email trên để trả lời tôi (xem <a href="/chinh-sach-quyen-rieng-tu/">chính sách quyền riêng tư</a>).</span></label>
+    <p class="fb-err" id="fb-err" role="alert" hidden></p>
+    <button class="btn primary big" id="fb-send" type="submit">Gửi góp ý</button>
+  </form></div>`;
 }
 
 load().then(() => { frame(); route(); }).catch(err => { $('#main').innerHTML = `<div class="panel">Không tải được dữ liệu: ${esc(err.message)}</div>`; });

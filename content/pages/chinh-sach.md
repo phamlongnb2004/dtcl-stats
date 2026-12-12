@@ -3,18 +3,36 @@ title: Chính Sách Quyền Riêng Tư
 slug: chinh-sach-quyen-rieng-tu
 group: Thông Tin
 ---
-Cập nhật: 10/12/2026
+Cập nhật: 12/12/2026
 
 {{SITE_NAME}} là trang thống kê meta Đấu Trường Chân Lý (Teamfight Tactics) do một cá nhân phát triển. Trang này giải thích dữ liệu nào được dùng và dùng thế nào.
 
 ## Bạn không cần tài khoản
 
-- Trang không có đăng ký, đăng nhập hay biểu mẫu thu thập thông tin dành cho người xem.
-- Trang không đặt cookie cho người xem, không chạy quảng cáo và không dùng công cụ theo dõi hay phân tích người dùng.
+- Trang không có đăng ký hay đăng nhập dành cho người xem.
+- Trang không đặt cookie cho người xem, không chạy quảng cáo và không dùng công cụ theo dõi của bên thứ ba (không Google Analytics, không Facebook Pixel).
 - Góc luyện tập lưu điểm kỷ lục của bạn trong bộ nhớ trình duyệt (localStorage) ngay trên máy bạn; điểm này không được gửi đi đâu. Xoá dữ liệu trình duyệt là điểm mất.
 - Ảnh chia sẻ (đội hình, tier list) được vẽ ngay trên trình duyệt của bạn, không tải lên máy chủ của trang.
 - Trang quản trị dùng một cookie đăng nhập chỉ dành cho người quản lý web.
 - Phông chữ được tải từ Google Fonts và trang được phục vụ qua Cloudflare, nên hai dịch vụ này có thể ghi nhận địa chỉ IP và thông tin trình duyệt theo chính sách riêng của họ.
+
+## Đếm lượt xem (thống kê của chính trang)
+
+Để biết trang nào được xem nhiều và cải thiện nội dung, trang tự đếm lượt xem bằng công cụ của chính mình, lưu trên Cloudflare:
+
+- Mỗi lần bạn mở một trang, trình duyệt gửi: đường dẫn trang, trang đã dẫn bạn tới (ví dụ Google, Facebook), độ rộng màn hình, ngôn ngữ trình duyệt và thời gian bạn xem trang đó.
+- Máy chủ ghi thêm quốc gia và thành phố (ước lượng từ mạng, do Cloudflare cung cấp), loại thiết bị, trình duyệt và hệ điều hành.
+- Địa chỉ IP **không được lưu**. Để đếm số người xem, IP và thông tin trình duyệt được trộn với một khoá bí mật thành một mã băm một chiều, mã này **đổi mới mỗi ngày**, nên không thể lần ra bạn là ai hay theo dõi bạn qua nhiều ngày.
+- Trình duyệt của bạn nhớ ngày bạn ghé lần đầu (trong localStorage, không phải cookie) để trang phân biệt người mới và người quay lại. Bạn xoá dữ liệu trình duyệt là mất.
+- Nếu trình duyệt bật "Do Not Track" hoặc "Global Privacy Control", trang **không đếm** lượt xem của bạn.
+- Số liệu này chỉ người quản lý web xem được, dưới dạng số tổng hợp, và tự xoá sau khoảng 13 tháng.
+
+## Góp ý và báo lỗi
+
+- Khi bạn gửi thư ở trang [Góp ý / Báo lỗi](/gop-y/), trang lưu tên, email, nội dung, link và ảnh bạn đính kèm, kèm loại thiết bị và quốc gia/thành phố ước lượng.
+- Email chỉ dùng để trả lời đúng thư đó. Trang không gửi quảng cáo và không chia sẻ email cho ai.
+- Để chặn thư rác, trang dùng Cloudflare Turnstile (ô kiểm tra người thật của Cloudflare, không bắt bạn chọn ảnh) và giới hạn số thư từ một mạng. Turnstile do Cloudflare vận hành theo chính sách riêng của họ.
+- Thư trả lời được gửi qua dịch vụ email Resend. Bạn có thể yêu cầu xoá thư của mình bất cứ lúc nào qua địa chỉ liên hệ bên dưới.
 
 ## Dữ liệu trận đấu từ Riot Games API
 
@@ -30,4 +48,4 @@ Gửi yêu cầu xoá dữ liệu hoặc câu hỏi về quyền riêng tư tớ
 
 ## English summary
 
-{{SITE_NAME}} has no user accounts, sets no cookies for visitors (only the site owner's admin login uses one) and runs no ads or tracking. Practice-quiz best scores stay in your browser's localStorage; share images are drawn in your browser. Fonts are loaded from Google Fonts and the site is served by Cloudflare, which may log IP addresses. Public ranked match data (PUUID, placement, units, items, traits) of Master+ players on VN2 (and KR for a meta comparison) is fetched through the official Riot Games API, used only for aggregated statistics, never shown per player, kept privately for at most 14 days and deleted on request. Contact: {{CONTACT_EMAIL}}
+{{SITE_NAME}} has no user accounts, sets no cookies for visitors (only the site owner's admin login uses one) and runs no ads or third-party trackers. The site counts page views with its own first-party tool on Cloudflare: page path, referrer, screen width, browser language, time on page, approximate country/city, device, browser and OS. IP addresses are not stored; visitors are counted with a one-way hash that changes daily, a first-visit date is kept in localStorage to tell new from returning visitors, and Do Not Track / Global Privacy Control are respected. Feedback sent through /gop-y/ (name, email, message, optional link and screenshot) is stored only to answer you, protected by Cloudflare Turnstile, replied to via Resend, and deleted on request. Practice-quiz best scores stay in your browser's localStorage; share images are drawn in your browser. Fonts are loaded from Google Fonts and the site is served by Cloudflare, which may log IP addresses. Public ranked match data (PUUID, placement, units, items, traits) of Master+ players on VN2 (and KR for a meta comparison) is fetched through the official Riot Games API, used only for aggregated statistics, never shown per player, kept privately for at most 14 days and deleted on request. Contact: {{CONTACT_EMAIL}}

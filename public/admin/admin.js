@@ -10,7 +10,7 @@ const nf = n => (+n || 0).toLocaleString('vi-VN');
 const app = $('#app');
 // Ảnh lỗi thì bỏ đi (không dùng onerror="" trong HTML vì trang admin chặn mọi script viết thẳng trong trang)
 document.addEventListener('error', e => { if (e.target?.tagName === 'IMG' && app.contains(e.target)) e.target.remove(); }, true);
-const S = { me: null, permNames: {}, site: null, posts: [], comps: [], units: [], boards: {}, guides: {}, gsel: null, bsel: null, meta: {}, tab: 'tong-quan', edit: null };
+const S = { me: null, permNames: {}, site: null, posts: [], comps: [], units: [], boards: {}, guides: {}, gsel: null, bsel: null, meta: {}, tab: 'tong-quan', edit: null, extras: {}, range: '7d', fbStatus: 'moi', fbOpen: null };
 const NAME = () => S.meta.siteName || 'MetaCoVN';
 
 async function api(path, { method = 'GET', body } = {}) {
@@ -47,6 +47,10 @@ const I = {
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/>',
   users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 3-5.8 6.5-5.8s6.5 2.2 6.5 5.8"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.6c2.2.6 3.5 2.6 3.5 5.4"/>',
   list: '<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r=".9"/><circle cx="4" cy="12" r=".9"/><circle cx="4" cy="18" r=".9"/>',
+  chart: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
+  inbox: '<path d="M4 13l2.2-7.3A1 1 0 0 1 7.2 5h9.6a1 1 0 0 1 1 .7L20 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M4 13h4.5l1.5 2.5h4L15.5 13H20"/>',
+  back: '<path d="M15 5l-7 7 7 7"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M3.5 6.5 12 13l8.5-6.5"/>',
 };
 const ico = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
 
@@ -88,7 +92,7 @@ function setupView(msg) {
 async function start() {
   try {
     const [st, comps, meta, units, augments] = await Promise.all([api('state'), getJson('/data/comps.json', []), getJson('/data/meta.json', {}), getJson('/data/units.json', []), getJson('/data/augments.json', [])]);
-    Object.assign(S, { me: st.me, permNames: st.permNames || {}, site: st.site, posts: st.posts, boards: st.boards || {}, guides: st.guides || {}, comps, meta, units, augments });
+    Object.assign(S, { me: st.me, permNames: st.permNames || {}, site: st.site, posts: st.posts, boards: st.boards || {}, guides: st.guides || {}, extras: st.extras || {}, comps, meta, units, augments });
     render();
   } catch (e) {
     if (e.status === 401) loginView();
@@ -100,6 +104,7 @@ async function start() {
 // ---------- khung
 const NAV = [
   ['Chung', [['tong-quan', 'Tổng quan', 'home']]],
+  ['Người xem', [['thong-ke', 'Thống kê truy cập', 'chart'], ['gop-y', 'Góp ý & báo cáo', 'inbox']]],
   ['Biên tập đội hình', [['huong-dan', 'Hướng dẫn đội hình', 'doc'], ['vi-tri', 'Xếp vị trí', 'hex']]],
   ['Nội dung', [['thong-bao', 'Thông báo', 'bell'], ['chan-trang', 'Chân trang & mùa', 'globe'], ['bai-viet', 'Bài viết & trang', 'doc']]],
   ['Số liệu', [['doi-hinh', 'Ghim / ẩn đội hình', 'grid'], ['ti-le', 'Tỉ lệ cửa hàng', 'dice']]],
@@ -107,11 +112,13 @@ const NAV = [
 ];
 // mục nào cần quyền gì (chủ web có tất cả)
 // Thanh mục chính dưới đáy màn hình điện thoại
-const TABBAR = [['tong-quan', 'Tổng quan', 'home'], ['huong-dan', 'Hướng dẫn', 'doc'], ['vi-tri', 'Vị trí', 'hex'], ['bai-viet', 'Bài viết', 'list']];
-const NEED = { 'chan-trang': 'site', 'huong-dan': 'comps', 'vi-tri': 'comps', 'thong-bao': 'site', 'bai-viet': 'posts', 'doi-hinh': 'site', 'ti-le': 'site', 'bien-tap-vien': 'users', 'nhat-ky': 'audit' };
+const TABBAR = [['tong-quan', 'Tổng quan', 'home'], ['huong-dan', 'Hướng dẫn', 'doc'], ['bai-viet', 'Bài viết', 'list'], ['thong-ke', 'Thống kê', 'chart'], ['gop-y', 'Góp ý', 'inbox']];
+const NEED = { 'chan-trang': 'site', 'huong-dan': 'comps', 'vi-tri': 'comps', 'thong-bao': 'site', 'bai-viet': 'posts', 'doi-hinh': 'site', 'ti-le': 'site', 'bien-tap-vien': 'users', 'nhat-ky': 'audit', 'thong-ke': 'stats', 'gop-y': 'feedback' };
 const allowed = k => !NEED[k] || (S.me?.perms || []).includes(NEED[k]);
 const VIEWS = {
   'tong-quan': ['Tổng quan', 'Tình trạng số liệu đang hiện trên web.', overview],
+  'thong-ke': ['Thống kê truy cập', 'Ai đang xem web, xem trang nào, đến từ đâu. Đếm bằng công cụ riêng của web, không cookie, không lưu IP.', statsView],
+  'gop-y': ['Góp ý & báo cáo', 'Thư người xem gửi ở trang Góp ý / Báo lỗi. Đọc, ghi chú và trả lời qua email.', feedbackView],
   'thong-bao': ['Thông báo', 'Dải chữ ngắn ở đầu mọi trang.', notice],
   'chan-trang': ['Chân trang & mùa', 'Tên mùa ở banner trang chủ và link mạng xã hội ở chân trang.', footerView],
   'bai-viet': ['Bài viết & trang', 'Bài soạn ở đây hiện trên web sau 1–2 phút, không cần đẩy code lại.', posts],
@@ -124,7 +131,7 @@ const VIEWS = {
   'ti-le': ['Tỉ lệ cửa hàng', 'Dùng cho trang Máy Tính Roll (tỉ lệ ra tướng và vàng lên cấp).', odds],
 };
 function counts() {
-  return { 'huong-dan': Object.keys(S.guides || {}).length || '', 'vi-tri': Object.keys(S.boards || {}).length || '', 'bai-viet': S.posts.length || '', 'doi-hinh': (S.site.pinned || []).length ? `${S.site.pinned.length} ghim` : '' };
+  return { 'huong-dan': Object.keys(S.guides || {}).length || '', 'vi-tri': Object.keys(S.boards || {}).length || '', 'bai-viet': S.posts.length || '', 'doi-hinh': (S.site.pinned || []).length ? `${S.site.pinned.length} ghim` : '', 'gop-y': S.extras?.fbNew ? `${S.extras.fbNew} mới` : '' };
 }
 function render() {
   if (!allowed(S.tab)) S.tab = 'tong-quan';
@@ -138,8 +145,8 @@ function render() {
     </aside>
     <main class="adm-main"><header class="adm-head" id="head"></header><div class="adm-body" id="view"></div></main>
     <div class="adm-scrim" id="scrim"></div>
-    <nav class="adm-tabbar" aria-label="Mục chính">${TABBAR.filter(([k]) => allowed(k)).map(([k, l, i]) => `<button data-t="${k}" class="${S.tab === k ? 'on' : ''}">${ico(i)}<span>${l}</span></button>`).join('')}<button id="tb-more" class="${TABBAR.some(([k]) => k === S.tab) ? '' : 'on'}">${ico('menu')}<span>Thêm</span></button></nav>`;
-  $$('.adm-nav button, .adm-tabbar button[data-t]').forEach(b => b.onclick = () => { S.tab = b.dataset.t; S.edit = null; app.classList.remove('nav-open'); render(); window.scrollTo(0, 0); });
+    <nav class="adm-tabbar" aria-label="Mục chính">${TABBAR.filter(([k]) => allowed(k)).map(([k, l, i]) => `<button data-t="${k}" class="${S.tab === k ? 'on' : ''}">${ico(i)}<span>${l}</span>${k === 'gop-y' && S.extras?.fbNew ? `<i class="tb-dot">${S.extras.fbNew > 9 ? '9+' : S.extras.fbNew}</i>` : ''}</button>`).join('')}<button id="tb-more" class="${TABBAR.some(([k]) => k === S.tab) ? '' : 'on'}">${ico('menu')}<span>Thêm</span></button></nav>`;
+  $$('.adm-nav button, .adm-tabbar button[data-t]').forEach(b => b.onclick = () => { S.tab = b.dataset.t; S.edit = null; S.fbOpen = null; app.classList.remove('nav-open'); render(); window.scrollTo(0, 0); });
   $('#tb-more').onclick = () => app.classList.add('nav-open');
   $('#scrim').onclick = () => app.classList.remove('nav-open');
   $('#logout').onclick = async () => { try { await api('logout', { method: 'POST' }); } catch { /* bỏ qua */ } loginView('Đã đăng xuất.'); };
@@ -1117,3 +1124,227 @@ async function odds(el) {
 }
 
 start();
+
+// ==========================================================
+// THỐNG KÊ TRUY CẬP
+// ==========================================================
+const RANGES = [['today', 'Hôm nay'], ['yesterday', 'Hôm qua'], ['7d', '7 ngày'], ['30d', '30 ngày'], ['90d', '90 ngày']];
+const WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+const PAGE_NAMES = { '/': 'Trang chủ', '/comps/': 'Danh sách đội hình', '/units/': 'Danh sách tướng', '/items/': 'Trang bị', '/traits/': 'Tộc hệ', '/augments/': 'Lõi nâng cấp',
+  '/team-builder/': 'Team Builder', '/table/': 'Bảng tỷ lệ', '/ai-len-ai-xuong/': 'Ai lên, ai xuống', '/so-sanh-server/': 'VN vs Hàn', '/luyen-tap/': 'Góc luyện tập',
+  '/may-tinh-roll/': 'Máy tính roll', '/tao-tier-list/': 'Tạo tier list', '/mo-khoa-tuong/': 'Mở khoá tướng', '/gop-y/': 'Góp ý / Báo lỗi', '/bang-xep-hang/': 'Bảng xếp hạng' };
+function pageName(p) {
+  if (PAGE_NAMES[p]) return PAGE_NAMES[p];
+  const [a, b] = p.split('/').filter(Boolean);
+  if (a === 'comps' && b) return `Đội hình: ${S.comps.find(c => String(c.id) === b)?.name || b}`;
+  if (a === 'units' && b) return `Tướng: ${S.units.find(u => u.slug === b)?.name || b}`;
+  if (a === 'items' && b) return `Trang bị: ${b}`;
+  if (a === 'traits' && b) return `Tộc hệ: ${b}`;
+  if (a === 'augments' && b) return `Lõi: ${(S.augments || []).find(x => x.slug === b)?.name || b}`;
+  if (a === 'category' && b) return `Chuyên mục: ${b}`;
+  const post = S.posts.find(x => x.slug === a);
+  return post ? post.title : p;
+}
+let dn = null;
+const countryName = cc => { try { dn ||= new Intl.DisplayNames(['vi'], { type: 'region' }); return dn.of(cc) || cc; } catch { return cc; } };
+const dur = sec => { sec = Math.round(sec || 0); return sec < 60 ? `${sec} giây` : sec < 3600 ? `${Math.floor(sec / 60)} phút ${String(sec % 60).padStart(2, '0')} giây` : `${Math.floor(sec / 3600)} giờ ${Math.round((sec % 3600) / 60)} phút`; };
+const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : '0%');
+function delta(now, prev) {
+  if (!prev) return now ? '<span class="dl up">mới</span>' : '';
+  const d = Math.round(((now - prev) / prev) * 100);
+  return `<span class="dl ${d > 0 ? 'up' : d < 0 ? 'down' : ''}" title="So với kỳ trước (${nf(prev)})">${d > 0 ? '▲' : d < 0 ? '▼' : '='} ${Math.abs(d)}%</span>`;
+}
+// danh sách có thanh tỉ lệ: rows = [[nhãn, số, số người?], …]
+function barList(rows, { label = x => esc(x), total = null, more = 8, cols = ['Lượt xem'], href = null } = {}) {
+  if (!rows?.length) return '<div class="empty sm">Chưa có số liệu.</div>';
+  const max = Math.max(...rows.map(r => r[1]), 1), sum = total ?? rows.reduce((a, r) => a + r[1], 0);
+  const li = (r, i) => `<li${i >= more ? ' class="xtra" hidden' : ''}><span class="bl-bar" style="width:${(r[1] / max) * 100}%"></span>
+    <span class="bl-l">${href ? `<a href="${esc(href(r[0]))}" target="_blank" rel="noopener">${label(r[0])}</a>` : label(r[0])}</span>
+    <span class="bl-n">${nf(r[1])}${r.length > 2 ? `<small>${nf(r[2])} người</small>` : `<small>${pct(r[1], sum)}</small>`}</span></li>`;
+  return `<ul class="bl">${rows.map(li).join('')}</ul>${rows.length > more ? `<button class="btn link bl-more" type="button">Xem thêm ${rows.length - more}</button>` : ''}`;
+}
+function chartSvg(series, unit) {
+  const W = 640, H = 190, P = { l: 34, r: 8, t: 10, b: 24 };
+  const n = series.length, maxV = Math.max(4, ...series.map(s => s.v));
+  const step = Math.pow(10, Math.floor(Math.log10(maxV))) / (maxV / Math.pow(10, Math.floor(Math.log10(maxV))) > 5 ? 0.5 : maxV / Math.pow(10, Math.floor(Math.log10(maxV))) > 2 ? 1 : 2);
+  const top = Math.ceil(maxV / step) * step;
+  const x = i => P.l + ((W - P.l - P.r) / n) * (i + 0.5), bw = Math.max(2, ((W - P.l - P.r) / n) * 0.62), y = v => H - P.b - (v / top) * (H - P.t - P.b);
+  const grid = []; for (let v = 0; v <= top; v += step) grid.push(`<line x1="${P.l}" x2="${W - P.r}" y1="${y(v)}" y2="${y(v)}" class="g"/><text x="${P.l - 6}" y="${y(v) + 4}" class="ax" text-anchor="end">${v >= 1000 ? `${+(v / 1000).toFixed(1)}k` : v}</text>`);
+  const lab = s => { const d = new Date(s.t + 7 * 3600e3); return unit === 'hour' ? `${d.getUTCHours()}h` : `${d.getUTCDate()}/${d.getUTCMonth() + 1}`; };
+  const every = Math.ceil(n / (unit === 'hour' ? 8 : 7));
+  const line = series.map((s, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(s.u).toFixed(1)}`).join(' ');
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Biểu đồ lượt xem">${grid.join('')}
+    ${series.map((s, i) => `<rect class="bar" data-i="${i}" x="${(x(i) - bw / 2).toFixed(1)}" y="${y(s.v).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(0, H - P.b - y(s.v)).toFixed(1)}" rx="2"/>`).join('')}
+    <path d="${line}" class="ln"/>${series.map((s, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(s.u).toFixed(1)}" r="2.6" class="dot"/>`).join('')}
+    ${series.map((s, i) => (i % every === 0 ? `<text x="${x(i).toFixed(1)}" y="${H - 6}" class="ax" text-anchor="middle">${lab(s)}</text>` : '')).join('')}
+    ${series.map((s, i) => `<rect class="hit" data-i="${i}" x="${(x(i) - (W - P.l - P.r) / n / 2).toFixed(1)}" y="${P.t}" width="${((W - P.l - P.r) / n).toFixed(1)}" height="${H - P.t - P.b}"/>`).join('')}</svg>`;
+}
+function miniBars(arr, labels) {
+  const max = Math.max(1, ...arr);
+  return `<div class="mb">${arr.map((v, i) => `<div class="mb-c" title="${labels[i]}: ${nf(v)} lượt"><i style="height:${Math.max(2, (v / max) * 100)}%"></i><span>${labels[i]}</span></div>`).join('')}</div>`;
+}
+async function statsView(el) {
+  head({ title: VIEWS['thong-ke'][0], desc: VIEWS['thong-ke'][1], acts: `<div class="seg range">${RANGES.map(([k, t]) => `<button data-r="${k}" class="${S.range === k ? 'on' : ''}">${t}</button>`).join('')}</div>` });
+  $$('.range button').forEach(b => b.onclick = () => { S.range = b.dataset.r; statsView(el); });
+  el.innerHTML = '<section class="card"><div class="empty">Đang tải số liệu…</div></section>';
+  let d;
+  try { d = await api(`stats?range=${S.range}`); } catch (err) { el.innerHTML = `<div class="alert bad">${esc(err.message)}</div>`; return; }
+  if (d.off) { el.innerHTML = `<div class="alert warn"><b>Chưa bật đếm lượt xem.</b><span>Kho số liệu (Durable Object "SiteData") chưa có trên Cloudflare. Nó tự được tạo khi web được đẩy lên bằng bản code mới; chờ bản dựng chạy xong rồi tải lại trang này.</span></div>`; return; }
+  const t = d.total, rangeName = RANGES.find(r => r[0] === S.range)?.[1] || '';
+  const pages = d.pages || [], only = re => pages.filter(([p]) => re.test(p));
+  const comps = only(/^\/comps\/[^/]+\/$/), units = only(/^\/units\/[^/]+\/$/);
+  const postRows = pages.filter(([p]) => S.posts.some(x => `/${x.slug}/` === p));
+  const totalV = t.views;
+  el.innerHTML = `
+    ${t.views ? '' : `<div class="alert"><b>Chưa có lượt xem nào trong ${esc(rangeName.toLowerCase())}.</b><span>Lượt xem bắt đầu được đếm từ khi bản cập nhật này lên web. Bot và trình duyệt bật "Do Not Track" không được tính.</span></div>`}
+    <section class="card"><dl class="stats kpi">
+      <div><dt>Đang xem <span class="live-dot"></span></dt><dd>${nf(d.live)}<small>5 phút qua</small></dd></div>
+      <div><dt>Lượt xem trang</dt><dd>${nf(t.views)} ${delta(t.views, t.prevViews)}</dd></div>
+      <div><dt>Người xem</dt><dd>${nf(t.visitors)} ${delta(t.visitors, t.prevVisitors)}</dd></div>
+      <div><dt>Lượt ghé (phiên)</dt><dd>${nf(t.sessions)}<small>${t.sessions ? (t.views / t.sessions).toFixed(1) : 0} trang/lượt</small></dd></div>
+      <div><dt>Xem mỗi trang</dt><dd>${dur(t.avgDur)}</dd></div>
+      <div><dt>Mỗi lượt ghé</dt><dd>${dur(t.sesDur)}</dd></div>
+      <div><dt>Xem 1 trang rồi đi</dt><dd>${Math.round(t.bounce * 100)}%</dd></div>
+      <div><dt>Người mới / quay lại</dt><dd>${nf(t.newV)}<small>/ ${nf(t.retV)}</small></dd></div>
+    </dl></section>
+    <section class="card"><div class="card-h"><h2>Lượt xem theo ${d.unit === 'hour' ? 'giờ' : 'ngày'}</h2><span class="legend"><i class="lg-bar"></i>Lượt xem <i class="lg-ln"></i>Người xem</span></div>
+      <div class="card-b chart-wrap">${chartSvg(d.series, d.unit)}<p class="chart-cap muted" id="cap">Chạm vào cột để xem số liệu từng ${d.unit === 'hour' ? 'giờ' : 'ngày'}.</p></div></section>
+    <div class="st-grid">
+      <section class="card"><div class="card-h"><h2>Giờ trong ngày</h2><span class="muted">Giờ Việt Nam</span></div><div class="card-b">${miniBars(d.hours, d.hours.map((_, i) => `${i}h`))}</div></section>
+      <section class="card"><div class="card-h"><h2>Ngày trong tuần</h2></div><div class="card-b">${miniBars([1, 2, 3, 4, 5, 6, 0].map(i => d.wdays[i]), [1, 2, 3, 4, 5, 6, 0].map(i => WD[i]))}</div></section>
+    </div>
+    <div class="st-grid">
+      <section class="card"><div class="card-h"><h2>Trang được xem nhiều</h2></div><div class="card-b">${barList(pages, { label: pageName, href: p => p, total: totalV })}</div></section>
+      <section class="card"><div class="card-h"><h2>Đội hình được xem nhiều</h2></div><div class="card-b">${barList(comps, { label: p => esc(pageName(p).replace(/^Đội hình: /, '')), href: p => p, total: totalV })}</div></section>
+      <section class="card"><div class="card-h"><h2>Tướng được xem nhiều</h2></div><div class="card-b">${barList(units, { label: p => esc(pageName(p).replace(/^Tướng: /, '')), href: p => p, total: totalV })}</div></section>
+      <section class="card"><div class="card-h"><h2>Bài viết được đọc nhiều</h2></div><div class="card-b">${barList(postRows, { label: p => esc(pageName(p)), href: p => p, total: totalV })}</div></section>
+      <section class="card"><div class="card-h"><h2>Trang vào đầu tiên</h2><span class="muted">Trang mở ra khi bắt đầu lượt ghé</span></div><div class="card-b">${barList(d.entry, { label: p => esc(pageName(p)) })}</div></section>
+      <section class="card"><div class="card-h"><h2>Đến từ đâu</h2><span class="muted">Google, Facebook, gõ thẳng địa chỉ…</span></div><div class="card-b">${barList(d.src)}</div></section>
+      <section class="card"><div class="card-h"><h2>Trang web dẫn tới</h2></div><div class="card-b">${barList(d.ref)}</div></section>
+      <section class="card"><div class="card-h"><h2>Quốc gia</h2></div><div class="card-b">${barList(d.country, { label: cc => esc(countryName(cc)) })}</div></section>
+      <section class="card"><div class="card-h"><h2>Thành phố</h2><span class="muted">Ước lượng theo mạng, có thể lệch</span></div><div class="card-b">${barList(d.city, { label: k => { const [c, cc] = k.split('|'); return `${esc(c)}${cc && cc !== 'VN' ? ` <span class="muted">${esc(cc)}</span>` : ''}`; } })}</div></section>
+      <section class="card"><div class="card-h"><h2>Thiết bị</h2></div><div class="card-b">${barList(d.dev)}</div></section>
+      <section class="card"><div class="card-h"><h2>Trình duyệt</h2></div><div class="card-b">${barList(d.br)}</div></section>
+      <section class="card"><div class="card-h"><h2>Hệ điều hành</h2></div><div class="card-b">${barList(d.os)}</div></section>
+      <section class="card"><div class="card-h"><h2>Độ rộng màn hình</h2></div><div class="card-b">${barList(d.scr)}</div></section>
+      <section class="card"><div class="card-h"><h2>Ngôn ngữ trình duyệt</h2></div><div class="card-b">${barList(d.lang)}</div></section>
+    </div>
+    <div class="alert"><b>Từ khoá tìm kiếm</b><span>Google không cho web biết người xem đã gõ từ khoá gì. Xem từ khoá ở Google Search Console (hướng dẫn trong SEO-GOOGLE.md).${t.capped ? ' Khoảng thời gian này có quá nhiều lượt xem, chỉ 500.000 lượt đầu được tính.' : ''}</span></div>`;
+  $$('.bl-more', el).forEach(b => b.onclick = () => { $$('.xtra', b.previousElementSibling).forEach(x => { x.hidden = false; }); b.remove(); });
+  const cap = $('#cap');
+  const show = i => {
+    const s = d.series[i]; if (!s) return;
+    const dd = new Date(s.t + 7 * 3600e3);
+    const when = d.unit === 'hour' ? `${dd.getUTCHours()}:00–${dd.getUTCHours() + 1}:00 ngày ${dd.getUTCDate()}/${dd.getUTCMonth() + 1}` : `${WD[dd.getUTCDay()]} ${dd.getUTCDate()}/${dd.getUTCMonth() + 1}`;
+    cap.innerHTML = `<b>${when}</b>: ${nf(s.v)} lượt xem · ${nf(s.u)} người xem`;
+    $$('.chart .bar', el).forEach(r => r.classList.toggle('on', +r.dataset.i === i));
+  };
+  $$('.chart .hit', el).forEach(r => { r.onclick = () => show(+r.dataset.i); r.onmouseenter = () => show(+r.dataset.i); });
+}
+
+// ==========================================================
+// GÓP Ý & BÁO CÁO
+// ==========================================================
+const FB_KINDS = { 'gop-y': 'Góp ý', 'loi-so-lieu': 'Lỗi số liệu', 'loi-trang': 'Lỗi trang web', 'noi-dung': 'Báo cáo nội dung', khac: 'Khác' };
+const FB_ST = [['moi', 'Mới', 'warn'], ['dang-xem', 'Đang xem', ''], ['da-xu-ly', 'Đã xử lý', 'good']];
+const stPill = st => { const x = FB_ST.find(s => s[0] === st) || FB_ST[0]; return `<span class="pill ${x[2]}">${x[1]}</span>`; };
+const when = ts => new Date(ts).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' });
+function fbSetup(info) {
+  if (info.mail && info.turnstile) return '';
+  const steps = [];
+  if (!info.turnstile) steps.push(`<li><b>Ô kiểm tra người thật (Cloudflare Turnstile)</b>: hiện web đang dùng câu hỏi cộng số thay thế. Vào Cloudflare › <b>Turnstile</b> › Add widget, tên miền <code>metacovn.com</code>, chế độ Managed. Chép <b>Site Key</b> và <b>Secret Key</b> vào Workers › metacovn › Settings › Variables and Secrets, đặt tên <code>TURNSTILE_SITE_KEY</code> và <code>TURNSTILE_SECRET</code> (chọn loại Secret).</li>`);
+  if (!info.mail) steps.push(`<li><b>Gửi email trả lời từ đây (Resend)</b>: tạo tài khoản ở resend.com, thêm tên miền <code>metacovn.com</code> rồi bấm thêm bản ghi DNS vào Cloudflare cho tới khi Resend báo Verified. Tạo API key, rồi thêm vào Variables and Secrets: <code>RESEND_API_KEY</code> (Secret) và <code>MAIL_FROM</code>, ví dụ <code>MetaCoVN &lt;hotro@metacovn.com&gt;</code>. Muốn nhận email báo khi có thư mới thì thêm <code>MAIL_NOTIFY</code> là email của bạn. Chưa cài thì vẫn trả lời được bằng nút "Mở Gmail".</li>`);
+  return `<details class="card setup"><summary class="card-h"><h2>Còn ${steps.length} bước cài đặt</h2><span class="muted">Bấm để xem</span></summary><div class="card-b"><ol class="steps">${steps.join('')}</ol><p class="muted">Không dán khoá vào đâu khác ngoài Cloudflare. Cài xong không cần đẩy code lại; thư mới sẽ dùng ngay.</p></div></details>`;
+}
+async function feedbackView(el) {
+  if (S.fbOpen) return fbDetail(el, S.fbOpen);
+  head({ title: VIEWS['gop-y'][0], desc: VIEWS['gop-y'][1], acts: `<a class="btn" href="/gop-y/" target="_blank" rel="noopener">${ico('ext')}Xem trang góp ý</a>` });
+  el.innerHTML = '<section class="card"><div class="empty">Đang tải…</div></section>';
+  let d;
+  try { d = await api(`feedback?status=${S.fbStatus}`); } catch (err) { el.innerHTML = `<div class="alert bad">${esc(err.message)}</div>`; return; }
+  if (d.off) { el.innerHTML = '<div class="alert warn"><b>Hộp thư chưa bật.</b><span>Kho dữ liệu trên Cloudflare chưa được tạo. Chờ bản dựng mới chạy xong rồi tải lại trang.</span></div>'; return; }
+  const c = d.counts || {}, all = Object.values(c).reduce((a, b) => a + b, 0);
+  S.extras.fbNew = c.moi || 0;
+  el.innerHTML = `${fbSetup(d)}
+    <div class="seg fb-tabs">${[...FB_ST.map(([k, t]) => [k, t, c[k] || 0]), ['all', 'Tất cả', all]].map(([k, t, n]) => `<button data-s="${k}" class="${S.fbStatus === k ? 'on' : ''}">${t}<b>${n}</b></button>`).join('')}</div>
+    <section class="card">${d.items.length ? `<ul class="fb-list">${d.items.map(f => `<li><button class="fb-item" data-id="${f.id}">
+      <span class="fb-top"><b>${esc(f.name)}</b><span class="muted">${esc(when(f.ts))}</span></span>
+      <span class="fb-tags">${stPill(f.status)}<span class="pill">${esc(FB_KINDS[f.kind] || f.kind)}</span>${f.hasImg ? '<span class="pill">Có ảnh</span>' : ''}${f.replies ? `<span class="pill good">Đã trả lời ${f.replies}</span>` : ''}</span>
+      <span class="fb-msg">${esc(f.msg)}</span>
+      <span class="muted fb-mail">${esc(f.email)}${f.note ? ' · có ghi chú' : ''}</span></button></li>`).join('')}</ul>`
+    : `<div class="empty">${S.fbStatus === 'moi' ? 'Không có thư mới. ' : ''}Chưa có thư nào ở mục này.</div>`}</section>`;
+  $$('.fb-tabs button', el).forEach(b => b.onclick = () => { S.fbStatus = b.dataset.s; feedbackView(el); });
+  $$('.fb-item', el).forEach(b => b.onclick = () => { S.fbOpen = +b.dataset.id; feedbackView(el); window.scrollTo(0, 0); });
+  fbBadge();
+}
+function fbBadge() {
+  const n = S.extras.fbNew || 0;
+  const cnt = $('.adm-nav button[data-t="gop-y"] .count'); if (cnt) cnt.textContent = n ? `${n} mới` : '';
+  const tb = $('.adm-tabbar button[data-t="gop-y"]'); if (!tb) return;
+  let dot = $('.tb-dot', tb); if (!n) { dot?.remove(); return; }
+  if (!dot) { dot = document.createElement('i'); dot.className = 'tb-dot'; tb.append(dot); }
+  dot.textContent = n > 9 ? '9+' : n;
+}
+async function fbDetail(el, id) {
+  const back = () => { S.fbOpen = null; feedbackView(el); window.scrollTo(0, 0); };
+  head({ title: 'Góp ý & báo cáo', crumb: `<a href="#" id="fb-back">Hộp thư</a> / Thư #${id}`, acts: `<button class="btn" id="fb-back2">${ico('back')}Quay lại</button>` });
+  $('#fb-back').onclick = e => { e.preventDefault(); back(); }; $('#fb-back2').onclick = back;
+  el.innerHTML = '<section class="card"><div class="empty">Đang tải…</div></section>';
+  let f, info = S.extras;
+  try { ({ item: f } = await api(`feedback/${id}`)); } catch (err) { el.innerHTML = `<div class="alert bad">${esc(err.message)}</div>`; return; }
+  // mở thư mới thì tự chuyển sang "Đang xem"
+  if (f.status === 'moi') { try { f = (await api(`feedback/${id}`, { method: 'PUT', body: { status: 'dang-xem' } })).item; S.extras.fbNew = Math.max(0, (S.extras.fbNew || 1) - 1); fbBadge(); } catch { /* bỏ qua */ } }
+  const site = S.meta.siteName || 'MetaCoVN';
+  const subj = `Về ${(FB_KINDS[f.kind] || 'góp ý').toLowerCase()} của bạn trên ${site}`;
+  const greet = `Chào ${f.name},\n\nCảm ơn bạn đã gửi thư cho ${site}.\n\n\n\n${S.me?.name || site}\n${site}`;
+  const safeLink = /^https?:\/\//i.test(f.page || '') ? f.page : (f.page || '').startsWith('/') ? f.page : '';
+  const draw = () => {
+    el.innerHTML = `<section class="card fb-detail"><div class="card-h"><div class="fb-who"><h2>${esc(f.name)}</h2><span class="muted">${esc(f.email)}</span></div><div class="fb-tags">${stPill(f.status)}<span class="pill">${esc(FB_KINDS[f.kind] || f.kind)}</span></div></div>
+      <div class="card-b stack">
+        <div class="fb-body">${esc(f.msg)}</div>
+        ${f.page ? `<p class="fb-meta"><span>Trang liên quan:</span> ${safeLink ? `<a href="${esc(safeLink)}" target="_blank" rel="noopener noreferrer">${esc(f.page)}</a>` : esc(f.page)}</p>` : ''}
+        ${f.hasImg ? `<a class="fb-img" href="/api/admin/feedback/${id}/img" target="_blank" rel="noopener"><img src="/api/admin/feedback/${id}/img" alt="Ảnh người gửi đính kèm" loading="lazy"></a>` : ''}
+        <p class="fb-meta muted">Gửi lúc ${esc(when(f.ts))} · ${esc(f.dev || '')}${f.city || f.country ? ` · ${esc([f.city, f.country && countryName(f.country)].filter(Boolean).join(', '))}` : ''}</p>
+      </div></section>
+    <section class="card"><div class="card-h"><h2>Trạng thái & ghi chú</h2><span class="muted">Chỉ người quản trị thấy</span></div><div class="card-b stack">
+      <div class="seg fb-st">${FB_ST.map(([k, t]) => `<button data-s="${k}" class="${f.status === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+      <label class="field"><span>Ghi chú nội bộ</span><textarea class="textarea" id="fb-note" rows="3" maxlength="2000" placeholder="Ví dụ: đã sửa lỗi ở bản 19.2">${esc(f.note || '')}</textarea></label>
+      <div><button class="btn" id="fb-save-note">Lưu ghi chú</button></div>
+    </div></section>
+    <section class="card"><div class="card-h"><h2>Trả lời ${esc(f.email)}</h2><span class="muted">${info.mail ? 'Gửi thẳng từ đây qua email của web' : 'Chưa cài gửi email: mở Gmail để gửi'}</span></div><div class="card-b stack">
+      <label class="field"><span>Tiêu đề</span><input class="input" id="rp-sub" maxlength="160" value="${esc(subj)}"></label>
+      <label class="field"><span>Nội dung</span><textarea class="textarea" id="rp-body" rows="9" maxlength="5000">${esc(greet)}</textarea><small>Thư gửi đi sẽ kèm lại nội dung người này đã gửi ở cuối.</small></label>
+      <div class="fb-acts">${info.mail ? `<button class="btn primary" id="rp-send">${ico('mail')}Gửi email</button>` : `<a class="btn primary" id="rp-gmail" target="_blank" rel="noopener">${ico('mail')}Mở Gmail để gửi</a><button class="btn" id="rp-manual">Đánh dấu đã trả lời</button>`}</div>
+      ${info.mail ? '' : '<p class="muted" style="margin:0;font-size:12.5px">Gửi xong trong Gmail thì bấm "Đánh dấu đã trả lời" để lưu lại nội dung đã trả lời.</p>'}
+    </div></section>
+    ${f.replies?.length ? `<section class="card"><div class="card-h"><h2>Đã trả lời</h2></div><ul class="fb-replies">${f.replies.slice().reverse().map(r => `<li><div class="muted">${esc(when(r.ts))} · ${esc(r.by || '')} · ${r.via === 'email' ? 'gửi từ trang này' : 'gửi bằng Gmail'}</div><b>${esc(r.subject)}</b><div class="fb-body">${esc(r.body)}</div></li>`).join('')}</ul></section>` : ''}
+    <div class="fb-del"><button class="btn link danger" id="fb-del">Xoá thư này</button></div>`;
+    $$('.fb-st button', el).forEach(b => b.onclick = () => busy(b, async () => {
+      try { f = (await api(`feedback/${id}`, { method: 'PUT', body: { status: b.dataset.s } })).item; toast('Đã đổi trạng thái'); draw(); } catch (err) { toast(err.message, true); }
+    }));
+    $('#fb-save-note').onclick = e => busy(e.currentTarget, async () => {
+      try { f = (await api(`feedback/${id}`, { method: 'PUT', body: { note: $('#fb-note').value } })).item; toast('Đã lưu ghi chú'); } catch (err) { toast(err.message, true); }
+    });
+    const reply = async (btn, mode) => busy(btn, async () => {
+      const subject = $('#rp-sub').value.trim(), body = $('#rp-body').value.trim();
+      if (body.length < 5) return toast('Nội dung trả lời còn trống', true);
+      if (mode === 'send' && !confirm(`Gửi email này tới ${f.email}?`)) return;
+      try { f = (await api(`feedback/${id}/reply`, { method: 'POST', body: { subject, body, mode } })).item; toast(mode === 'send' ? `Đã gửi email tới ${f.email}` : 'Đã lưu là đã trả lời'); draw(); }
+      catch (err) { toast(err.message, true); }
+    });
+    if ($('#rp-send')) $('#rp-send').onclick = e => reply(e.currentTarget, 'send');
+    if ($('#rp-gmail')) {
+      const upd = () => {
+        const quoted = `${$('#rp-body').value}\n\n---\nNội dung bạn đã gửi:\n${f.msg.split('\n').map(l => '> ' + l).join('\n')}`;
+        $('#rp-gmail').href = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(f.email)}&su=${encodeURIComponent($('#rp-sub').value)}&body=${encodeURIComponent(quoted.slice(0, 1800))}`;
+      };
+      upd(); $('#rp-sub').oninput = upd; $('#rp-body').oninput = upd;
+      $('#rp-manual').onclick = e => reply(e.currentTarget, 'manual');
+    }
+    $('#fb-del').onclick = e => busy(e.currentTarget, async () => {
+      if (!confirm('Xoá hẳn thư này? Không khôi phục được.')) return;
+      try { await api(`feedback/${id}`, { method: 'DELETE' }); toast('Đã xoá'); back(); } catch (err) { toast(err.message, true); }
+    });
+  };
+  draw();
+}
