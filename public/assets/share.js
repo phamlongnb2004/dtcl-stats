@@ -6,7 +6,7 @@ export const FORMATS = {
   vuong: { w: 1080, h: 1080, label: 'Vuông (Instagram, Zalo)' },
 };
 const C = { bg: '#121110', panel: '#1c1a17', line: '#3d3832', text: '#dcd6cc', mute: '#a8a196', white: '#f6f3ee', accent: '#f0b23e', gold: '#f5c451',
-  tier: { S: '#ff6b7a', A: '#ff9f5a', B: '#ffd25a', C: '#9be15d', D: '#6cc7ff' }, cost: { 1: '#8f9aa6', 2: '#22c55e', 3: '#3b9dff', 4: '#c45ee8', 5: '#f2a20d', 6: '#ff6bd5', 7: '#ff6bd5' } };
+  tier: { S: '#ff6b7a', A: '#ff9f5a', B: '#ffd25a', C: '#9be15d', D: '#6cc7ff' }, cost: { 1: '#8f9aa6', 2: '#22c55e', 3: '#3b9dff', 4: '#c45ee8', 5: '#f2a20d', 6: '#c3adff', 7: '#c3adff' } };
 const FONT = '"Be Vietnam Pro", "Segoe UI", system-ui, sans-serif';
 
 const cache = new Map();

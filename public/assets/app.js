@@ -499,7 +499,7 @@ function pageUnits() {
   <div class="with-sidebar"><div>
     <table class="filters">
       <tr><th>Tìm Kiếm</th><td><input id="f-q" placeholder="Tìm kiếm tướng hoặc tộc hệ"></td></tr>
-      <tr><th>Vàng</th><td>${costs.map(c => `<span class="chip" data-f="cost" data-v="${c}">${c}</span>`).join('')}</td></tr>
+      <tr><th>Vàng</th><td>${costs.map(c => `<span class="chip costc-${c}" data-f="cost" data-v="${c}">${c}</span>`).join('')}</td></tr>
       <tr><th>Tier</th><td>${['S', 'A', 'B', 'C', 'D'].map(t => `<span class="chip" data-f="tier" data-v="${t}">${t}</span>`).join('')}</td></tr>
       <tr><th></th><td><button class="reset" id="f-reset">Xoá bộ lọc</button></td></tr>
     </table>
@@ -1657,7 +1657,7 @@ function unlockCard(c) {
   const name = u ? `<a href="/units/${esc(u.slug)}/">${esc(c.name)}</a>` : esc(c.name);
   const stat = u && u.games ? `<div class="ul-stat"><span>Có ở <b>${pctf(u.pick)}</b> bàn</span><span>TB <b class="${avgClass(u.avg)}">${fmt(u.avg)}</b></span><span>Top 4 <b>${pctf(u.top4)}</b></span></div>` : '';
   return `<article class="ul-card" data-cost="${c.cost}" data-s="${esc(slug(`${c.name} ${c.en || ''} ${c.text}`))}">
-    <span class="ul-img img cost-${Math.min(c.cost, 5)}">${img(u?.icon, c.name)}</span>
+    <span class="ul-img img cost-${c.cost}">${img(u?.icon, c.name)}</span>
     <div class="ul-body"><div class="ul-top"><b class="ul-name">${name}</b><span class="ul-cost costc-${Math.min(c.cost, 5)}">${c.cost} vàng</span>${ulLevel(c)}${u?.tier ? tierBox(u.tier, 1) : ''}</div>
       <p class="ul-cond">${condHtml(c)}</p>${c.note ? `<p class="ul-note">${esc(c.note)}</p>` : ''}${stat}</div></article>`;
 }
