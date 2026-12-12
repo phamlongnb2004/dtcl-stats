@@ -55,6 +55,8 @@ async function load() {
   by.augId = Object.fromEntries(D.augments.map(a => [a.id, a]));
   by.augSlug = Object.fromEntries(D.augments.map(a => [a.slug, a]));
   D.unlocks = unlocks?.champions?.length ? unlocks : null;
+  // Tướng phải mở khoá trong trận, tra theo slug tướng của web
+  by.unlock = Object.fromEntries((D.unlocks?.champions || []).filter(c => c.unit?.slug && by.unitSlug[c.unit.slug]).map(c => [c.unit.slug, c]));
 }
 const pinned = () => (D.site.pinned || []).map(id => by.comp[id]).filter(c => c && D.comps.includes(c));
 const SERVER = { vn2: 'Việt Nam', kr: 'Hàn Quốc', jp1: 'Nhật Bản', euw1: 'Châu Âu', eun1: 'Bắc Âu', na1: 'Bắc Mỹ', br1: 'Brazil', tw2: 'Đài Loan', th2: 'Thái Lan', sg2: 'Singapore', ph2: 'Philippines', oc1: 'Châu Đại Dương', tr1: 'Thổ Nhĩ Kỳ', ru: 'Nga', la1: 'Mỹ Latinh Bắc', la2: 'Mỹ Latinh Nam', me1: 'Trung Đông' };
@@ -85,11 +87,15 @@ function timeAgo(ts) {
 }
 const dateVN = d => { if (!d) return ''; const x = new Date(d); return isNaN(x) ? d : x.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }); };
 
+// Ổ khoá cho tướng phải mở khoá trong trận (hình vẽ riêng của web). Bấm/rê vào hiện kỹ năng + cách mở khoá.
+const LOCK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 10.5V8a4.5 4.5 0 0 1 9 0v2.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><rect x="4.5" y="10" width="15" height="11" rx="3" fill="currentColor"/><rect x="11" y="13.6" width="2" height="4" rx="1" fill="#15130f"/></svg>';
+const unlockOf = u => by.unlock?.[(by.unit[u?.id] || u)?.slug] || null;
+const lockMark = u => (unlockOf(u) ? `<span class="lock-mark" data-tip="unit:${esc((by.unit[u.id] || u).id)}" role="button" tabindex="0" aria-label="${esc(`Cách mở khoá ${(by.unit[u.id] || u).name}`)}">${LOCK_SVG}</span>` : '');
 function champ(u, { star, items = [], carry, flex, rate, showName = true } = {}) {
   const full = by.unit[u.id] || u;
   const tip = flex ? `${full.name} · linh hoạt, có mặt ${rate}% số trận` : full.name;
-  return `<a class="champ${carry ? ' carry' : ''}${flex ? ' flex' : ''}" href="${unitHref(full)}" title="${esc(tip)}">
-    <span class="img cost-${full.cost}">${img(full.icon, full.name)}${star >= 3 ? `<span class="stars">${'✭'.repeat(Math.min(star, 4))}</span>` : ''}</span>
+  return `<a class="champ${carry ? ' carry' : ''}${flex ? ' flex' : ''}${unlockOf(full) ? ' locked' : ''}" href="${unitHref(full)}" data-tip="unit:${esc(full.id)}" aria-label="${esc(tip)}">
+    <span class="img cost-${full.cost}">${img(full.icon, full.name)}${lockMark(full)}${star >= 3 ? `<span class="stars">${'✭'.repeat(Math.min(star, 4))}</span>` : ''}</span>
     ${items.length ? `<span class="items">${items.map(it => img(it.icon, it.name)).join('')}</span>` : ''}
     ${showName ? `<span class="name">${esc(full.name)}</span>` : ''}
   </a>`;
@@ -458,7 +464,7 @@ function pageUnits() {
     const st = { q: '', cost: new Set(), tier: new Set() };
     const el = $('#units-table');
     const cols = [
-      { key: 'name', label: 'Tướng', w: '24%', render: u => `<a class="uname" href="/units/${u.slug}/"><span class="img cost-${u.cost}">${img(u.icon, u.name)}</span>${esc(u.name)}</a>` },
+      { key: 'name', label: 'Tướng', w: '24%', render: u => `<a class="uname" href="/units/${u.slug}/" data-tip="unit:${esc(u.id)}"><span class="img cost-${u.cost}">${img(u.icon, u.name)}${lockMark(u)}</span>${esc(u.name)}</a>` },
       { key: 'tier', label: 'Tier', render: u => tierBox(u.tier, 1), sort: u => (u.tier ? 'SABCD'.indexOf(u.tier) : null) },
       { key: 'cost', label: 'Cost', render: u => `<b class="costc-${u.cost}">${u.cost}</b>` },
       { key: 'traits', label: 'Hệ/Tộc', nosort: true, cls: 'hide-sm', render: u => traitText(u.traits) },
@@ -474,7 +480,7 @@ function pageUnits() {
       const rows = D.units.filter(u => (!q || slug(u.name).includes(q) || u.traits.some(t => slug(t.name).includes(q)))
         && (!st.cost.size || st.cost.has(u.cost)) && (!st.tier.size || st.tier.has(u.tier)));
       if (view === 'table') return sortableTable(el, rows, cols, 'tier');
-      el.innerHTML = `<div class="tierlist">${[...tierOrder].map(t => { const g = rows.filter(u => u.tier === t).sort((a, b) => (a.cost - b.cost) || (a.avg - b.avg)); return g.length ? `<div class="tl-row ${t}"><div class="tl-label">${t}</div><div class="tl-items">${g.map(u => `<a class="champ" href="/units/${u.slug}/" title="${esc(u.name)} · TB ${fmt(u.avg)}"><span class="img cost-${u.cost}">${img(u.icon, u.name)}</span><span class="name">${esc(u.name)}</span><span class="sub ${avgClass(u.avg)}">${fmt(u.avg)}</span></a>`).join('')}</div></div>` : ''; }).join('')}</div>`
+      el.innerHTML = `<div class="tierlist">${[...tierOrder].map(t => { const g = rows.filter(u => u.tier === t).sort((a, b) => (a.cost - b.cost) || (a.avg - b.avg)); return g.length ? `<div class="tl-row ${t}"><div class="tl-label">${t}</div><div class="tl-items">${g.map(u => `<a class="champ${unlockOf(u) ? ' locked' : ''}" href="/units/${u.slug}/" data-tip="unit:${esc(u.id)}" aria-label="${esc(u.name)} · TB ${fmt(u.avg)}"><span class="img cost-${u.cost}">${img(u.icon, u.name)}${lockMark(u)}</span><span class="name">${esc(u.name)}</span><span class="sub ${avgClass(u.avg)}">${fmt(u.avg)}</span></a>`).join('')}</div></div>` : ''; }).join('')}</div>`
         + (rows.some(u => !u.tier) ? `<p style="margin-top:12px;font-size:12.5px">${rows.filter(u => !u.tier).length} tướng chưa đủ trận để xếp hạng, xem ở <a href="/units/?view=table">bảng số liệu</a>.</p>` : '');
     };
     $$('#unit-view button').forEach(b => { b.classList.toggle('on', b.dataset.v === view); b.onclick = () => { view = b.dataset.v; $$('#unit-view button').forEach(x => x.classList.toggle('on', x === b)); history.replaceState(null, '', view === 'table' ? '/units/?view=table' : '/units/'); draw(); }; });
@@ -532,6 +538,7 @@ function pageUnit(s) {
         </ul>
         ${u.ability?.name ? `<div class="ability"><h3>Kỹ Năng: ${esc(u.ability.name)}</h3>${esc(String(u.ability.desc).replace(/\\n/g, '\n'))}</div>` : ''}
       </div>
+      ${unlockPanel(u)}
     </div>
     <div>
       ${statCards(u)}
@@ -1403,6 +1410,24 @@ function tipHtml(key) {
     const hu = heroUnit(a);
     return `<div class="tc-h">${augImg(a)}<div><b>${esc(a.name)}</b>${hu ? `<small>Lõi riêng của ${esc(hu.name)}</small>` : a.avg ? `<small>Vị trí TB ${fmt(a.avg)} · ${num(a.games)} trận</small>` : ''}</div></div>${a.desc ? `<p>${esc(a.desc)}</p>` : ''}`;
   }
+  if (kind === 'unit') {
+    const u = by.unit[id]; if (!u) return '';
+    const c = unlockOf(u), st = u.stats || {}, ab = u.ability;
+    const traits = (u.traits || []).map(t => by.trait[t.id] || t);
+    const top = [...(u.items || [])].sort((a, b) => (b.games || 0) - (a.games || 0)).slice(0, 3);
+    const cost = Math.min(u.cost, 7);
+    const abHtml = ab?.name || ab?.desc
+      ? `<div class="tcu-sec"><div class="tcu-abh"><b>${esc(ab.name || 'Kỹ năng')}</b>${st.mana ? `<span class="tcu-mana">Năng lượng ${st.initialMana ?? 0}/${st.mana}</span>` : ''}</div>${ab.desc ? `<p>${esc(String(ab.desc).replace(/\\n/g, '\n'))}</p>` : ''}</div>`
+      : `<div class="tcu-sec tcu-miss">Chưa có mô tả kỹ năng của mùa này. Phần này sẽ tự hiện khi Riot công bố dữ liệu kỹ năng.</div>`;
+    return `<div class="tcu">
+      <div class="tcu-art cost-${cost}">${img(u.tile || u.icon, u.name)}<div class="tcu-cap"><b>${c ? `<span class="tcu-lock">${LOCK_SVG}</span>` : ''}${esc(u.name)}</b><span class="tcu-cost costc-${cost}"><span class="coin c${cost}"></span>${u.cost}</span></div></div>
+      ${traits.length ? `<div class="tcu-traits">${traits.map(t => `<span>${img(t.icon, t.name)}${esc(t.name)}</span>`).join('')}</div>` : ''}
+      ${abHtml}
+      ${c ? `<div class="tcu-sec tcu-ul"><div class="tcu-ulh"><span class="ul-ic">${LOCK_SVG}</span>Cách mở khoá${ulLevel(c)}</div><p>${condHtml(c)}</p>${c.note ? `<small>${esc(c.note)}</small>` : ''}</div>` : ''}
+      ${u.games ? `<div class="tcu-stat">${u.tier ? tierBox(u.tier, 1) : ''}<span>TB <b class="${avgClass(u.avg)}">${fmt(u.avg)}</b></span><span>Top 4 <b>${pctf(u.top4)}</b></span>${top.length ? `<span class="tcu-items" title="Trang bị hay lên">${top.map(it => img(it.icon, it.name, 'item-ic')).join('')}</span>` : ''}</div>` : ''}
+      <a class="tcu-more" href="${unitHref(u)}">Xem chi tiết ${esc(u.name)} ›</a>
+    </div>`;
+  }
   if (kind === 'item') {
     const it = by.itemId[id]; if (!it) return '';
     const from = (it.from || []).map(f => by.itemId[f]).filter(Boolean);
@@ -1413,24 +1438,42 @@ function tipHtml(key) {
 function showTip(el) {
   const html = tipHtml(el.dataset.tip); if (!html) return hideTip();
   tipBox.innerHTML = html; tipBox.hidden = false; tipFor = el;
-  const r = el.getBoundingClientRect(), w = Math.min(300, innerWidth - 16);
+  const unit = el.dataset.tip.startsWith('unit:');
+  tipBox.classList.toggle('tc-unit', unit);
+  const r = el.getBoundingClientRect(), w = Math.min(unit ? 340 : 300, innerWidth - 16);
   tipBox.style.width = w + 'px';
   const left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2));
   const h = tipBox.offsetHeight;
   const top = r.top - h - 8 > 8 ? r.top - h - 8 : r.bottom + 8;
   tipBox.style.left = left + 'px'; tipBox.style.top = (top + scrollY) + 'px';
 }
-function hideTip() { tipBox.hidden = true; tipFor = null; }
-document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const el = e.target.closest('[data-tip]'); if (el) showTip(el); });
-document.addEventListener('pointerout', e => { if (e.pointerType !== 'mouse') return; const el = e.target.closest('[data-tip]'); if (el && !el.contains(e.relatedTarget)) hideTip(); });
+// Bấm vào ổ khoá: thẻ đứng yên (không mở trang) cho tới khi bấm ra ngoài
+let tipPinned = false;
+function hideTip() { tipBox.hidden = true; tipFor = null; tipPinned = false; }
+const sameTip = (el, t) => { const o = t && t.closest ? t.closest('[data-tip]') : null; return o && o.dataset.tip === el.dataset.tip; };
+document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse' || tipPinned) return; const el = e.target.closest('[data-tip]'); if (el && !(tipFor && sameTip(tipFor, el))) showTip(el); });
+document.addEventListener('pointerout', e => { if (e.pointerType !== 'mouse' || tipPinned) return; const el = e.target.closest('[data-tip]'); if (el && !el.contains(e.relatedTarget) && !sameTip(el, e.relatedTarget) && !tipBox.contains(e.relatedTarget)) hideTip(); });
+tipBox.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !tipPinned && !sameTip(tipFor || tipBox, e.relatedTarget)) hideTip(); });
 let lastPointer = 'mouse';
 document.addEventListener('pointerdown', e => { lastPointer = e.pointerType; }, true);
 document.addEventListener('click', e => {
+  const lock = e.target.closest('.lock-mark');
+  if (lock) {
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (tipPinned && tipFor === lock) return hideTip();
+    showTip(lock); tipPinned = true; return;
+  }
   const el = e.target.closest('[data-tip]');
   if (!el) { if (!tipBox.contains(e.target)) hideTip(); return; }
+  if (el.dataset.tipmode === 'hover') { hideTip(); return; }
   if (lastPointer !== 'mouse' && tipFor !== el) { e.preventDefault(); e.stopImmediatePropagation(); showTip(el); }
 }, true);
-addEventListener('scroll', () => { if (lastPointer === 'mouse') hideTip(); }, { passive: true });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') return hideTip();
+  const lock = e.target.closest?.('.lock-mark');
+  if (lock && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); showTip(lock); tipPinned = true; }
+});
+addEventListener('scroll', () => { if (lastPointer === 'mouse' && !tipPinned) hideTip(); }, { passive: true });
 
 // ---------- MÃ ĐỘI HÌNH (dán vào công cụ lên đội hình trong game)
 // Dạng 02 (từ Mùa 18): 02 + 10 ô × 3 số hex (ô trống 000) + mã mùa. Tướng chưa có mã thì bỏ qua và báo lại.
@@ -1531,7 +1574,7 @@ function builderInit(q) {
     $('#tb-count').classList.toggle('over', ids.length > 10);
     const t = slug(term);
     const list = pool.filter(u => (!t || slug(u.name).includes(t)) && (!trait || (u.traits || []).some(x => x.id === trait)));
-    $('#tb-units').innerHTML = [1, 2, 3, 4, 5, 6, 7].map(cost => { const g = list.filter(u => u.cost === cost); return g.length ? `<div class="tb-cost"><h4><span class="coin c${cost}"></span>${cost} vàng</h4><div class="tb-grid">${g.map(u => `<button class="tb-unit cost-${u.cost}${on.has(u.id) ? ' on' : ''}" data-id="${esc(u.id)}" draggable="true" title="${esc(u.name)} · ${esc((u.traits || []).map(x => x.name).join(', '))}"><span class="img">${img(u.icon, u.name)}</span><span>${esc(u.name)}</span></button>`).join('')}</div></div>` : ''; }).join('') || '<p>Không có tướng phù hợp.</p>';
+    $('#tb-units').innerHTML = [1, 2, 3, 4, 5, 6, 7].map(cost => { const g = list.filter(u => u.cost === cost); return g.length ? `<div class="tb-cost"><h4><span class="coin c${cost}"></span>${cost} vàng</h4><div class="tb-grid">${g.map(u => `<button class="tb-unit cost-${u.cost}${on.has(u.id) ? ' on' : ''}" data-id="${esc(u.id)}" draggable="true" data-tip="unit:${esc(u.id)}" data-tipmode="hover" aria-label="${esc(u.name)} · ${esc((u.traits || []).map(x => x.name).join(', '))}"><span class="img">${img(u.icon, u.name)}${lockMark(u)}</span><span>${esc(u.name)}</span></button>`).join('')}</div></div>` : ''; }).join('') || '<p>Không có tướng phù hợp.</p>';
     const tr = traitRows();
     $('#tb-traits').innerHTML = tr.length ? tr.map(x => `<span class="tb-trait s${x.style}">${img(x.icon, x.name, 'item-ic')}<b>${esc(x.name)}</b><span class="bp">${x.bps.length ? x.bps.map(b => `<i class="${x.n >= b ? 'on' : ''}">${b}</i>`).join('') : `<i class="on">${x.n}</i>`}</span><small>${x.n}</small></span>`).join('') : '<p class="data-note">Chưa có tướng nào trên bàn.</p>';
     const sb = $('#tb-selbar');
@@ -1602,6 +1645,13 @@ function condHtml(c) {
     : p.em ? `<b>${esc(p.text)}</b>` : esc(p.text)).join('');
 }
 const ulLevel = c => (c.level ? `<span class="ul-lv">Cấp ${c.level}+</span>` : '');
+// Hộp "Cách Mở Khoá" trên trang từng tướng
+function unlockPanel(u) {
+  const c = unlockOf(u); if (!c) return '';
+  return `<div class="panel ul-panel"><h3><span class="ul-ic">${LOCK_SVG}</span>Cách Mở Khoá ${esc(u.name)}${ulLevel(c)}</h3>
+    <p class="ul-cond">${condHtml(c)}</p>${c.note ? `<p class="ul-note">${esc(c.note)}</p>` : ''}
+    <p class="ul-more">Tướng này không có sẵn trong cửa hàng, phải đạt điều kiện trên trong trận mới mua được. <a href="/mo-khoa-tuong/">Xem cách mở khoá mọi tướng ›</a></p></div>`;
+}
 function unlockCard(c) {
   const u = c.unit;
   const name = u ? `<a href="/units/${esc(u.slug)}/">${esc(c.name)}</a>` : esc(c.name);
