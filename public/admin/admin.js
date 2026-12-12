@@ -1,6 +1,7 @@
 // Trang quản trị MetaCoVN. File này công khai nhưng KHÔNG chứa mật khẩu hay khoá nào:
 // đăng nhập được kiểm tra ở máy chủ (Cloudflare Worker), phiên đăng nhập là cookie HttpOnly mà JS không đọc được.
 import { markdown, slugify } from '/assets/md.js';
+import { htmlToMd, htmlStringToMd, cleanUrl } from '/admin/rte.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -9,7 +10,7 @@ const nf = n => (+n || 0).toLocaleString('vi-VN');
 const app = $('#app');
 // Ảnh lỗi thì bỏ đi (không dùng onerror="" trong HTML vì trang admin chặn mọi script viết thẳng trong trang)
 document.addEventListener('error', e => { if (e.target?.tagName === 'IMG' && app.contains(e.target)) e.target.remove(); }, true);
-const S = { me: null, permNames: {}, site: null, posts: [], comps: [], units: [], boards: {}, guides: {}, gsel: null, bsel: null, meta: {}, tab: 'tong-quan', edit: null, mdView: 'split' };
+const S = { me: null, permNames: {}, site: null, posts: [], comps: [], units: [], boards: {}, guides: {}, gsel: null, bsel: null, meta: {}, tab: 'tong-quan', edit: null };
 const NAME = () => S.meta.siteName || 'MetaCoVN';
 
 async function api(path, { method = 'GET', body } = {}) {
@@ -280,7 +281,7 @@ async function patchDraft() {
   L.push(`Tổng kết meta **bản ${patch}** từ ${nf(meta.boards || 0)} đội hình đã phân tích${m && !m.none ? `, so với bản ${m.from}` : ''}. Số liệu tự động, chỉ mang tính tham khảo.`, '');
   L.push('## Đội hình mạnh nhất', '', '| Đội hình | Hạng | Vị trí TB | Top 4 | Tỉ lệ chọn |', '|---|---|---|---|---|');
   for (const c of top) L.push(`| [${c.name}](/comps/${c.id}/) | ${c.tier} | ${f2(c.avg)} | ${(+c.top4).toFixed(1)}% | ${(+c.pick).toFixed(2)}% |`);
-  L.push('', '_Viết vài câu nhận xét vì sao các đội hình này mạnh._', '');
+  L.push('', '*Viết vài câu nhận xét vì sao các đội hình này mạnh.*', '');
   if (m && !m.none) {
     const sec = (title, list, href) => {
       const up = list.filter(x => x.delta < 0).sort((a, b) => a.delta - b.delta).slice(0, 5), dn = list.filter(x => x.delta > 0).sort((a, b) => b.delta - a.delta).slice(0, 5);
@@ -294,115 +295,449 @@ async function patchDraft() {
     sec('Trang bị lên, xuống', m.items || [], x => x.slug ? `/items/${x.slug}/` : '');
     if (m.newComps?.length) { L.push('## Đội hình mới nổi', ''); for (const c of m.newComps.slice(0, 5)) L.push(`- ${c.name}`); L.push(''); }
     L.push('Vị trí trung bình càng nhỏ càng tốt: ▲ là mạnh lên. Xem đầy đủ ở trang [Ai lên, ai xuống](/ai-len-ai-xuong/).');
-  } else L.push('_Chưa đủ trận bản trước để so sánh lên, xuống._');
+  } else L.push('*Chưa đủ trận bản trước để so sánh lên, xuống.*');
   const p = newPost('post');
   return { ...p, title: `Tổng kết meta DTCL bản ${patch}: đội hình mạnh nhất, ai lên ai xuống`, slug: slugify(`tong-ket-meta-ban-${patch}`), category: 'Cập Nhật', body: L.join('\n') };
 }
+const CATS = ['Tin Tức', 'Cập Nhật', 'Hướng Dẫn'];
 function posts(el) {
   if (S.edit) return editor(el, S.edit);
-  head({ ...{ title: VIEWS['bai-viet'][0], desc: VIEWS['bai-viet'][1] }, acts: '<button class="btn" id="patch-draft" title="Tự soạn bản nháp từ số liệu bản mới nhất">Nháp tổng kết bản mới</button><button class="btn" id="new-page">Trang hướng dẫn mới</button><button class="btn primary" id="new-post">Bài viết mới</button>' });
+  app.classList.remove('editing');
+  head({ ...{ title: VIEWS['bai-viet'][0], desc: VIEWS['bai-viet'][1] }, acts: '<button class="btn primary" id="new-post">+ Viết bài mới</button><button class="btn" id="new-page">Trang hướng dẫn mới</button><button class="btn" id="patch-draft" title="Tự soạn bản nháp từ số liệu bản mới nhất">Nháp tổng kết bản mới</button>' });
   const list = [...S.posts].sort((a, b) => String(b.date).localeCompare(String(a.date)));
-  el.innerHTML = `<section class="card">
-    ${list.length ? `<div class="scroll"><table class="tbl"><thead><tr><th>Tiêu đề</th><th>Loại</th><th>Ngày</th><th>Trạng thái</th><th></th></tr></thead><tbody>
-    ${list.map(p => `<tr><td><b>${esc(p.title)}</b><a class="sub mono" href="/${esc(p.slug)}/" target="_blank" rel="noopener">/${esc(p.slug)}/</a></td>
-      <td>${p.type === 'post' ? `Bài viết <span class="sub">${esc(p.category || '')}</span>` : `Trang <span class="sub">${esc(p.group || '')}</span>`}</td><td>${esc(p.date)}</td>
-      <td>${p.published ? '<span class="status good">Đã đăng</span>' : '<span class="status warn">Bản nháp</span>'}</td>
-      <td class="acts"><button class="btn link" data-edit="${esc(p.slug)}">Sửa</button><button class="btn link danger" data-del="${esc(p.slug)}">Xoá</button></td></tr>`).join('')}</tbody></table></div>`
-    : '<div class="empty">Chưa có bài nào soạn từ trang này.</div>'}
+  const pending = Object.keys(localStorage).filter(k => k.startsWith(DRAFT_KEY)).map(k => { try { return { k, ...JSON.parse(localStorage[k]) }; } catch { return null; } }).filter(x => x && x.isNew);
+  el.innerHTML = `${pending.map(d => `<div class="alert"><b>Bài đang soạn dở</b><span>“${esc(d.title || 'Chưa có tiêu đề')}”, lưu trên máy này lúc ${esc(hhmm(d.at))}.</span><button class="btn" data-resume="${esc(d.k)}">Viết tiếp</button></div>`).join('')}
+    <section class="card">
+    ${list.length ? `<div class="post-list">${list.map(p => `<article class="post-row">
+        <button type="button" class="pr-thumb" data-edit="${esc(p.slug)}" aria-label="Sửa ${esc(p.title)}">${p.cover ? `<img src="${esc(p.cover)}" alt="" loading="lazy">` : `<span>${ico('doc')}</span>`}</button>
+        <div class="pr-main">
+          <button type="button" class="pr-title" data-edit="${esc(p.slug)}">${esc(p.title || 'Chưa có tiêu đề')}</button>
+          <div class="pr-meta">${p.published ? '<span class="status good">Đã đăng</span>' : '<span class="status warn">Bản nháp</span>'}<span>${p.type === 'post' ? esc(p.category || 'Bài viết') : `Trang · ${esc(p.group || '')}`}</span><span>${esc(fmtDate(p.date))}</span></div>
+        </div>
+        <div class="pr-acts"><button class="btn" data-edit="${esc(p.slug)}">Sửa</button>${p.published ? `<a class="btn" href="/${esc(p.slug)}/" target="_blank" rel="noopener">Xem</a>` : ''}<button class="btn link danger" data-del="${esc(p.slug)}">Xoá</button></div>
+      </article>`).join('')}</div>`
+    : '<div class="empty">Chưa có bài nào. Bấm <b>+ Viết bài mới</b> để bắt đầu.</div>'}
     <div class="card-f"><span class="hint">Bài trong thư mục content/ trên máy vẫn hiện như cũ. Bài soạn ở đây có cùng đường dẫn sẽ thay bài đó.</span></div></section>`;
-  $('#new-post').onclick = () => { S.edit = newPost('post'); render(); };
-  $('#new-page').onclick = () => { S.edit = newPost('page'); render(); };
+  $('#new-post').onclick = () => { S.edit = newPost('post'); render(); window.scrollTo(0, 0); };
+  $('#new-page').onclick = () => { S.edit = newPost('page'); render(); window.scrollTo(0, 0); };
   $('#patch-draft').onclick = async () => {
-    try { const d = await patchDraft(); if (S.posts.some(x => x.slug === d.slug)) d.slug += '-' + Date.now().toString(36).slice(-4); S.edit = d; render(); toast('Đã soạn bản nháp, hãy đọc lại và thêm nhận xét trước khi đăng'); } catch (err) { toast('Không soạn được: ' + err.message, true); }
+    try { const d = await patchDraft(); if (S.posts.some(x => x.slug === d.slug)) d.slug += '-' + Date.now().toString(36).slice(-4); S.edit = d; render(); window.scrollTo(0, 0); toast('Đã soạn bản nháp, hãy đọc lại và thêm nhận xét trước khi đăng'); } catch (err) { toast('Không soạn được: ' + err.message, true); }
   };
-  $$('[data-edit]', el).forEach(b => b.onclick = () => { S.edit = { ...S.posts.find(p => p.slug === b.dataset.edit) }; render(); });
+  $$('[data-resume]', el).forEach(b => b.onclick = () => {
+    const d = JSON.parse(localStorage[b.dataset.resume]);
+    S.edit = { ...newPost(d.type || 'post'), ...d.f, body: d.body, isNew: true, _key: b.dataset.resume, _restore: true }; render(); window.scrollTo(0, 0);
+  });
+  $$('[data-edit]', el).forEach(b => b.onclick = () => { S.edit = { ...S.posts.find(p => p.slug === b.dataset.edit) }; render(); window.scrollTo(0, 0); });
   $$('[data-del]', el).forEach(b => b.onclick = async () => {
     const p = S.posts.find(x => x.slug === b.dataset.del);
     if (!confirm(`Xoá "${p.title}"? Không khôi phục được.`)) return;
-    try { await api(`posts/${p.slug}`, { method: 'DELETE' }); S.posts = S.posts.filter(x => x.slug !== p.slug); toast('Đã xoá'); render(); } catch (err) { toast(err.message, true); }
+    try { await api(`posts/${p.slug}`, { method: 'DELETE' }); S.posts = S.posts.filter(x => x.slug !== p.slug); localStorage.removeItem(DRAFT_KEY + p.slug); toast('Đã xoá'); render(); } catch (err) { toast(err.message, true); }
   });
 }
+const DRAFT_KEY = 'mcv-soan:';
+const hhmm = ts => { const d = new Date(ts); return isNaN(d) ? '' : `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} ${d.getDate()}/${d.getMonth() + 1}`; };
+const fmtDate = s => { const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? `${+m[3]}/${+m[2]}/${m[1]}` : s || ''; };
+
+// Ảnh tải lên: thu nhỏ và nén WebP ngay trên máy trước khi gửi. crop=[W,H] thì cắt giữa đúng khung đó.
+async function uploadImage(file, { maxW = 1200, crop = null } = {}) {
+  if (!/^image\/(png|jpe?g|webp|gif)$/.test(file.type)) throw new Error('Chỉ nhận ảnh PNG, JPG hoặc WebP');
+  if (file.size > 15 * 1024 * 1024) throw new Error('Ảnh lớn quá 15 MB');
+  const src = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(new Error('Không đọc được tệp')); r.readAsDataURL(file); });
+  const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('Tệp không phải ảnh')); i.src = src; });
+  const c = document.createElement('canvas'), g = c.getContext('2d');
+  if (crop) {
+    const [W, H] = crop; c.width = W; c.height = H;
+    const k = Math.max(W / im.naturalWidth, H / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k;
+    g.imageSmoothingQuality = 'high'; g.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
+  } else {
+    const k = Math.min(1, maxW / im.naturalWidth); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+    g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, c.width, c.height);
+  }
+  let data = '';
+  for (const q of [0.85, 0.75, 0.62, 0.5, 0.4]) { data = c.toDataURL('image/webp', q); if (!data.startsWith('data:image/webp')) data = c.toDataURL('image/jpeg', q); if (data.length * 0.75 < 650 * 1024) break; }
+  const r = await api('upload', { method: 'POST', body: { data } });
+  return { url: r.url, kb: Math.round(data.length * 0.75 / 1024) };
+}
+
+// Hộp thoại nhỏ (trên điện thoại hiện từ dưới lên)
+function dialog(title, html, mount) {
+  const d = document.createElement('div'); d.className = 'dlg';
+  d.innerHTML = `<div class="dlg-box" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="dlg-h"><b>${esc(title)}</b><button type="button" class="dlg-x" aria-label="Đóng">×</button></div><div class="dlg-b">${html}</div></div>`;
+  document.body.append(d);
+  const close = () => { d.remove(); document.removeEventListener('keydown', key); };
+  const key = e => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', key);
+  d.addEventListener('mousedown', e => { if (e.target === d) close(); });
+  $('.dlg-x', d).onclick = close;
+  mount(d, close);
+  // điện thoại: không tự bật bàn phím khi mở hộp thoại
+  if (matchMedia('(pointer:fine)').matches) setTimeout(() => $('input:not([type=file]),.dlg-b button', d)?.focus(), 30);
+  return close;
+}
+
+// Biểu tượng thanh công cụ soạn bài
+const T = {
+  h2: '<path d="M4 6v12M12 6v12M4 12h8"/><path d="M15.5 10.5a2.3 2.3 0 1 1 4 1.6L15.5 18h4.5"/>',
+  h3: '<path d="M4 6v12M12 6v12M4 12h8"/><path d="M15.5 9h4l-2.2 3a2.4 2.4 0 1 1-1.9 4"/>',
+  b: '<path d="M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z"/>',
+  i: '<path d="M14 5h-4M14 19h-4M13 5l-2 14"/>',
+  ul: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
+  ol: '<path d="M10 6h10M10 12h10M10 18h10M4 5l1.5-1v5M3.5 14.2a1.4 1.4 0 1 1 2.3 1.1L3.6 18h2.8"/>',
+  quote: '<path d="M5 17c0-4 1-7 4-9M13 17c0-4 1-7 4-9"/><path d="M5 17h3v-3H5zM13 17h3v-3h-3z"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  img: '<rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 16l-5-5-8 8"/>',
+  tbl: '<rect x="3.5" y="5" width="17" height="14" rx="1.5"/><path d="M3.5 10h17M3.5 14.5h17M10 5v14"/>',
+  comp: '<path d="M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z"/><path d="M12 8.5l3 1.7v3.6l-3 1.7-3-1.7v-3.6z"/>',
+  unit: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/>',
+  undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
+  redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/>',
+  code: '<path d="m9 8-5 4 5 4M15 8l5 4-5 4"/>',
+};
+const tIco = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${T[k]}</svg>`;
+const TOOLS = [
+  ['h2', 'Tiêu đề', 'h2'], ['h3', 'Tiêu đề nhỏ', 'h3'], ['b', 'Đậm', 'b'], ['i', 'Nghiêng', 'i'], ['ul', 'Gạch đầu dòng', 'ul'], ['ol', 'Đánh số', 'ol'], ['quote', 'Trích dẫn', 'quote'],
+  '|', ['link', 'Link', 'link'], ['img', 'Ảnh', 'img'], ['tbl', 'Bảng', 'tbl'], ['comp', 'Đội hình', 'comp'], ['unit', 'Tướng', 'unit'],
+  '|', ['undo', 'Hoàn tác', 'undo'], ['redo', 'Làm lại', 'redo'], ['src', 'Mã', 'code'],
+];
+
 function editor(el, p) {
   const kind = p.type === 'post' ? 'bài viết' : 'trang';
-  head({ title: p.isNew ? `Soạn ${kind} mới` : `Sửa ${kind}`, crumb: 'Bài viết & trang', acts: '<button type="button" class="btn" id="back">Về danh sách</button>' });
-  el.innerHTML = `<form id="f-post" class="editor">
+  app.classList.add('editing');
+  head({ title: p.isNew ? `Viết ${kind} mới` : `Sửa ${kind}`, crumb: 'Bài viết & trang', acts: '<button type="button" class="btn" id="back">← Danh sách</button>' });
+  const cats = [...CATS, ...(p.category && !CATS.includes(p.category) ? [p.category] : [])];
+  el.innerHTML = `<form id="f-post" class="editor ed2" novalidate>
     <div class="main">
-      <input class="title-input" name="title" maxlength="160" required placeholder="Tiêu đề" value="${esc(p.title)}">
-      <section class="card">
-        <div class="card-h"><h2>Nội dung</h2><div class="seg" id="seg">${[['edit', 'Soạn'], ['split', 'Song song'], ['prev', 'Xem trước']].map(([k, l]) => `<button type="button" data-v="${k}" class="${S.mdView === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
-        <div class="md-wrap" id="mdw"><div class="md-edit"><textarea name="body" spellcheck="false" placeholder="Viết bằng Markdown">${esc(p.body || '')}</textarea></div><div class="md-prev content" id="preview"></div></div>
-        <div class="md-help"><code>## Tiêu đề</code> <code>**đậm**</code> <code>*nghiêng*</code> <code>- danh sách</code> <code>| bảng |</code> <code>&gt; trích dẫn</code> <code>[chữ](https://…)</code> <code>![mô tả](https://…)</code>. Không dùng logo Riot; hình trong game theo chính sách Legal Jibber Jabber.</div>
+      <div id="restore"></div>
+      <textarea class="title-input" name="title" maxlength="160" rows="1" placeholder="Nhập tiêu đề ${kind}…">${esc(p.title)}</textarea>
+      ${p.type === 'post' ? `<div class="cat-row" role="radiogroup" aria-label="Chuyên mục"><span>Chuyên mục</span>${cats.map(c => `<label class="cat-chip"><input type="radio" name="category" value="${esc(c)}" ${c === (p.category || 'Tin Tức') ? 'checked' : ''}><i>${esc(c)}</i></label>`).join('')}</div>`
+    : `<label class="cat-row"><span>Nhóm trong menu</span><input class="input" name="group" maxlength="60" value="${esc(p.group || '')}" placeholder="Ví dụ: Hướng Dẫn"></label>`}
+      <section class="card rte-card">
+        <div class="rte-tools" id="tools" role="toolbar" aria-label="Định dạng">${TOOLS.map(t => t === '|' ? '<i class="sep"></i>' : `<button type="button" data-cmd="${t[0]}" title="${t[1]}" aria-label="${t[1]}">${tIco(t[2])}<span>${t[1]}</span></button>`).join('')}</div>
+        <div class="rte-tbl" id="tbl-tools" hidden><b>Bảng</b><button type="button" data-tb="row">+ Hàng</button><button type="button" data-tb="col">+ Cột</button><button type="button" data-tb="delrow">− Hàng</button><button type="button" data-tb="delcol">− Cột</button><button type="button" data-tb="del" class="danger">Xoá bảng</button></div>
+        <div class="rte content" id="rte" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Nội dung" spellcheck="true" data-ph="Bắt đầu viết ở đây… Dùng các nút phía trên để thêm tiêu đề, ảnh, bảng, link."></div>
+        <textarea class="rte-src" id="src" spellcheck="false" hidden aria-label="Mã Markdown"></textarea>
+        <div class="rte-foot"><span id="wc"></span><span id="autosave"></span></div>
       </section>
-      <section class="card"><div class="card-h"><h2>Hiển thị</h2></div><div class="card-b form">
-        <label class="field"><span>Tóm tắt</span><textarea class="textarea" name="excerpt" maxlength="300" rows="2">${esc(p.excerpt && !p.isNew ? p.excerpt : '')}</textarea><small>Hiện ở danh sách bài và kết quả Google. Để trống thì lấy đoạn đầu bài.</small></label>
-        <div class="field"><span>Ảnh bìa</span>
-          <div class="cover-box" id="cover-box">${p.cover ? `<img src="${esc(p.cover)}" alt="">` : '<span class="muted">Chưa có ảnh bìa — web sẽ tự lấy ảnh Linh Thú.</span>'}</div>
-          <div class="cover-acts"><label class="btn" id="cover-pick">Tải ảnh từ máy<input type="file" id="cover-file" accept="image/png,image/jpeg,image/webp" hidden></label><button type="button" class="btn link danger" id="cover-clear"${p.cover ? '' : ' hidden'}>Bỏ ảnh bìa</button></div>
-          <input class="input" name="cover" maxlength="300" value="${esc(p.cover || '')}" placeholder="Hoặc dán link ảnh: https://…" style="margin-top:8px">
-          <small>Ảnh tự cắt theo khung 1200×630 (tỉ lệ ảnh chia sẻ Facebook/Zalo) và nén nhỏ. Nên chọn ảnh ngang, chủ thể ở giữa. Không dùng logo Riot.</small></div>
-      </div></section>
     </div>
     <div class="side">
-      <section class="card"><div class="card-h"><h2>Đăng bài</h2>${p.published ? '<span class="status good">Đã đăng</span>' : '<span class="status warn">Bản nháp</span>'}</div>
-        <div class="card-b form">
-          <label class="check"><input type="checkbox" name="published" ${p.published ? 'checked' : ''}> Hiện công khai trên web</label>
-          <label class="field"><span>Ngày</span><input class="input" name="date" type="date" value="${esc(p.date)}"></label>
-        </div>
-        <div class="card-f"><button class="btn primary">Lưu</button></div></section>
-      <section class="card"><div class="card-h"><h2>Thông tin</h2></div><div class="card-b form">
-        <label class="field"><span>Đường dẫn</span><input class="input mono" name="slug" maxlength="120" pattern="[a-z0-9\\-]*" value="${esc(p.slug)}" placeholder="vi-du-ban-cap-nhat"><small>Để trống thì tạo từ tiêu đề.</small></label>
-        ${p.type === 'post' ? `<label class="field"><span>Tác giả</span><input class="input" name="author" maxlength="80" value="${esc(p.author || '')}" placeholder="${esc(S.meta.author || 'Phạm Thành Long')}"><small>Để trống thì dùng tên mặc định.</small></label>` : ''}
-        ${p.type === 'post' ? `<label class="field"><span>Chuyên mục</span><select class="select" name="category">${['Tin Tức', 'Cập Nhật', 'Hướng Dẫn', ...(p.category && !['Tin Tức', 'Cập Nhật', 'Hướng Dẫn'].includes(p.category) ? [p.category] : [])].map(c => `<option ${c === (p.category || 'Tin Tức') ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>`
-    : `<label class="field"><span>Nhóm</span><input class="input" name="group" maxlength="60" value="${esc(p.group || '')}"><small>Hiện trong menu Bảng Tỷ Lệ.</small></label>`}
+      <section class="card pub-card"><div class="card-h"><h2>Đăng bài</h2><span id="pub-status"></span></div>
+        <div class="card-b"><p class="pub-hint" id="pub-hint"></p></div>
+        <div class="pub-acts" id="pub-acts"></div></section>
+      <section class="card"><div class="card-h"><h2>Ảnh bìa</h2></div><div class="card-b">
+        <button type="button" class="cover-box" id="cover-box" aria-label="Chọn ảnh bìa"></button>
+        <div class="cover-acts"><label class="btn" id="cover-pick">Chọn ảnh<input type="file" id="cover-file" accept="image/png,image/jpeg,image/webp" hidden></label><button type="button" class="btn link danger" id="cover-clear">Bỏ ảnh</button></div>
+        <small class="muted">Ảnh tự cắt theo khung ảnh chia sẻ Facebook/Zalo. Không có thì web tự lấy ảnh Linh Thú.</small>
       </div></section>
+      <details class="card more" id="more"><summary>Tuỳ chọn thêm <small>không bắt buộc</small></summary><div class="card-b form">
+        <label class="field"><span>Tóm tắt</span><textarea class="textarea" name="excerpt" maxlength="300" rows="3" placeholder="Để trống thì lấy đoạn đầu bài">${esc(p.excerpt && !p.isNew ? p.excerpt : (p._restore ? p.excerpt || '' : ''))}</textarea><small>Hiện ở danh sách bài và kết quả Google.</small></label>
+        <label class="field"><span>Ngày đăng</span><input class="input" name="date" type="date" value="${esc(p.date)}"></label>
+        ${p.type === 'post' ? `<label class="field"><span>Tác giả</span><input class="input" name="author" maxlength="80" value="${esc(p.author || '')}" placeholder="${esc(S.meta.author || 'Phạm Thành Long')}"></label>` : ''}
+        <label class="field"><span>Đường dẫn</span><input class="input mono" name="slug" maxlength="120" value="${esc(p.slug)}" placeholder="tu-tao-tu-tieu-de" autocapitalize="none" spellcheck="false"><small id="slug-show"></small></label>
+        <label class="field"><span>Link ảnh bìa</span><input class="input" name="cover" maxlength="300" value="${esc(p.cover || '')}" placeholder="https://…"></label>
+      </div></details>
     </div></form>`;
-  const f = $('#f-post');
-  const prev = () => { $('#preview').innerHTML = markdown(f.body.value).html || '<p class="muted">Chưa có nội dung.</p>'; };
-  const view = () => { $('#mdw').className = `md-wrap${S.mdView === 'edit' ? ' only-edit' : S.mdView === 'prev' ? ' only-prev' : ''}`; $$('#seg button').forEach(b => b.classList.toggle('on', b.dataset.v === S.mdView)); };
-  $$('#seg button').forEach(b => b.onclick = () => { S.mdView = b.dataset.v; view(); });
-  f.body.oninput = prev; prev(); view();
-  f.title.oninput = () => { if (p.isNew && !f.slug.dataset.touched) f.slug.value = slugify(f.title.value); };
-  f.slug.oninput = () => { f.slug.dataset.touched = 1; };
-  $('#back').onclick = () => { S.edit = null; render(); };
-  // Ảnh bìa: cắt giữa về 1200x630, nén WebP trong trình duyệt rồi tải lên
-  const coverShow = url => {
-    $('#cover-box').innerHTML = url ? `<img src="${esc(url)}" alt="">` : '<span class="muted">Chưa có ảnh bìa — web sẽ tự lấy ảnh Linh Thú.</span>';
-    $('#cover-clear').hidden = !url;
+
+  const f = $('#f-post'), rte = $('#rte'), src = $('#src');
+  let srcMode = false, lastRange = null;
+  try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch { /* trình duyệt cũ */ }
+  const load = md => { rte.innerHTML = markdown(md || '').html || '<p><br></p>'; tidy(); };
+  // thêm ô trống cho dễ bấm, bỏ id tiêu đề (web tự tạo lại)
+  const tidy = () => {
+    rte.querySelectorAll('h1,h2,h3,h4').forEach(h => h.removeAttribute('id'));
+    rte.querySelectorAll('td,th').forEach(c => { if (!c.textContent.trim() && !c.querySelector('img,br')) c.innerHTML = '<br>'; });
+    rte.querySelectorAll('a').forEach(a => { a.removeAttribute('target'); a.removeAttribute('rel'); });
+    rte.querySelectorAll('img').forEach(i => i.removeAttribute('loading'));
+    if (!rte.firstElementChild) rte.innerHTML = '<p><br></p>';
+    const last = rte.lastElementChild;
+    if (last && !/^(P|H[1-6])$/.test(last.tagName)) rte.insertAdjacentHTML('beforeend', '<p><br></p>');
   };
-  f.cover.oninput = () => coverShow(/^(https:\/\/|\/(?!\/))/.test(f.cover.value.trim()) ? f.cover.value.trim() : '');
-  $('#cover-clear').onclick = () => { f.cover.value = ''; coverShow(''); };
-  $('#cover-file').onchange = async ev => {
-    const file = ev.target.files[0]; ev.target.value = '';
-    if (!file) return;
-    if (file.size > 15 * 1024 * 1024) return toast('Ảnh lớn quá 15 MB', true);
-    const pick = $('#cover-pick'); pick.classList.add('busy');
-    try {
-      const src = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(new Error('Không đọc được tệp')); r.readAsDataURL(file); });
-      const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('Tệp không phải ảnh')); i.src = src; });
-      const W = 1200, H = 630, c = document.createElement('canvas'); c.width = W; c.height = H;
-      const k = Math.max(W / im.naturalWidth, H / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k;
-      const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
-      let data = '';
-      for (const q of [0.85, 0.75, 0.62, 0.5]) { data = c.toDataURL('image/webp', q); if (!data.startsWith('data:image/webp')) data = c.toDataURL('image/jpeg', q); if (data.length * 0.75 < 650 * 1024) break; }
-      const r = await api('upload', { method: 'POST', body: { data } });
-      f.cover.value = r.url; coverShow(r.url);
-      toast(`Đã tải ảnh bìa (${Math.round(data.length * 0.75 / 1024)} KB). Bấm Lưu để áp dụng.`);
-    } catch (err) { toast(err.message, true); }
-    finally { pick.classList.remove('busy'); }
+  const md = () => (srcMode ? src.value.trim() : htmlToMd(rte));
+  const fields = () => {
+    const d = Object.fromEntries(new FormData(f));
+    return { title: String(d.title || '').replace(/\s*\n\s*/g, ' ').trim(), category: d.category, group: d.group, excerpt: d.excerpt, date: d.date, author: d.author, slug: d.slug, cover: d.cover };
   };
-  f.onsubmit = e => {
-    e.preventDefault();
-    busy($('button.primary', f), async () => {
-      const data = Object.fromEntries(new FormData(f)); data.published = f.published.checked; data.type = p.type;
-      const slug = slugify(data.slug || data.title);
-      if (!slug) return toast('Thiếu đường dẫn', true);
-      try {
-        const r = await api(`posts/${p.isNew ? slug : p.slug}`, { method: 'PUT', body: { ...data, slug } });
-        S.posts = [r.post, ...S.posts.filter(x => x.slug !== p.slug && x.slug !== r.post.slug)];
-        S.edit = null; toast(r.post.published ? 'Đã đăng. Web hiện bài sau 1–2 phút.' : 'Đã lưu bản nháp.'); render();
-      } catch (err) { toast(err.message, true); }
+  const snap = () => JSON.stringify({ ...fields(), body: md() });
+  load(p.body);
+  if (!p._orig) p._orig = p._restore ? '' : snap();
+  const key = () => p._key || DRAFT_KEY + (p.isNew ? `moi-${p.type}` : p.slug);
+  const dirty = () => snap() !== p._orig;
+
+  // ---- trạng thái đăng + nút
+  const pubUi = () => {
+    $('#pub-status').innerHTML = p.isNew ? '<span class="status warn">Chưa lưu</span>' : p.published ? '<span class="status good">Đang hiện trên web</span>' : '<span class="status warn">Bản nháp</span>';
+    $('#pub-hint').innerHTML = p.published && !p.isNew
+      ? `Sửa xong bấm <b>Cập nhật</b>. <a href="/${esc(p.slug)}/" target="_blank" rel="noopener">Xem bài trên web ↗</a>`
+      : 'Bản nháp chỉ người quản trị thấy. Bấm <b>Đăng bài</b> để hiện lên web (sau 1–2 phút).';
+    $('#pub-acts').innerHTML = p.published && !p.isNew
+      ? '<button type="button" class="btn" data-pub="unpub">Gỡ khỏi web</button><button type="button" class="btn primary" data-pub="pub">Cập nhật</button>'
+      : '<button type="button" class="btn" data-pub="draft">Lưu nháp</button><button type="button" class="btn primary" data-pub="pub">Đăng bài</button>';
+    $$('#pub-acts [data-pub]').forEach(b => b.onclick = () => save(b.dataset.pub, b));
+  };
+  pubUi();
+
+  // ---- số chữ + tự lưu trên máy
+  let tm = 0;
+  const wc = () => { const n = (srcMode ? src.value : rte.innerText).trim().split(/\s+/).filter(Boolean).length; $('#wc').textContent = `${nf(n)} chữ`; rte.classList.toggle('is-empty', !rte.textContent.trim() && !rte.querySelector('img,table')); };
+  const changed = () => {
+    wc(); clearTimeout(tm);
+    tm = setTimeout(() => {
+      Object.assign(p, fields(), { body: md() });
+      if (!dirty()) return;
+      try { localStorage.setItem(key(), JSON.stringify({ at: Date.now(), type: p.type, isNew: !!p.isNew, title: p.title, f: fields(), body: p.body })); $('#autosave').textContent = `Đã tự lưu trên máy lúc ${hhmm(Date.now()).split(' ')[0]}`; } catch { /* hết chỗ */ }
+    }, 600);
+  };
+  wc();
+  rte.addEventListener('input', changed);
+  src.addEventListener('input', changed);
+  f.addEventListener('input', e => { if (e.target !== src) changed(); });
+  f.addEventListener('change', changed);
+
+  // bản soạn dở trên máy (khi chưa kịp lưu)
+  try {
+    const d = !p._restore && JSON.parse(localStorage.getItem(key()) || 'null');
+    if (d && JSON.stringify({ ...d.f, body: d.body }) !== p._orig) {
+      $('#restore').innerHTML = `<div class="alert"><b>Có bản soạn dở chưa lưu</b><span>Lúc ${esc(hhmm(d.at))} trên máy này.</span><span class="acts"><button type="button" class="btn primary" id="rs-yes">Mở bản soạn dở</button><button type="button" class="btn link" id="rs-no">Bỏ qua</button></span></div>`;
+      $('#rs-yes').onclick = () => { for (const [k, v] of Object.entries(d.f || {})) { const inp = f.elements[k]; if (!inp) continue; if (inp instanceof RadioNodeList) [...inp].forEach(r => r.checked = r.value === v); else inp.value = v ?? ''; } load(d.body); coverShow(); fitTitle(); wc(); $('#restore').innerHTML = ''; toast('Đã mở lại bản soạn dở'); };
+      $('#rs-no').onclick = () => { localStorage.removeItem(key()); $('#restore').innerHTML = ''; };
+    }
+  } catch { /* bỏ qua */ }
+  delete p._restore;
+
+  // ---- tiêu đề tự giãn dòng, Enter nhảy xuống nội dung
+  const fitTitle = () => { f.title.style.height = 'auto'; f.title.style.height = f.title.scrollHeight + 'px'; };
+  f.title.addEventListener('input', fitTitle); requestAnimationFrame(fitTitle);
+  f.title.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); rte.focus(); } });
+  const slugShow = () => { $('#slug-show').textContent = `Địa chỉ bài: /${slugify(f.slug.value || fields().title) || '…'}/`; };
+  f.title.addEventListener('input', () => { if (p.isNew && !f.slug.dataset.touched) f.slug.value = slugify(fields().title); slugShow(); });
+  f.slug.addEventListener('input', () => { f.slug.dataset.touched = 1; slugShow(); });
+  slugShow();
+
+  // ---- vị trí con trỏ trong khung soạn (giữ lại khi bấm nút / mở hộp thoại)
+  const inRte = n => n && rte.contains(n.nodeType === 1 ? n : n.parentNode);
+  const curRange = () => { const s = getSelection(); return s.rangeCount && inRte(s.anchorNode) ? s.getRangeAt(0) : null; };
+  const restore = () => {
+    rte.focus();
+    const s = getSelection(); s.removeAllRanges();
+    if (lastRange && rte.contains(lastRange.startContainer)) s.addRange(lastRange);
+    else { const r = document.createRange(); r.selectNodeContents(rte); r.collapse(false); s.addRange(r); }
+  };
+  const blockOf = n => { let x = n?.nodeType === 1 ? n : n?.parentNode; while (x && x.parentNode !== rte) x = x.parentNode; return x && x.parentNode === rte ? x : null; };
+  const exec = (c, v = null) => { document.execCommand(c, false, v); changed(); };
+  const ui = () => {
+    if (!document.contains(rte)) return document.removeEventListener('selectionchange', ui);
+    const r = curRange(); if (r) lastRange = r.cloneRange();
+    const at = r && (r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentNode);
+    const tag = at?.closest?.('h2,h3,h4,blockquote,li,td,th')?.tagName;
+    const st = c => { try { return document.queryCommandState(c); } catch { return false; } };
+    const on = { h2: tag === 'H2', h3: tag === 'H3' || tag === 'H4', quote: tag === 'BLOCKQUOTE', b: !!r && st('bold'), i: !!r && st('italic'), ul: !!r && st('insertUnorderedList'), ol: !!r && st('insertOrderedList'), src: srcMode };
+    $$('#tools [data-cmd]').forEach(b => b.classList.toggle('on', !!on[b.dataset.cmd]));
+    $('#tbl-tools').hidden = srcMode || !at?.closest?.('td,th');
+  };
+  document.addEventListener('selectionchange', ui);
+  // nút trên thanh công cụ không lấy mất con trỏ trong khung soạn
+  $$('#tools button, #tbl-tools button').forEach(b => b.addEventListener('mousedown', e => e.preventDefault()));
+
+  const insertBlock = html => {
+    const b = blockOf(lastRange?.startContainer);
+    const tmp = document.createElement('div'); tmp.innerHTML = html;
+    const nodes = [...tmp.childNodes];
+    const empty = b && b.tagName === 'P' && !b.textContent.trim() && !b.querySelector('img');
+    if (b) { b.after(...nodes); if (empty) b.remove(); } else rte.append(...nodes);
+    let next = nodes[nodes.length - 1].nextElementSibling;
+    if (!next || next.tagName !== 'P') { next = document.createElement('p'); next.innerHTML = '<br>'; nodes[nodes.length - 1].after(next); }
+    const r = document.createRange(); r.setStart(next, 0); r.collapse(true); const s = getSelection(); s.removeAllRanges(); s.addRange(r); lastRange = r.cloneRange();
+    changed(); return nodes;
+  };
+  const toggleBlock = tag => {
+    restore();
+    const r = curRange(), at = r && (r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentNode);
+    if (at?.closest('td,th')) return toast('Trong ô bảng không đặt tiêu đề được', true);
+    const cur = at?.closest('h2,h3,h4,blockquote')?.tagName.toLowerCase();
+    exec('formatBlock', `<${cur === tag ? 'p' : tag}>`);
+  };
+
+  const cmd = {
+    h2: () => toggleBlock('h2'), h3: () => toggleBlock('h3'), quote: () => toggleBlock('blockquote'),
+    b: () => { restore(); exec('bold'); }, i: () => { restore(); exec('italic'); },
+    ul: () => { restore(); exec('insertUnorderedList'); }, ol: () => { restore(); exec('insertOrderedList'); },
+    undo: () => { restore(); exec('undo'); }, redo: () => { restore(); exec('redo'); },
+    link: () => linkDlg(), img: () => imgDlg(), comp: () => pickDlg('comp'), unit: () => pickDlg('unit'),
+    tbl: () => {
+      const [b] = insertBlock(`<div class="table-wrap"><table><thead><tr><th>Cột 1</th><th>Cột 2</th><th>Cột 3</th></tr></thead><tbody>${'<tr><td><br></td><td><br></td><td><br></td></tr>'.repeat(2)}</tbody></table></div>`);
+      const c = b.querySelector('th'); const r = document.createRange(); r.selectNodeContents(c); const s = getSelection(); s.removeAllRanges(); s.addRange(r); lastRange = r.cloneRange();
+      toast('Đã thêm bảng. Bấm vào ô để gõ, dùng thanh Bảng để thêm hàng/cột.');
+    },
+    src: () => {
+      srcMode = !srcMode;
+      if (srcMode) { src.value = htmlToMd(rte); rte.hidden = true; src.hidden = false; src.style.height = Math.max(320, rte.offsetHeight) + 'px'; }
+      else { load(src.value); src.hidden = true; rte.hidden = false; }
+      $$('#tools [data-cmd]').forEach(b => { if (!['src', 'undo', 'redo'].includes(b.dataset.cmd)) b.disabled = srcMode; });
+      ui(); wc();
+    },
+  };
+  $$('#tools [data-cmd]').forEach(b => b.onclick = () => cmd[b.dataset.cmd]());
+
+  // ---- bảng: thêm/bớt hàng, cột
+  $$('#tbl-tools [data-tb]').forEach(b => b.onclick = () => {
+    const at = lastRange && (lastRange.startContainer.nodeType === 1 ? lastRange.startContainer : lastRange.startContainer.parentNode);
+    const cell = at?.closest?.('td,th'), tr = cell?.parentNode, table = cell?.closest('table');
+    if (!cell || !rte.contains(table)) return;
+    const idx = [...tr.children].indexOf(cell), rows = [...table.rows];
+    const wrapEl = table.closest('.table-wrap') && rte.contains(table.closest('.table-wrap')) ? table.closest('.table-wrap') : table;
+    const put = c => { const r = document.createRange(); r.selectNodeContents(c); r.collapse(true); const s = getSelection(); s.removeAllRanges(); s.addRange(r); lastRange = r.cloneRange(); };
+    const k = b.dataset.tb;
+    if (k === 'row') {
+      const nr = document.createElement('tr'); nr.innerHTML = '<td><br></td>'.repeat(Math.max(...rows.map(r => r.cells.length)));
+      if (tr.parentNode.tagName === 'THEAD') { let tb = table.tBodies[0]; if (!tb) { tb = table.createTBody(); } tb.prepend(nr); } else tr.after(nr);
+      put(nr.cells[Math.min(idx, nr.cells.length - 1)]);
+    } else if (k === 'col') {
+      rows.forEach(r => { const c = document.createElement(r.parentNode.tagName === 'THEAD' ? 'th' : 'td'); c.innerHTML = r.parentNode.tagName === 'THEAD' ? 'Cột mới' : '<br>'; const ref = r.cells[idx]; if (ref) ref.after(c); else r.append(c); });
+      put(tr.cells[idx + 1]);
+    } else if (k === 'delrow') {
+      if (tr.parentNode.tagName === 'THEAD' || tr === rows[0]) return toast('Hàng tiêu đề không xoá được. Muốn bỏ cả bảng thì bấm Xoá bảng.', true);
+      const near = tr.nextElementSibling || tr.previousElementSibling || rows[0]; tr.remove(); put(near.cells[Math.min(idx, near.cells.length - 1)]);
+    } else if (k === 'delcol') {
+      if (Math.max(...rows.map(r => r.cells.length)) <= 1) return toast('Bảng phải có ít nhất 1 cột. Muốn bỏ cả bảng thì bấm Xoá bảng.', true);
+      rows.forEach(r => r.cells[idx]?.remove()); put(tr.cells[Math.max(0, idx - 1)]);
+    } else if (k === 'del') {
+      if (!confirm('Xoá cả bảng này?')) return;
+      const p2 = document.createElement('p'); p2.innerHTML = '<br>'; wrapEl.replaceWith(p2); put(p2); $('#tbl-tools').hidden = true;
+    }
+    changed();
+  });
+
+  // ---- link
+  const linkDlg = () => {
+    const r = lastRange, a = r && (r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentNode)?.closest?.('a');
+    const sel = a ? a.textContent : (r ? r.toString() : '');
+    dialog(a ? 'Sửa link' : 'Chèn link', `<form class="form" id="dl-f">
+      <label class="field"><span>Chữ hiển thị</span><input class="input" name="t" value="${esc(sel)}" placeholder="Ví dụ: Xem đội hình" maxlength="200"></label>
+      <label class="field"><span>Đường link</span><input class="input" name="u" value="${esc(a?.getAttribute('href') || '')}" placeholder="https://… hoặc /comps/…" inputmode="url" autocapitalize="none" spellcheck="false" maxlength="300"></label>
+      <div class="dlg-acts">${a ? '<button type="button" class="btn link danger" id="dl-rm">Bỏ link</button>' : ''}<button class="btn primary">${a ? 'Lưu link' : 'Chèn link'}</button></div></form>`, (d, close) => {
+      const fm = $('#dl-f', d);
+      if (!sel) setTimeout(() => fm.t.focus(), 40); else setTimeout(() => fm.u.focus(), 40);
+      fm.onsubmit = e => {
+        e.preventDefault();
+        const u = cleanUrl(fm.u.value), t = fm.t.value.trim() || fm.u.value.trim();
+        if (!u) return toast('Link phải bắt đầu bằng https:// hoặc / (trang trong web)', true);
+        close(); restore();
+        if (a) { const rr = document.createRange(); rr.selectNode(a); const s = getSelection(); s.removeAllRanges(); s.addRange(rr); }
+        exec('insertHTML', `<a href="${esc(u)}">${esc(t)}</a>`);
+      };
+      if (a) $('#dl-rm', d).onclick = () => { close(); a.replaceWith(document.createTextNode(a.textContent)); changed(); };
     });
   };
+
+  // ---- ảnh trong bài
+  const putImg = (url, alt) => insertBlock(`<p><img src="${esc(url)}" alt="${esc(alt || '')}"></p>`);
+  const imgDlg = () => dialog('Chèn ảnh', `<div class="form">
+      <label class="btn primary big" id="im-pick">Chọn ảnh từ máy / điện thoại<input type="file" id="im-file" accept="image/png,image/jpeg,image/webp" hidden></label>
+      <div class="or">hoặc dán link ảnh</div>
+      <input class="input" id="im-url" placeholder="https://…" inputmode="url" autocapitalize="none" spellcheck="false">
+      <label class="field"><span>Mô tả ảnh <small class="muted">(giúp Google hiểu ảnh, không bắt buộc)</small></span><input class="input" id="im-alt" maxlength="120" placeholder="Ví dụ: Đội hình Kha'Zix cuối trận"></label>
+      <div class="dlg-acts"><button type="button" class="btn" id="im-ok">Chèn ảnh từ link</button></div>
+      <small class="muted">Ảnh tự thu nhỏ và nén trước khi tải lên. Không dùng logo Riot.</small></div>`, (d, close) => {
+    $('#im-file', d).onchange = async ev => {
+      const file = ev.target.files[0]; if (!file) return;
+      const pick = $('#im-pick', d); pick.classList.add('busy'); pick.firstChild.textContent = 'Đang tải ảnh lên…';
+      try { const r = await uploadImage(file); close(); putImg(r.url, $('#im-alt', d).value); toast(`Đã chèn ảnh (${r.kb} KB)`); } catch (err) { toast(err.message, true); pick.classList.remove('busy'); pick.firstChild.textContent = 'Chọn ảnh từ máy / điện thoại'; }
+    };
+    $('#im-ok', d).onclick = () => { const u = cleanUrl($('#im-url', d).value); if (!u || !/^(https:\/\/|\/)/.test(u)) return toast('Link ảnh phải bắt đầu bằng https://', true); close(); putImg(u, $('#im-alt', d).value); };
+  });
+
+  // ---- chèn link tới đội hình / tướng
+  const pickDlg = typ => {
+    const list = typ === 'comp' ? S.comps.map(c => ({ name: c.name, href: `/comps/${c.id}/`, sub: c.tier ? `Hạng ${c.tier}` : '' }))
+      : [...S.units].sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name, 'vi')).map(u => ({ name: u.name, href: `/units/${u.slug || u.id}/`, sub: `${u.cost} vàng`, img: u.icon }));
+    if (!list.length) return toast('Chưa có số liệu để chọn', true);
+    dialog(typ === 'comp' ? 'Chèn đội hình' : 'Chèn tướng', `<input class="input" id="pk-q" placeholder="Tìm ${typ === 'comp' ? 'đội hình' : 'tướng'}…" autocapitalize="none">
+      <div class="pick-list" id="pk-l">${list.map((x, i) => `<button type="button" data-i="${i}" data-n="${esc(slugify(x.name))}">${x.img ? `<img src="${esc(x.img)}" alt="" loading="lazy">` : ''}<b>${esc(x.name)}</b><small>${esc(x.sub)}</small></button>`).join('')}</div>
+      <small class="muted">Chèn thành link, bấm vào sẽ mở trang ${typ === 'comp' ? 'đội hình' : 'tướng'} trên web.</small>`, (d, close) => {
+      $('#pk-q', d).oninput = e => { const q = slugify(e.target.value); $$('#pk-l button', d).forEach(b => b.hidden = !!q && !b.dataset.n.includes(q)); };
+      $$('#pk-l button', d).forEach(b => b.onclick = () => { const x = list[+b.dataset.i]; close(); restore(); exec('insertHTML', `<a href="${esc(x.href)}">${esc(x.name)}</a>&nbsp;`); });
+    });
+  };
+
+  // ---- dán: chỉ giữ định dạng web hiểu (bỏ màu, font…); dán ảnh thì tải lên
+  rte.addEventListener('paste', async e => {
+    const cd = e.clipboardData; if (!cd) return;
+    const file = [...cd.files].find(x => x.type.startsWith('image/'));
+    e.preventDefault();
+    if (file) { try { toast('Đang tải ảnh lên…'); const r = await uploadImage(file); putImg(r.url, ''); toast(`Đã chèn ảnh (${r.kb} KB)`); } catch (err) { toast(err.message, true); } return; }
+    const html = cd.getData('text/html'), text = cd.getData('text/plain');
+    const inCell = (() => { const r = curRange(); const at = r && (r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentNode); return !!at?.closest('td,th'); })();
+    if (inCell || (!html && !/\n/.test(text) && !/^(#{1,4}\s|\|)/.test(text))) return exec('insertText', text.replace(/\s*\n\s*/g, ' '));
+    const mdText = html ? htmlStringToMd(html) : (/^(#{1,4}\s|\||[-*]\s|\d+\.\s|>)/m.test(text) ? text : text.split(/\n/).map(s => s.trim()).filter(Boolean).join('\n\n'));
+    exec('insertHTML', markdown(mdText).html.replace(/ id="[^"]*"/g, '').replace(/ (target|rel|loading)="[^"]*"/g, ''));
+    tidy();
+  });
+  rte.addEventListener('drop', async e => {
+    const file = [...(e.dataTransfer?.files || [])].find(x => x.type.startsWith('image/')); if (!file) return;
+    e.preventDefault(); try { toast('Đang tải ảnh lên…'); const r = await uploadImage(file); putImg(r.url, ''); toast(`Đã chèn ảnh (${r.kb} KB)`); } catch (err) { toast(err.message, true); }
+  });
+  // trong bảng: Tab sang ô kế, Enter xuống hàng dưới (ô bảng không xuống dòng được); hết bảng thì tự thêm hàng
+  rte.addEventListener('keydown', e => {
+    if ((e.key !== 'Tab' && e.key !== 'Enter') || e.isComposing) return;
+    const r = curRange(), at = r && (r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentNode);
+    const cell = at?.closest?.('td,th'); if (!cell || !rte.contains(cell)) return;
+    e.preventDefault();
+    const table = cell.closest('table'), rows = [...table.rows], ri = rows.indexOf(cell.parentNode), ci = [...cell.parentNode.cells].indexOf(cell);
+    const addRow = () => { const nr = document.createElement('tr'); nr.innerHTML = '<td><br></td>'.repeat(Math.max(...rows.map(x => x.cells.length))); (table.tBodies[0] || table.createTBody()).append(nr); changed(); return nr; };
+    let next;
+    if (e.key === 'Enter') next = (rows[ri + 1] || addRow()).cells[ci];
+    else if (e.shiftKey) next = cell.previousElementSibling || rows[ri - 1]?.cells[rows[ri - 1].cells.length - 1];
+    else next = cell.nextElementSibling || (rows[ri + 1] || addRow()).cells[0];
+    if (!next) return;
+    // ô còn chữ mẫu "Cột 1" thì chọn hết để gõ đè
+    const rr = document.createRange(); rr.selectNodeContents(next); if (!/^Cột (\d+|mới)$/.test(next.textContent.trim())) rr.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(rr);
+  });
+  // bấm link trong khung soạn: không mở trang, mà hỏi sửa link
+  rte.addEventListener('click', e => { const a = e.target.closest('a'); if (a) { e.preventDefault(); const r = document.createRange(); r.selectNodeContents(a); lastRange = r; linkDlg(); } });
+
+  // ---- ảnh bìa
+  const coverShow = () => {
+    const url = f.cover.value.trim(), ok = /^(https:\/\/|\/(?!\/))/.test(url);
+    $('#cover-box').innerHTML = ok ? `<img src="${esc(url)}" alt="">` : `<span class="muted">${tIco('img')}Bấm để chọn ảnh bìa</span>`;
+    $('#cover-clear').hidden = !ok;
+  };
+  coverShow();
+  f.cover.addEventListener('input', coverShow);
+  $('#cover-box').onclick = () => $('#cover-file').click();
+  $('#cover-clear').onclick = () => { f.cover.value = ''; coverShow(); changed(); };
+  $('#cover-file').onchange = async ev => {
+    const file = ev.target.files[0]; ev.target.value = ''; if (!file) return;
+    const pick = $('#cover-pick'); pick.classList.add('busy');
+    try { const r = await uploadImage(file, { crop: [1200, 630] }); f.cover.value = r.url; coverShow(); changed(); toast(`Đã tải ảnh bìa (${r.kb} KB)`); } catch (err) { toast(err.message, true); } finally { pick.classList.remove('busy'); }
+  };
+
+  // ---- lưu / đăng
+  const save = (mode, btn) => busy(btn, async () => {
+    const d = fields(), body = md();
+    if (!d.title) { toast('Bạn chưa nhập tiêu đề', true); f.title.focus(); return; }
+    if (mode === 'pub' && !body) { toast('Bài chưa có nội dung', true); rte.focus(); return; }
+    if (mode === 'unpub' && !confirm('Gỡ bài khỏi web? Bài vẫn được giữ lại dạng bản nháp.')) return;
+    let slug = slugify(d.slug || d.title);
+    if (!slug) return toast('Tiêu đề cần có chữ hoặc số để tạo đường dẫn', true);
+    if (p.isNew) { const base = slug; let n = 2; while (S.posts.some(x => x.slug === slug)) slug = `${base}-${n++}`; }
+    const published = mode === 'pub' ? true : mode === 'unpub' ? false : !!p.published;
+    const data = { ...d, slug, body, published, type: p.type };
+    if (p.type === 'post') delete data.group; else delete data.category;
+    try {
+      const oldKey = key();
+      const r = await api(`posts/${p.isNew ? slug : p.slug}`, { method: 'PUT', body: data });
+      S.posts = [r.post, ...S.posts.filter(x => x.slug !== p.slug && x.slug !== r.post.slug)];
+      localStorage.removeItem(oldKey);
+      if (mode === 'pub') { S.edit = null; render(); window.scrollTo(0, 0); toast(p.published && !p.isNew ? 'Đã cập nhật. Web đổi sau 1–2 phút.' : 'Đã đăng! Bài hiện trên web sau 1–2 phút.'); return; }
+      Object.assign(p, r.post); delete p.isNew; delete p._key;
+      f.slug.value = p.slug; f.slug.dataset.touched = 1; slugShow();
+      p._orig = snap(); localStorage.removeItem(key()); $('#autosave').textContent = '';
+      head({ title: `Sửa ${kind}`, crumb: 'Bài viết & trang', acts: '<button type="button" class="btn" id="back">← Danh sách</button>' }); bindBack();
+      pubUi(); toast(mode === 'unpub' ? 'Đã gỡ bài khỏi web' : 'Đã lưu nháp');
+    } catch (err) { toast(err.message, true); }
+  });
+  f.onsubmit = e => e.preventDefault();
+  const bindBack = () => { $('#back').onclick = () => { if (dirty() && !confirm('Bài có thay đổi chưa lưu. Vẫn về danh sách?\n(Bản soạn dở vẫn được giữ trên máy này.)')) return; S.edit = null; render(); window.scrollTo(0, 0); }; };
+  bindBack();
 }
 
 

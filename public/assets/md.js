@@ -55,7 +55,8 @@ export function markdown(md) {
       out.push(`<blockquote>${inline(q.join(' '))}</blockquote>`); continue;
     }
     const para = [];
-    while (i < lines.length && lines[i].trim() && !/^(#|\||>|\s*[-*]\s|\s*\d+\.\s)/.test(lines[i])) para.push(lines[i++]);
+    // dòng bắt đầu bằng # nhưng không phải tiêu đề (ví dụ "#1") vẫn là đoạn văn
+    while (i < lines.length && lines[i].trim() && (!para.length || !/^(#{1,4}\s|\||>|\s*[-*]\s|\s*\d+\.\s)/.test(lines[i]))) para.push(lines[i++]);
     out.push(`<p>${inline(para.join(' '))}</p>`);
   }
   return { html: out.join('\n'), toc };
