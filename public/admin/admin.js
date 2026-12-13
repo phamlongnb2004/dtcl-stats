@@ -662,14 +662,16 @@ function editor(el, p) {
 
   // ---- chèn link tới đội hình / tướng
   const pickDlg = typ => {
-    const list = typ === 'comp' ? S.comps.map(c => ({ name: c.name, href: `/comps/${c.id}/`, sub: c.tier ? `Hạng ${c.tier}` : '' }))
+    const list = typ === 'comp' ? S.comps.map(c => ({ id: c.id, name: c.name, href: `/comps/${c.id}/`, sub: c.tier ? `Hạng ${c.tier}` : '' }))
       : [...S.units].sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name, 'vi')).map(u => ({ name: u.name, href: `/units/${u.slug || u.id}/`, sub: `${u.cost} vàng`, img: u.icon }));
     if (!list.length) return toast('Chưa có số liệu để chọn', true);
     dialog(typ === 'comp' ? 'Chèn đội hình' : 'Chèn tướng', `<input class="input" id="pk-q" placeholder="Tìm ${typ === 'comp' ? 'đội hình' : 'tướng'}…" autocapitalize="none">
       <div class="pick-list" id="pk-l">${list.map((x, i) => `<button type="button" data-i="${i}" data-n="${esc(slugify(x.name))}">${x.img ? `<img src="${esc(x.img)}" alt="" loading="lazy">` : ''}<b>${esc(x.name)}</b><small>${esc(x.sub)}</small></button>`).join('')}</div>
-      <small class="muted">Chèn thành link, bấm vào sẽ mở trang ${typ === 'comp' ? 'đội hình' : 'tướng'} trên web.</small>`, (d, close) => {
+      ${typ === 'comp' ? `<label class="pk-mode"><input type="checkbox" id="pk-full" checked> Chèn khung đội hình đầy đủ (bàn cờ, đồ, Ấn, lên cấp…), số liệu tự cập nhật theo bản mới</label>` : ''}
+      <small class="muted">${typ === 'comp' ? 'Bỏ chọn ô trên thì chèn thành link tới trang đội hình.' : 'Chèn thành link, bấm vào sẽ mở trang tướng trên web.'}</small>`, (d, close) => {
       $('#pk-q', d).oninput = e => { const q = slugify(e.target.value); $$('#pk-l button', d).forEach(b => b.hidden = !!q && !b.dataset.n.includes(q)); };
-      $$('#pk-l button', d).forEach(b => b.onclick = () => { const x = list[+b.dataset.i]; close(); restore(); exec('insertHTML', `<a href="${esc(x.href)}">${esc(x.name)}</a>&nbsp;`); });
+      $$('#pk-l button', d).forEach(b => b.onclick = () => { const x = list[+b.dataset.i]; const full = typ === 'comp' && $('#pk-full', d)?.checked; close(); restore();
+        exec('insertHTML', full ? `<p>[[doi-hinh:${esc(x.id)}]]</p><p><br></p>` : `<a href="${esc(x.href)}">${esc(x.name)}</a>&nbsp;`); });
     });
   };
 

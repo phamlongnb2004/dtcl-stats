@@ -713,7 +713,16 @@ function pagePost(p) {
     <h1>${esc(p.title)}</h1>${p.type === 'page' && !p.author ? (p.date ? `<p>${dateVN(p.date)}</p>` : '') : `<div class="post-meta">${p.category ? `<a class="cat-chip" href="/category/${slug(p.category)}/">${esc(p.category)}</a>` : ''}${byline(p)}</div>`}
     ${p.cover ? `<img class="cover" src="${esc(p.cover)}" alt="">` : ''}
     ${p.toc?.length > 2 ? `<details class="toc" open><summary>Mục lục</summary><ol>${p.toc.filter(t => t.level === 2).map(t => `<li><a href="#${t.id}" data-anchor>${esc(t.text)}</a></li>`).join('')}</ol></details>` : ''}
-    <div class="content">${p.html}</div></article>${sidebar()}</div>`;
+    <div class="content">${embedComps(p.html)}</div></article>${sidebar()}</div>`;
+}
+// Trong bài viết, dòng [[doi-hinh:<mã đội hình>]] được thay bằng khung đội hình đầy đủ (số liệu, bàn cờ, đồ, Ấn…) lấy từ dữ liệu mới nhất.
+// Mã đổi theo số liệu nên thử thêm tên gần đúng; không thấy thì để link sang trang đội hình.
+function embedComps(html) {
+  return String(html).replace(/<p>\[\[doi-hinh:([\w-]+)\]\]<\/p>/g, (_, id) => {
+    const c = by.comp[id] || D.comps.find(x => x.id.startsWith(id) || slug(x.autoName || '') === id);
+    if (!c) return `<p><a href="/comps/">Xem đội hình trên trang Đội Hình</a></p>`;
+    return `<div class="post-comp comp-detail">${compRow(c).replace('class="comp ', 'class="comp open solo-detail ')}</div>`;
+  });
 }
 function pageCategory(s) {
   const posts = D.posts.filter(p => slug(p.category) === s);
