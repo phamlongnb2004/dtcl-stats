@@ -1,6 +1,7 @@
 // ===== Giao diện web thống kê DTCL (không cần framework) =====
 import { seoText } from './seo-text.js';
 import { FORMATS, render as renderShare } from './share.js';
+import { buildCustom, applyStyle } from './comp-edit.js';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -25,6 +26,19 @@ async function load() {
   const allPosts = merge(posts.posts, live.posts).sort((a, b) => String(b.date).localeCompare(String(a.date)));
   const allPages = merge(posts.pages, live.pages);
   const hidden = new Set(site.hidden || []);
+  // Lối chơi sửa tay trong admin thắng phần tự tính; đội hình tự soạn của ban biên tập (không có số liệu) đứng cạnh đội hình từ số liệu
+  for (const c of comps) applyStyle(c, live.styles?.[c.key]);
+  const lookup = { unitById: Object.fromEntries(units.map(u => [u.id, u])), traitById: Object.fromEntries(traits.map(t => [t.id, t])), itemById: Object.fromEntries(items.map(i => [i.id, i])) };
+  const dataIds = new Set(comps.map(c => c.id));
+  const customs = Object.values(live.custom || {}).map(def => { try { return buildCustom(def, lookup); } catch { return null; } }).filter(c => c && c.units.length >= 3);
+  for (const c of customs) {
+    if (dataIds.has(c.id)) c.id = `${c.id}-bien-tap`;
+    // đội hình từ số liệu cùng chủ lực + tộc hệ chính → dẫn sang xem số liệu thật
+    const m = comps.find(d => d.carry === c.carry && (d.main?.id || null) === (c.main?.id || null)) || comps.find(d => d.carry === c.carry);
+    if (m) c.dataMatch = m.id;
+    applyStyle(c, live.styles?.[c.key]);
+  }
+  comps.push(...customs);
   Object.assign(D, { meta, comps: comps.filter(c => !hidden.has(c.id)), units, items, traits, posts: allPosts, pages: allPages, movers, regions, odds: site.odds || odds, site, augments: augments || [], boards: live.boards || {}, guides: live.guides || {} });
   // Tên do ban biên tập đặt trong admin (vd. "Zeri Exodia") thay tên tự đặt
   // Lõi chủ đạo do ban biên tập chọn; chưa đặt tên thì gọi "<tướng của lõi / chủ lực> <tên lõi>" (vd. "Renekton Cứu Hộ Sẵn Sàng")
@@ -184,7 +198,7 @@ function compCard(c) {
   return `<a class="comp-card" href="/comps/${c.id}/">
     <span class="lead cost-${carry.cost || 1}">${img(carry.icon, carry.name)}</span>
     <span class="info"><b>${esc(c.name)}</b><span class="core">${core.map(u => `<span class="cost-${(by.unit[u.id] || u).cost}" title="${esc(u.name)}">${img((by.unit[u.id] || u).icon, u.name)}</span>`).join('')}</span></span>
-    <span class="num"><b class="${avgClass(c.avg)}">${fmt(c.avg)}</b>Top4 ${pctf(c.top4)}</span>
+    ${c.editor ? '<span class="num ed"><b>Biên tập</b>Chưa có số liệu</span>' : `<span class="num"><b class="${avgClass(c.avg)}">${fmt(c.avg)}</b>Top4 ${pctf(c.top4)}</span>`}
   </a>`;
 }
 function compTierList(comps) {
@@ -209,8 +223,9 @@ function pageHome() {
   const traits = D.traits.filter(t => t.comps > 0);
   const topUnits = D.units.filter(u => u.avg != null && (u.tier === 'S' || u.tier === 'A')).sort((a, b) => a.avg - b.avg).slice(0, 12);
   const label = setLabel();
-  const best = [...D.comps].filter(c => c.tier === 'S' || c.tier === 'A').sort((a, b) => a.avg - b.avg);
-  const top3 = (best.length >= 3 ? best : [...D.comps].sort((a, b) => a.avg - b.avg)).slice(0, 3);
+  const dataComps = D.comps.filter(c => !c.editor);
+  const best = dataComps.filter(c => c.tier === 'S' || c.tier === 'A').sort((a, b) => a.avg - b.avg);
+  const top3 = (best.length >= 3 ? best : [...dataComps].sort((a, b) => a.avg - b.avg)).slice(0, 3);
   // Ảnh lớn ở đầu trang: Linh Thú (ảnh chính thức của Riot) đổi theo ngày; chưa có thì dùng ảnh tướng chủ lực mạnh nhất
   const art = D.meta.art || [];
   const day = Math.floor(Date.now() / 864e5);
@@ -218,7 +233,7 @@ function pageHome() {
   const lead = L ? { src: L.img, alt: L.name, kind: 'legend', chibi: !!L.chibi }
     : (() => { const u = by.unit[top3[0]?.carry]; return { src: u?.tile || u?.icon || null, alt: u?.name || '', kind: 'unit' }; })();
   const styles = [['reroll', 'Reroll', 'Đội hình dùng tướng rẻ lên 3 sao', 'reroll'], ['fast8', 'Lên cấp 8', 'Giữ máu, lên 8 rồi mới roll', 'fast8'], ['fast9', 'Lên cấp 9', 'Lên 9 tìm tướng 5 vàng', 'fast9']]
-    .map(([k, t, d, tab]) => ({ k, t, d, tab, c: D.comps.filter(c => c.style?.type === k || (k === 'fast8' && c.style?.type === 'fast8')).sort((a, b) => a.avg - b.avg)[0], n: D.comps.filter(c => c.style?.type === k).length }));
+    .map(([k, t, d, tab]) => ({ k, t, d, tab, c: dataComps.filter(c => c.style?.type === k).sort((a, b) => a.avg - b.avg)[0], n: D.comps.filter(c => c.style?.type === k).length }));
   const topAugs = (D.augments || []).filter(a => a.games >= 20).sort((a, b) => a.avg - b.avg).slice(0, 8);
   const posts = D.posts.slice(0, 5);
   // Nền banner: ảnh splash (ảnh trong game của Riot) của chủ lực 3 đội hình mạnh nhất
@@ -347,18 +362,18 @@ function compRow(c) {
     <div class="body">
       <div class="head"><h3>${tierBox(c.tier, 1)}<a href="/comps/${c.id}/">${esc(c.name)}</a></h3>
         <div class="traits">${c.traits.map(traitChip).join('')}</div>
-        <div class="meta">${c.coreAug ? `<a class="badge core-aug" href="${augHref(c.coreAug)}" title="Đánh theo lõi ${esc(c.coreAug.name)}">${augImg(c.coreAug)}<span>${esc(c.coreAug.name)}</span></a>` : ''}${(D.site.pinned || []).includes(c.id) ? '<span class="badge pin">Đề cử</span>' : ''}${styleBadge(c)}${diffBadge(c.difficulty)}${contestBadge(c)}</div></div>
+        <div class="meta">${c.coreAug ? `<a class="badge core-aug" href="${augHref(c.coreAug)}" title="Đánh theo lõi ${esc(c.coreAug.name)}">${augImg(c.coreAug)}<span>${esc(c.coreAug.name)}</span></a>` : ''}${c.editor ? '<span class="badge editor" title="Đội hình do ban biên tập soạn tay, chưa có số liệu trận">Biên tập</span>' : ''}${(D.site.pinned || []).includes(c.id) ? '<span class="badge pin">Đề cử</span>' : ''}${styleBadge(c)}${diffBadge(c.difficulty)}${contestBadge(c)}</div></div>
       <div class="board">${c.units.map(u => champ(u, { star: u.star, items: u.items, carry: u.carry, flex: u.flex, rate: u.rate })).join('')}</div>
     </div>
-    <div class="side">
+    ${c.editor ? `<div class="side ed-side"><div><b>Chưa có số liệu</b>Đội hình do ban biên tập soạn</div>${c.dataMatch && by.comp[c.dataMatch] ? `<a href="/comps/${esc(c.dataMatch)}/">Xem số liệu đội gần giống ›</a>` : ''}</div>` : `<div class="side">
       <div><b class="${avgClass(c.avg)}">${fmt(c.avg)}</b>Vị trí TB</div>
       <div><b>${pctf(c.top4)}</b>Top 4</div>
       <div><b>${pctf(c.win)}</b>Top 1</div>
       <div><b>${pctf(c.pick)}</b>${c.games.toLocaleString('vi-VN')} trận</div>
       <div class="mini">${miniDist(c.placements)}</div>
-    </div>
+    </div>`}
     <button class="toggle" aria-label="Mở rộng">⌄</button>
-    <div class="detail">${deployPanel(c)}<p class="dp-more"><a href="/comps/${c.id}/">Xem chi tiết đội hình: phân tích trang bị, lối chơi, phân bố thứ hạng ›</a></p></div>
+    <div class="detail">${deployPanel(c)}<p class="dp-more"><a href="/comps/${c.id}/">${c.editor ? 'Xem chi tiết đội hình: trang bị, lối chơi, hướng dẫn ›' : 'Xem chi tiết đội hình: phân tích trang bị, lối chơi, phân bố thứ hạng ›'}</a></p></div>
   </div>`;
 }
 
@@ -401,13 +416,15 @@ function pageComp(id) {
   return `${crumb([['Đội Hình DTCL', '/comps/'], [esc(c.name)]])}
   <div class="h1-row"><h1>${esc(c.name)}</h1><span class="h1-actions">${copyBtn(c, 'primary')}<a class="btn ghost" href="/team-builder/?comp=${encodeURIComponent(c.id)}">Team Builder</a><button class="btn ghost" onclick="__share('comp','${esc(c.id)}')"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></svg>Tạo ảnh chia sẻ</button></span></div>
   <p class="intro">Cập nhật lần cuối: ${dateVN(D.meta.updatedAt)} · Bản ${esc(pv())}</p>
-  ${demoFlag()}${dataNote(`Đội hình này: <b>${num(c.games)} trận</b>`)}
+  ${c.editor ? editorNote(c) : `${demoFlag()}${dataNote(`Đội hình này: <b>${num(c.games)} trận</b>`)}`}
   <h2 class="sec-h">Triển Khai Đội Hình</h2>
   <div id="comp-list" class="comp-detail">${compRow(c).replace('class="comp ', 'class="comp open solo-detail ')}</div>
   ${guidePanel(c)}
   <h2 class="sec-h">Phân Tích Trang Bị</h2>
   ${itemAnalysis(c).replace('<h3>Phân Tích Trang Bị</h3>', '')}
   ${tipsPanel(c)}
+  ${c.editor ? `<div class="grid2">${stylePanel(c)}<div class="panel"><h3>Tộc Hệ</h3><div class="traits" style="gap:8px">${c.traits.map(t => `${traitChip(t)} <span style="margin-right:8px">${esc(t.name)}</span>`).join('')}</div>
+      <p style="margin-top:14px">Chủ lực: ${carry ? `<a href="${unitHref(carry)}"><b>${esc(carry.name)}</b></a>` : '–'} · Độ khó: ${diffBadge(c.difficulty)}</p></div></div>` : `
   <h2 class="sec-h">Số Liệu</h2>
   ${statCards(c)}
   <div class="grid2">
@@ -417,7 +434,7 @@ function pageComp(id) {
   </div>
   <div class="grid2">${stylePanel(c)}${compAugPanel(c) || `<div class="panel"><h3>Lõi Nâng Cấp Hợp Nhất</h3><p>Chưa đủ trận có lõi nâng cấp cho đội hình này.</p></div>`}</div>
   ${contestPanel(c)}
-  ${histPanel('comps', c.id, c.name)}
+  ${histPanel('comps', c.id, c.name)}`}
   ${related.length ? `<h2 class="sec-h">Đội Hình Liên Quan</h2>${related.map(compRow).join('')}` : ''}`;
 }
 
@@ -1198,16 +1215,28 @@ function pageAugment(s) {
   </div>${sidebar()}</div>`;
 }
 
+// Đội hình tự soạn: nói rõ không có số liệu, dẫn sang đội hình từ số liệu gần giống nếu có
+function editorNote(c) {
+  const m = c.dataMatch && by.comp[c.dataMatch];
+  return `<p class="data-note ed-note"><span class="badge editor">Biên tập</span> Đội hình do ban biên tập ${esc(D.meta.siteName || '')} soạn${c.by ? ` (${esc(c.by)})` : ''}${c.updatedAt ? `, cập nhật ${dateVN(c.updatedAt)}` : ''}. Chưa có số liệu trận cho đội hình này nên không có vị trí trung bình hay tỉ lệ top 4.${m ? ` Đội hình gần giống có số liệu: <a href="/comps/${esc(m.id)}/">${esc(m.name)}</a> (${num(m.games)} trận).` : ''}</p>`;
+}
 // ---------- LỐI CHƠI (tự tính từ cấp cuối trận và số tướng rẻ lên 3 sao)
-const styleBadge = c => (c.style ? `<span class="badge style ${c.style.type}" title="Cấp trung bình ${c.style.avgLevel}">${esc(c.style.label)}</span>` : `<span class="badge lv">Lv ${c.level}</span>`);
+const styleBadge = c => (c.style ? `<span class="badge style ${c.style.type}" title="${c.style.override ? 'Ban biên tập chọn' : `Cấp trung bình ${c.style.avgLevel}`}">${esc(c.style.label)}</span>` : `<span class="badge lv">Lv ${c.level}</span>`);
 function stylePanel(c) {
   const s = c.style;
   if (!s) return '';
+  if (s.override && !s.levels?.length) {
+    const stars = c.units.filter(u => u.star >= 3);
+    return `<div class="panel style-panel"><h3>Lối Chơi <span class="badge style ${s.type}">${esc(s.label)}</span></h3>
+      <div class="dp-lv">${s.path.map(l => `<span class="badge lv">Lv ${l}</span>`).join('<span class="dp-arrow">›</span>')}</div>
+      ${stars.length ? `<p style="margin:12px 0 0">Mục tiêu 3 sao: ${stars.map(u => `<a href="${unitHref(u)}"><b>${esc(u.name)}</b></a>`).join(', ')}</p>` : ''}
+      <p class="data-note" style="margin:10px 0 0">Lối chơi do ban biên tập chọn.</p></div>`;
+  }
   const max = Math.max(...s.levels.map(l => l.pct), 1);
   return `<div class="panel style-panel"><h3>Lối Chơi <span class="badge style ${s.type}">${esc(s.label)}</span></h3>
     <div class="lv-bars">${s.levels.map(l => `<div class="${l.level === s.mode ? 'on' : ''}"><b>Cấp ${l.level}</b><span class="bar"><i style="width:${(l.pct / max) * 100}%"></i></span><span class="num">${l.pct.toFixed(0)}%</span></div>`).join('')}</div>
     <dl class="style-facts"><div><dt>Cấp trung bình</dt><dd>${s.avgLevel}</dd></div><div><dt>Lên được cấp 8</dt><dd>${pctf(s.lv8)}</dd></div><div><dt>Lên được cấp 9</dt><dd>${pctf(s.lv9)}</dd></div><div><dt>Có tướng 1–3 vàng 3★</dt><dd>${pctf(s.low3)}</dd></div></dl>
-    <p class="data-note" style="margin:10px 0 0">Tự tính từ ${num(c.games)} trận: cấp độ lúc hết trận và số tướng rẻ lên 3 sao (Riot có trả hai thông tin này).</p></div>`;
+    <p class="data-note" style="margin:10px 0 0">${s.override ? `Lối chơi do ban biên tập chọn${s.auto?.label ? ` (số liệu tự tính: ${esc(s.auto.label)})` : ''}. Biểu đồ trên vẫn` : 'Tự'} tính từ ${num(c.games)} trận: cấp độ lúc hết trận và số tướng rẻ lên 3 sao (Riot có trả hai thông tin này).</p></div>`;
 }
 function compAugPanel(c) {
   if (!c.augments?.length) return '';
@@ -1270,6 +1299,7 @@ function autoBoard(c) {
 // Đường lên cấp gợi ý từ lối chơi (Riot chỉ cho cấp cuối trận, không có thời điểm lên cấp)
 function levelPath(c) {
   const st = c.style || {}, share = l => (st.levels || []).filter(x => x.level >= l).reduce((a, x) => a + x.pct, 0);
+  if (st.override && st.path) return st.path;
   if (st.type === 'reroll') { const r = Math.min(st.mode || 7, 7); return share(8) >= 40 ? [r, 8] : [r]; }
   if (st.type === 'fast9') return share(10) >= 25 ? [8, 9, 10] : [8, 9];
   if (st.type === 'fast8') return share(9) >= 35 ? [8, 9] : [8];
@@ -1384,12 +1414,12 @@ function itemAnalysis(c) {
   const holders = c.units.filter(u => u.items.length).sort((a, b) => (b.carry - a.carry) || (b.items.length - a.items.length));
   if (!holders.length) return '';
   return `<div class="panel"><h3>Phân Tích Trang Bị</h3><div class="ia-list">${holders.map(u => `<div class="ia-row">
-      ${champ(u, { showName: false, carry: u.carry })}<div class="ia-name"><b>${esc(u.name)}</b><small>${u.rate}% số trận</small></div>
+      ${champ(u, { showName: false, carry: u.carry })}<div class="ia-name"><b>${esc(u.name)}</b><small>${c.editor ? (u.carry ? 'Chủ lực' : 'Cầm đồ') : `${u.rate}% số trận`}</small></div>
       <span class="ia-lbl">Core</span><span class="item-row">${u.items.map(it => itemIcon(it)).join('')}</span>
       ${u.alt?.length ? `<span class="ia-lbl">Thay Thế</span><span class="item-row alt">${u.alt.map(it => itemIcon(it)).join('')}</span>` : ''}
     </div>`).join('')}</div>
     ${guideOf(c)?.itemNote?.html ? `<div class="gd-text ia-note">${guideOf(c).itemNote.html}</div>` : ''}
-    <p class="data-note" style="margin:10px 0 0">Core: 3 món hay cầm nhất. Thay thế: các món cũng hay gặp khi thiếu đồ chính.</p></div>`;
+    <p class="data-note" style="margin:10px 0 0">${c.editor ? 'Trang bị do ban biên tập chọn.' : 'Core: 3 món hay cầm nhất. Thay thế: các món cũng hay gặp khi thiếu đồ chính.'}</p></div>`;
 }
 function boardPanel(c) {
   const b = boardCells(c);

@@ -988,3 +988,11 @@ article.post .cover{border-radius:12px;margin:12px 0;width:100%}
   .fb-row{grid-template-columns:1fr}
   .fb-form .btn.big{justify-self:stretch}
 }
+/* Đội hình do ban biên tập soạn (không có số liệu trận) */
+.badge.editor{background:rgba(94,200,227,.14);color:#9adff0;border:1px solid rgba(94,200,227,.35)}
+.comp .side.ed-side{grid-template-columns:1fr;align-content:center;gap:6px}
+.comp .side.ed-side b{font-size:13.5px;color:var(--text2)}
+.comp .side.ed-side a{font-size:12px;font-weight:600}
+.comp-card .num.ed b{font-size:12.5px;color:#9adff0}
+.ed-note{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+@media (max-width:760px){.comp .side.ed-side{grid-template-columns:1fr;padding:10px 44px 10px 12px}}

@@ -93,20 +93,23 @@ export async function drawComp(canvas, comp, info, fmt = 'doc', useImages = true
   y += Math.ceil(units.length / cols) * rowH + 30 * s;
 
   // chỉ số
-  const stats = [['Vị trí TB', comp.avg?.toFixed?.(2) ?? '–'], ['Top 4', comp.top4 != null ? `${comp.top4.toFixed(1)}%` : '–'], ['Top 1', comp.win != null ? `${comp.win.toFixed(1)}%` : '–'], ['Số trận', (comp.games || 0).toLocaleString('vi-VN')]];
+  // đội hình ban biên tập soạn: không có số liệu trận, hiện hạng / lối chơi / độ khó thay cho chỉ số
+  const stats = comp.editor
+    ? [['Hạng', comp.tier || '–'], ['Lối chơi', comp.style?.label || '–'], ['Độ khó', comp.difficulty || '–'], ['Nguồn', 'Biên tập']]
+    : [['Vị trí TB', comp.avg?.toFixed?.(2) ?? '–'], ['Top 4', comp.top4 != null ? `${comp.top4.toFixed(1)}%` : '–'], ['Top 1', comp.win != null ? `${comp.win.toFixed(1)}%` : '–'], ['Số trận', (comp.games || 0).toLocaleString('vi-VN')]];
   const bw = (w - pad * 2 - gap * 3) / 4, bh = (wide ? 100 : 150) * s;
   if (y + bh > h - 120 * s) y = h - 120 * s - bh;
   stats.forEach(([l, v], i) => {
     const bx = pad + i * (bw + gap);
     rr(ctx, bx, y, bw, bh, 18 * s); ctx.fillStyle = C.panel; ctx.fill(); ctx.strokeStyle = C.line; ctx.lineWidth = 2; ctx.stroke();
-    text(ctx, v, bx + bw / 2, y + bh * 0.52, { size: (wide ? 36 : 50) * s, weight: 700, color: i === 0 ? C.accent : C.white, align: 'center' });
+    text(ctx, v, bx + bw / 2, y + bh * 0.52, { size: (wide ? (comp.editor ? 26 : 36) : (comp.editor ? 34 : 50)) * s, weight: 700, color: i === 0 ? C.accent : C.white, align: 'center', max: bw - 20 * s });
     text(ctx, l, bx + bw / 2, y + bh * 0.82, { size: (wide ? 18 : 24) * s, weight: 600, color: C.mute, align: 'center' });
   });
   y += bh + 50 * s;
   if (!wide && y < h - 260) {
-    text(ctx, `Cấp phổ biến: Lv ${comp.level}${comp.difficulty ? ` · Độ khó: ${comp.difficulty}` : ''}`, pad, y, { size: 30, weight: 700, color: C.text });
+    text(ctx, `${comp.editor ? 'Cấp' : 'Cấp phổ biến'}: Lv ${comp.level}${comp.difficulty ? ` · Độ khó: ${comp.difficulty}` : ''}`, pad, y, { size: 30, weight: 700, color: C.text });
     if (comp.contest) text(ctx, `Đụng hàng: ${comp.contest.rate.toFixed(0)}% số trận có người khác cùng chủ lực`, pad, y + 50, { size: 26, weight: 600, color: C.mute, max: w - pad * 2 });
-    text(ctx, `Số liệu ${info.sample} xếp hạng cao thủ máy chủ ${info.server}`, pad, y + 100, { size: 24, weight: 500, color: C.mute, max: w - pad * 2 });
+    text(ctx, comp.editor ? 'Đội hình do ban biên tập soạn, chưa có số liệu trận' : `Số liệu ${info.sample} xếp hạng cao thủ máy chủ ${info.server}`, pad, y + 100, { size: 24, weight: 500, color: C.mute, max: w - pad * 2 });
   }
   await footer(ctx, w, h, info, pad);
 }

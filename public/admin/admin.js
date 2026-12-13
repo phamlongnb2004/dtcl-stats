@@ -2,6 +2,7 @@
 // đăng nhập được kiểm tra ở máy chủ (Cloudflare Worker), phiên đăng nhập là cookie HttpOnly mà JS không đọc được.
 import { markdown, slugify } from '/assets/md.js';
 import { htmlToMd, htmlStringToMd, cleanUrl } from '/admin/rte.js';
+import { buildCustom, applyStyle, activeTraits, STYLE_PICKS, ROLL_LEVELS, TIERS } from '/assets/comp-edit.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -10,7 +11,7 @@ const nf = n => (+n || 0).toLocaleString('vi-VN');
 const app = $('#app');
 // Ảnh lỗi thì bỏ đi (không dùng onerror="" trong HTML vì trang admin chặn mọi script viết thẳng trong trang)
 document.addEventListener('error', e => { if (e.target?.tagName === 'IMG' && app.contains(e.target)) e.target.remove(); }, true);
-const S = { me: null, permNames: {}, site: null, posts: [], comps: [], units: [], boards: {}, guides: {}, gsel: null, bsel: null, meta: {}, tab: 'tong-quan', edit: null, extras: {}, range: '7d', fbStatus: 'moi', fbOpen: null };
+const S = { me: null, permNames: {}, site: null, posts: [], comps: [], dataComps: [], units: [], traits: [], items: [], boards: {}, guides: {}, custom: {}, styles: {}, csel: null, cdraft: null, cjust: null, gsel: null, bsel: null, meta: {}, tab: 'tong-quan', edit: null, extras: {}, range: '7d', fbStatus: 'moi', fbOpen: null };
 const NAME = () => S.meta.siteName || 'MetaCoVN';
 
 async function api(path, { method = 'GET', body } = {}) {
@@ -50,6 +51,7 @@ const I = {
   chart: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
   inbox: '<path d="M4 13l2.2-7.3A1 1 0 0 1 7.2 5h9.6a1 1 0 0 1 1 .7L20 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M4 13h4.5l1.5 2.5h4L15.5 13H20"/>',
   back: '<path d="M15 5l-7 7 7 7"/>',
+  plus: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8.5v7M8.5 12h7"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M3.5 6.5 12 13l8.5-6.5"/>',
 };
 const ico = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
@@ -91,9 +93,10 @@ function setupView(msg) {
 
 async function start() {
   try {
-    const [st, comps, meta, units, augments] = await Promise.all([api('state'), getJson('/data/comps.json', []), getJson('/data/meta.json', {}), getJson('/data/units.json', []), getJson('/data/augments.json', [])]);
+    const [st, comps, meta, units, augments, traits, items] = await Promise.all([api('state'), getJson('/data/comps.json', []), getJson('/data/meta.json', {}), getJson('/data/units.json', []), getJson('/data/augments.json', []), getJson('/data/traits.json', []), getJson('/data/items.json', [])]);
     try { localStorage.setItem('mcv_admin', '1'); } catch { /* bỏ qua */ } // máy của admin: không đếm vào thống kê
-    Object.assign(S, { me: st.me, permNames: st.permNames || {}, site: st.site, posts: st.posts, boards: st.boards || {}, guides: st.guides || {}, extras: st.extras || {}, comps, meta, units, augments });
+    Object.assign(S, { me: st.me, permNames: st.permNames || {}, site: st.site, posts: st.posts, boards: st.boards || {}, guides: st.guides || {}, custom: st.custom || {}, styles: st.styles || {}, extras: st.extras || {}, dataComps: comps, meta, units, augments, traits, items });
+    rebuildComps();
     render();
   } catch (e) {
     if (e.status === 401) loginView();
@@ -106,7 +109,7 @@ async function start() {
 const NAV = [
   ['Chung', [['tong-quan', 'Tổng quan', 'home']]],
   ['Người xem', [['thong-ke', 'Thống kê truy cập', 'chart'], ['gop-y', 'Góp ý & báo cáo', 'inbox']]],
-  ['Biên tập đội hình', [['huong-dan', 'Hướng dẫn đội hình', 'doc'], ['vi-tri', 'Xếp vị trí', 'hex']]],
+  ['Biên tập đội hình', [['tu-soan', 'Đội hình tự soạn', 'plus'], ['huong-dan', 'Hướng dẫn & lối chơi', 'doc'], ['vi-tri', 'Xếp vị trí', 'hex']]],
   ['Nội dung', [['thong-bao', 'Thông báo', 'bell'], ['chan-trang', 'Chân trang & mùa', 'globe'], ['bai-viet', 'Bài viết & trang', 'doc']]],
   ['Số liệu', [['doi-hinh', 'Ghim / ẩn đội hình', 'grid'], ['ti-le', 'Tỉ lệ cửa hàng', 'dice']]],
   ['Tài khoản', [['tai-khoan', 'Tài khoản của tôi', 'user'], ['bien-tap-vien', 'Biên tập viên', 'users'], ['nhat-ky', 'Nhật ký thao tác', 'list']]],
@@ -114,7 +117,7 @@ const NAV = [
 // mục nào cần quyền gì (chủ web có tất cả)
 // Thanh mục chính dưới đáy màn hình điện thoại
 const TABBAR = [['tong-quan', 'Tổng quan', 'home'], ['huong-dan', 'Hướng dẫn', 'doc'], ['bai-viet', 'Bài viết', 'list'], ['thong-ke', 'Thống kê', 'chart'], ['gop-y', 'Góp ý', 'inbox']];
-const NEED = { 'chan-trang': 'site', 'huong-dan': 'comps', 'vi-tri': 'comps', 'thong-bao': 'site', 'bai-viet': 'posts', 'doi-hinh': 'site', 'ti-le': 'site', 'bien-tap-vien': 'users', 'nhat-ky': 'audit', 'thong-ke': 'stats', 'gop-y': 'feedback' };
+const NEED = { 'chan-trang': 'site', 'tu-soan': 'comps', 'huong-dan': 'comps', 'vi-tri': 'comps', 'thong-bao': 'site', 'bai-viet': 'posts', 'doi-hinh': 'site', 'ti-le': 'site', 'bien-tap-vien': 'users', 'nhat-ky': 'audit', 'thong-ke': 'stats', 'gop-y': 'feedback' };
 const allowed = k => !NEED[k] || (S.me?.perms || []).includes(NEED[k]);
 const VIEWS = {
   'tong-quan': ['Tổng quan', 'Tình trạng số liệu đang hiện trên web.', overview],
@@ -125,14 +128,15 @@ const VIEWS = {
   'bai-viet': ['Bài viết & trang', 'Bài soạn ở đây hiện trên web sau 1–2 phút, không cần đẩy code lại.', posts],
   'doi-hinh': ['Đội hình', 'Ghim đội hình lên mục Đề cử hoặc ẩn đội hình có số liệu lỗi. Số liệu không bị sửa.', comps],
   'vi-tri': ['Xếp vị trí', 'Cách xếp tướng trên bàn cờ cho từng đội hình. Riot không có dữ liệu vị trí nên phần này nhập tay.', boardsView],
-  'huong-dan': ['Hướng dẫn đội hình', 'Tên hiển thị, tướng đầu trận, điều kiện chơi, mẹo mở khoá, nâng cấp ưu tiên, lõi nên chọn, ghi chú trang bị, mẹo bổ sung — hiện ở trang chi tiết đội hình.', guidesView],
+  'tu-soan': ['Đội hình tự soạn', 'Tự tạo đội hình chưa có trong số liệu: tướng, sao, trang bị, chủ lực, hạng và lối chơi. Hiện trên web với nhãn Biên tập, không có số liệu trận.', customView],
+  'huong-dan': ['Hướng dẫn & lối chơi', 'Lối chơi (reroll cấp mấy, lên cấp mấy, mốc sao), tên hiển thị, tướng đầu trận, điều kiện chơi, mẹo mở khoá, nâng cấp ưu tiên, lõi nên chọn, ghi chú trang bị, mẹo bổ sung — hiện ở trang chi tiết đội hình.', guidesView],
   'tai-khoan': ['Tài khoản của tôi', 'Đổi mật khẩu và bật mã xác thực 2 lớp để bảo vệ tài khoản.', myAccount],
   'bien-tap-vien': ['Biên tập viên', 'Tạo tài khoản cho người viết hướng dẫn đội hình, bài viết… và chọn họ được làm gì.', usersView],
   'nhat-ky': ['Nhật ký thao tác', '300 thao tác gần nhất: ai làm gì, lúc nào, từ IP nào.', auditView],
   'ti-le': ['Tỉ lệ cửa hàng', 'Dùng cho trang Máy Tính Roll (tỉ lệ ra tướng và vàng lên cấp).', odds],
 };
 function counts() {
-  return { 'huong-dan': Object.keys(S.guides || {}).length || '', 'vi-tri': Object.keys(S.boards || {}).length || '', 'bai-viet': S.posts.length || '', 'doi-hinh': (S.site.pinned || []).length ? `${S.site.pinned.length} ghim` : '', 'gop-y': S.extras?.fbNew ? `${S.extras.fbNew} mới` : '' };
+  return { 'tu-soan': Object.keys(S.custom || {}).length || '', 'huong-dan': Object.keys(S.guides || {}).length || '', 'vi-tri': Object.keys(S.boards || {}).length || '', 'bai-viet': S.posts.length || '', 'doi-hinh': (S.site.pinned || []).length ? `${S.site.pinned.length} ghim` : '', 'gop-y': S.extras?.fbNew ? `${S.extras.fbNew} mới` : '' };
 }
 function render() {
   if (!allowed(S.tab)) S.tab = 'tong-quan';
@@ -199,7 +203,7 @@ function overview(el) {
       <div><dt>Mùa</dt><dd>${esc(m.set ?? '–')}</dd></div>
       <div><dt>Bản cập nhật</dt><dd>${esc(m.patchLabel || m.patch || '–')}</dd></div>
       <div><dt>Trận đã tính</dt><dd>${nf(m.matches)}<small>${nf(m.boards)} đội</small></dd></div>
-      <div><dt>Đội hình</dt><dd>${nf(S.comps.length)}</dd></div>
+      <div><dt>Đội hình</dt><dd>${nf(S.dataComps.length)}${Object.keys(S.custom || {}).length ? ` + ${Object.keys(S.custom).length} tự soạn` : ''}</dd></div>
     </dl></section>
     <section class="card"><div class="card-h"><h2>Chi tiết</h2><span class="muted">Số liệu do máy tính của bạn đẩy lên, trang này chỉ xem</span></div>
       <table class="kv">${rows.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</table></section>
@@ -253,7 +257,7 @@ function comps(el) {
       <div class="toolbar"><input class="input" id="q" placeholder="Lọc theo tên"><span class="muted" id="sum"></span></div>
       <div class="scroll"><table class="tbl"><thead><tr><th>Đội hình</th><th class="c">Hạng</th><th class="num">Vị trí TB</th><th class="num">Top 4</th><th class="num">Số trận</th><th class="c">Ghim</th><th class="c">Ẩn</th></tr></thead><tbody>
       ${S.comps.map(c => `<tr data-n="${esc(slugify(c.name))}"><td><b>${esc(c.name)}</b></td><td class="c">${c.tier ? `<span class="tier ${esc(c.tier)}">${esc(c.tier)}</span>` : ''}</td>
-        <td class="num">${(+c.avg).toFixed(2)}</td><td class="num">${c.top4 != null ? `${(+c.top4).toFixed(1)}%` : '–'}</td><td class="num">${nf(c.games)}</td>
+        <td class="num">${c.editor ? '<span class="status">Tự soạn</span>' : (+c.avg).toFixed(2)}</td><td class="num">${c.top4 != null ? `${(+c.top4).toFixed(1)}%` : '–'}</td><td class="num">${c.editor ? '–' : nf(c.games)}</td>
         <td class="c"><label class="switch" title="Ghim"><input type="checkbox" data-pin="${esc(c.id)}" ${pin.has(c.id) ? 'checked' : ''}><i></i></label></td>
         <td class="c"><label class="switch" title="Ẩn"><input type="checkbox" data-hid="${esc(c.id)}" ${hid.has(c.id) ? 'checked' : ''}><i></i></label></td></tr>`).join('')}
       </tbody></table></div>
@@ -284,7 +288,7 @@ async function patchDraft() {
   const [m, meta] = await Promise.all([getJson('/data/movers.json', null), getJson('/data/meta.json', {})]);
   const f2 = v => (+v).toFixed(2), sgn = v => (v > 0 ? '+' : '') + (+v).toFixed(2);
   const patch = meta.patchLabel || m?.to || '';
-  const top = [...S.comps].filter(c => c.tier === 'S' || c.tier === 'A').sort((a, b) => a.avg - b.avg).slice(0, 8);
+  const top = S.comps.filter(c => !c.editor && (c.tier === 'S' || c.tier === 'A')).sort((a, b) => a.avg - b.avg).slice(0, 8);
   const L = [];
   L.push(`Tổng kết meta **bản ${patch}** từ ${nf(meta.boards || 0)} đội hình đã phân tích${m && !m.none ? `, so với bản ${m.from}` : ''}. Số liệu tự động, chỉ mang tính tham khảo.`, '');
   L.push('## Đội hình mạnh nhất', '', '| Đội hình | Hạng | Vị trí TB | Top 4 | Tỉ lệ chọn |', '|---|---|---|---|---|');
@@ -900,9 +904,10 @@ function guidesView(el) {
   const prio = g.prio || [];
   el.innerHTML = `<div class="bd-wrap">
     <section class="card bd-list"><div class="toolbar"><input class="input" id="gq" placeholder="Lọc đội hình"></div>
-      <div class="bd-items">${S.comps.map(x => `<button data-k="${esc(x.key)}" data-n="${esc(slugify((G[x.key]?.name || '') + ' ' + x.name))}" class="${x.key === c.key ? 'on' : ''}">${x.tier ? `<span class="tier ${esc(x.tier)}">${esc(x.tier)}</span>` : ''}<b>${esc(G[x.key]?.name || x.name)}</b>${G[x.key] ? '<span class="status good">Đã viết</span>' : ''}</button>`).join('')}</div></section>
+      <div class="bd-items">${S.comps.map(x => `<button data-k="${esc(x.key)}" data-n="${esc(slugify((G[x.key]?.name || '') + ' ' + x.name))}" class="${x.key === c.key ? 'on' : ''}">${x.tier ? `<span class="tier ${esc(x.tier)}">${esc(x.tier)}</span>` : ''}<b>${esc(G[x.key]?.name || x.name)}</b>${x.editor ? '<span class="status">Tự soạn</span>' : ''}${G[x.key] ? '<span class="status good">Đã viết</span>' : ''}</button>`).join('')}</div></section>
     <section class="card"><div class="card-h"><h2>${esc(c.name)}</h2>${G[c.key] ? `<span class="muted">Lưu ${ago(Date.parse(G[c.key].updatedAt))}</span>` : '<span class="status warn">Chưa viết</span>'}</div>
       <div class="card-b gd-form">
+        ${styleSection(c)}
         <div class="gd-draftbar"><div><b>Gợi ý lõi soạn sẵn</b><small>Điền lõi chủ đạo, lõi nên chọn, thứ tự nâng cấp và ghi chú lõi theo tướng, tộc hệ và lối chơi của đội. Chưa lưu cho tới khi bạn bấm Lưu.</small></div><button type="button" class="btn" id="g-draft">Điền gợi ý</button></div>
         <label class="field"><span>Tên hiển thị <small class="muted">(để trống = tên tự đặt "${esc(c.name)}")</small></span><input class="input" id="g-name" maxlength="80" value="${esc(g.name || '')}" placeholder="Ví dụ: Zeri Exodia"></label>
         <div class="field"><span>Tướng đầu trận <small class="muted">(bấm để chọn, tối đa 8, theo thứ tự bấm)</small></span>
@@ -993,8 +998,176 @@ function guidesView(el) {
     if (!confirm(`Xoá hướng dẫn của "${c.name}"?`)) return;
     try { const r = await api(`guide?key=${encodeURIComponent(c.key)}`, { method: 'DELETE' }); S.guides = r.guides; toast('Đã xoá'); render(); } catch (err) { toast(err.message, true); }
   };
+  styleWire(c);
   $$('.bd-items button', el).forEach(b => b.onclick = () => { S.gsel = b.dataset.k; render(); mobileFocus(); });
   $('#gq').oninput = ev => { const q = slugify(ev.target.value); $$('.bd-items button', el).forEach(b => { b.hidden = !!q && !b.dataset.n.includes(q); }); };
+}
+
+// ---------- đội hình tự soạn (không có số liệu trận; hiện trên web cạnh đội hình từ số liệu)
+const LK = () => ({ unitById: Object.fromEntries(S.units.map(u => [u.id, u])), traitById: Object.fromEntries((S.traits || []).map(t => [t.id, t])), itemById: Object.fromEntries((S.items || []).map(i => [i.id, i])) });
+// Danh sách đội hình cho các mục Hướng dẫn / Xếp vị trí: đội hình từ số liệu + đội hình tự soạn
+function rebuildComps() {
+  const lk = LK();
+  const ids = new Set(S.dataComps.map(c => c.id));
+  const customs = Object.values(S.custom || {}).map(d => { try { return buildCustom(d, lk); } catch { return null; } }).filter(Boolean);
+  for (const c of customs) if (ids.has(c.id)) c.id = `${c.id}-bien-tap`; // giống trên web: không trùng đường dẫn đội hình từ số liệu
+  S.comps = [...S.dataComps.map(c => applyStyle(structuredClone(c), S.styles?.[c.key])), ...customs];
+}
+const ITEM_OK = it => ['completed', 'emblem', 'artifact', 'radiant'].includes(it.type) && !it.catalog;
+const uIcon = u => (u?.icon ? `<img src="${esc(u.icon)}" alt="" loading="lazy">` : '');
+function customView(el) {
+  const C = S.custom || {};
+  const list = Object.values(C).sort((a, b) => TIERS.indexOf(a.tier) - TIERS.indexOf(b.tier) || String(a.name).localeCompare(String(b.name), 'vi'));
+  if (S.csel !== 'new' && !C[S.csel]) S.csel = list[0]?.id || 'new';
+  const saved = S.csel === 'new' ? null : C[S.csel];
+  const lk = LK();
+  // bản đang soạn (chưa lưu)
+  const d = S.cdraft && S.cdraft.for === S.csel ? S.cdraft : (S.cdraft = {
+    for: S.csel, id: saved?.id || null, name: saved?.name || '', tier: saved?.tier || 'A', style: { pick: 'fast8', level: 7, ...(saved?.style || {}) },
+    units: structuredClone(saved?.units || []), main: saved?.main || '',
+  });
+  let itemFor = null, costF = 0;
+  el.innerHTML = `<div class="bd-wrap ce-wrap">
+    <section class="card bd-list"><div class="toolbar"><button class="btn primary sm" id="ce-new">+ Tạo đội hình mới</button></div>
+      <div class="bd-items">${list.map(x => `<button data-id="${esc(x.id)}" class="${x.id === S.csel ? 'on' : ''}"><span class="tier ${esc(x.tier)}">${esc(x.tier)}</span><b>${esc(x.name)}</b></button>`).join('') || '<p class="muted" style="padding:8px 10px;margin:0">Chưa có đội hình tự soạn.</p>'}${S.csel === 'new' ? '<button class="on"><span class="tier">+</span><b>Đội hình mới</b></button>' : ''}</div></section>
+    <section class="card"><div class="card-h"><h2>${saved ? esc(saved.name) : 'Đội hình mới'}</h2>${saved ? `<span class="muted">Lưu ${ago(Date.parse(saved.updatedAt))}${saved.by ? ` · ${esc(saved.by)}` : ''}</span>` : '<span class="status warn">Chưa lưu</span>'}</div>
+      <div class="card-b ce-form">
+        <p class="hint">Đội hình này hiện trên web cạnh đội hình từ số liệu, có nhãn <b>Biên tập</b> và ghi rõ chưa có số liệu trận. Không có vị trí TB hay top 4 nào được tự đặt ra.</p>
+        <label class="field"><span>Tên đội hình</span><input class="input" id="ce-name" maxlength="60" value="${esc(d.name)}" placeholder="Ví dụ: Jinx Reroll Phù Thuỷ"></label>
+        <div class="field"><span>Hạng trên tier list</span><div class="ce-seg" id="ce-tier">${TIERS.map(t => `<button type="button" data-v="${t}" class="${d.tier === t ? 'on' : ''}"><span class="tier ${t}">${t}</span></button>`).join('')}</div></div>
+        <div class="field"><span>Lối chơi</span><div class="ce-seg wrap" id="ce-pick">${STYLE_PICKS.map(([k, l]) => `<button type="button" data-v="${k}" class="${d.style.pick === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+          <div class="ce-roll" id="ce-roll" ${d.style.pick === 'reroll' ? '' : 'hidden'}><small>Roll ở cấp</small><div class="ce-seg">${ROLL_LEVELS.map(l => `<button type="button" data-v="${l}" class="${+d.style.level === l ? 'on' : ''}">${l}</button>`).join('')}</div></div></div>
+        <div class="field"><span>Tướng <small class="muted" id="ce-count"></small></span>
+          <div class="ce-units" id="ce-units"></div>
+          <div class="ce-add">
+            <div class="ce-addbar"><input class="input" id="ce-uq" placeholder="Tìm tướng để thêm…" autocomplete="off"><div class="ce-seg" id="ce-cost"><button type="button" data-v="0" class="on">Tất cả</button>${[1, 2, 3, 4, 5].map(c => `<button type="button" data-v="${c}">${c}</button>`).join('')}</div></div>
+            <div class="ce-pool" id="ce-pool"></div></div></div>
+        <div class="field"><span>Tộc hệ <small class="muted">(tự tính từ tướng và Ấn)</small></span><div class="ce-traits" id="ce-traits"></div>
+          <label class="ce-main"><small>Tộc hệ chính</small><select class="select" id="ce-main"></select></label></div>
+        <div id="ce-after"></div>
+      </div>
+      <div class="card-f"><button class="btn link danger" id="ce-del" ${saved ? '' : 'disabled'}>Xoá đội hình</button><span style="flex:1"></span>${saved ? `<a class="btn" href="/comps/${esc(saved.id)}/" target="_blank" rel="noopener">Xem trên web</a>` : ''}<button class="btn primary" id="ce-save">Lưu</button></div></section></div>`;
+  const U = lk.unitById, IT = lk.itemById;
+  const items = (S.items || []).filter(ITEM_OK).sort((a, b) => String(a.name).localeCompare(String(b.name), 'vi'));
+  const drawUnits = () => {
+    $('#ce-count').textContent = `(${d.units.length}/10 · bấm sao để chọn mốc sao, bấm ★ Chủ lực cho tướng cầm đồ chính)`;
+    $('#ce-units').innerHTML = d.units.length ? d.units.map((x, k) => {
+      const u = U[x.id] || { name: x.id, cost: 1 };
+      return `<div class="ce-row cost-${u.cost}${x.carry ? ' carry' : ''}" data-k="${k}">
+        <div class="ce-who">${uIcon(u)}<b>${esc(u.name)}</b><small>${u.cost} vàng</small><button type="button" class="ce-x" data-rm aria-label="Bỏ ${esc(u.name)}">✕</button></div>
+        <div class="ce-ctl"><div class="ce-seg sm">${[1, 2, 3].map(s => `<button type="button" data-star="${s}" class="${(x.star || 2) === s ? 'on' : ''}">${s}★</button>`).join('')}</div>
+          <button type="button" class="btn sm ce-carry${x.carry ? ' primary' : ''}" data-carry>${x.carry ? '★ Chủ lực' : 'Chủ lực'}</button></div>
+        <div class="ce-items">${(x.items || []).map(id => `<button type="button" class="ce-it" data-it="${esc(id)}" title="Bấm để bỏ ${esc(IT[id]?.name || id)}">${IT[id]?.icon ? `<img src="${esc(IT[id].icon)}" alt="">` : ''}<span>${esc(IT[id]?.name || id)}</span></button>`).join('')}${(x.items || []).length < 3 ? `<button type="button" class="btn sm" data-additem>${itemFor === k ? 'Đóng' : '+ Trang bị'}</button>` : ''}</div>
+        ${itemFor === k ? `<div class="ce-itempick"><input class="input" id="ce-iq" placeholder="Tìm trang bị, ví dụ: vô cực, giáp…" autocomplete="off"><div class="ce-itres" id="ce-itres"></div></div>` : ''}
+      </div>`;
+    }).join('') : '<p class="muted" style="margin:0">Chưa có tướng nào. Tìm và bấm tướng ở dưới để thêm.</p>';
+    if (itemFor != null) { drawItems(); setTimeout(() => $('#ce-iq')?.focus({ preventScroll: true })); }
+    drawPool(); drawTraits();
+  };
+  const drawItems = () => {
+    const q = slugify($('#ce-iq')?.value || '');
+    const have = new Set(d.units[itemFor]?.items || []);
+    const res = items.filter(i => !have.has(i.id) && (!q || slugify(i.name).includes(q))).slice(0, q ? 24 : 18);
+    $('#ce-itres').innerHTML = res.map(i => `<button type="button" class="ce-it" data-pick="${esc(i.id)}" title="${esc(i.name)}">${i.icon ? `<img src="${esc(i.icon)}" alt="">` : ''}<span>${esc(i.name)}</span></button>`).join('') || '<span class="muted">Không thấy trang bị nào.</span>';
+  };
+  const drawPool = () => {
+    const q = slugify($('#ce-uq').value), have = new Set(d.units.map(x => x.id));
+    const res = S.units.filter(u => u.cost && u.traits?.length && !have.has(u.id) && (!costF || u.cost === costF) && (!q || slugify(u.name).includes(q)))
+      .sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name, 'vi'));
+    $('#ce-pool').innerHTML = d.units.length >= 10 ? '<span class="muted">Đã đủ 10 tướng.</span>' : res.map(u => `<button type="button" class="bd-u cost-${u.cost}" data-add="${esc(u.id)}">${uIcon(u)}<span>${esc(u.name)}</span></button>`).join('') || '<span class="muted">Không thấy tướng nào.</span>';
+  };
+  const drawTraits = () => {
+    const ts = activeTraits(d.units, U, lk.traitById, IT);
+    $('#ce-traits').innerHTML = ts.length ? ts.map(t => `<span class="ce-tr s${t.style}">${t.icon ? `<img src="${esc(t.icon)}" alt="">` : ''}<b>${t.num}</b>${esc(t.name)}</span>`).join('') : '<span class="muted">Chưa kích hoạt tộc hệ nào.</span>';
+    if (d.main && !ts.some(t => t.id === d.main)) d.main = '';
+    $('#ce-main').innerHTML = `<option value="">Tự chọn (tộc hệ mạnh nhất)</option>${ts.map(t => `<option value="${esc(t.id)}"${d.main === t.id ? ' selected' : ''}>${esc(t.name)} (${t.num})</option>`).join('')}`;
+  };
+  const seg = (box, fn) => { $(box).onclick = e => { const b = e.target.closest('button[data-v]'); if (!b) return; $$('button', $(box)).forEach(x => x.classList.toggle('on', x === b)); fn(b.dataset.v); }; };
+  seg('#ce-tier', v => { d.tier = v; });
+  seg('#ce-pick', v => { d.style.pick = v; $('#ce-roll').hidden = v !== 'reroll'; });
+  seg('#ce-roll .ce-seg', v => { d.style.level = +v; });
+  seg('#ce-cost', v => { costF = +v; drawPool(); });
+  $('#ce-name').oninput = e => { d.name = e.target.value; };
+  $('#ce-main').onchange = e => { d.main = e.target.value; };
+  $('#ce-uq').oninput = drawPool;
+  $('#ce-pool').onclick = e => {
+    const b = e.target.closest('[data-add]'); if (!b || d.units.length >= 10) return;
+    d.units.push({ id: b.dataset.add, star: 2, items: [], carry: false });
+    drawUnits();
+  };
+  $('#ce-units').oninput = e => { if (e.target.id === 'ce-iq') drawItems(); };
+  $('#ce-units').onclick = e => {
+    const row = e.target.closest('.ce-row'); if (!row) return;
+    const k = +row.dataset.k, x = d.units[k];
+    const pick = e.target.closest('[data-pick]');
+    if (pick) { if ((x.items || []).length < 3) x.items = [...(x.items || []), pick.dataset.pick]; if (x.items.length >= 3) itemFor = null; drawUnits(); return; }
+    if (e.target.closest('[data-rm]')) { d.units.splice(k, 1); itemFor = null; drawUnits(); return; }
+    const st = e.target.closest('[data-star]'); if (st) { x.star = +st.dataset.star; drawUnits(); return; }
+    if (e.target.closest('[data-carry]')) { x.carry = !x.carry; drawUnits(); return; }
+    const it = e.target.closest('[data-it]'); if (it) { x.items = x.items.filter(i => i !== it.dataset.it); drawUnits(); return; }
+    if (e.target.closest('[data-additem]')) { itemFor = itemFor === k ? null : k; drawUnits(); }
+  };
+  const after = id => {
+    $('#ce-after').innerHTML = `<div class="ce-next"><b>Đã lưu.</b> Viết thêm cho đội hình này:<div><button type="button" class="btn sm" data-go="huong-dan">Hướng dẫn chơi</button><button type="button" class="btn sm" data-go="vi-tri">Xếp vị trí</button></div></div>`;
+    $('#ce-after').onclick = e => { const b = e.target.closest('[data-go]'); if (!b) return; const key = `ed|${id}`; if (b.dataset.go === 'huong-dan') S.gsel = key; else S.bsel = key; S.tab = b.dataset.go; render(); window.scrollTo(0, 0); mobileFocus(); };
+  };
+  if (saved && S.cjust === saved.id) { after(saved.id); S.cjust = null; }
+  $('#ce-save').onclick = e => busy(e.currentTarget, async () => {
+    if (!d.name.trim()) return toast('Hãy đặt tên đội hình', true);
+    if (d.units.length < 3) return toast('Đội hình cần ít nhất 3 tướng', true);
+    try {
+      const r = await api('custom', { method: 'PUT', body: { id: d.id, name: d.name, tier: d.tier, style: d.style, units: d.units, main: d.main || null } });
+      S.custom = r.custom; S.csel = r.id; S.cdraft = null; S.cjust = r.id; rebuildComps();
+      toast('Đã lưu. Web hiện đội hình này sau 1–2 phút.'); render();
+    } catch (err) { toast(err.message, true); }
+  });
+  $('#ce-del').onclick = async () => {
+    if (!saved || !confirm(`Xoá đội hình "${saved.name}"? Hướng dẫn và cách xếp của đội hình này cũng bị xoá.`)) return;
+    try { const r = await api(`custom?id=${encodeURIComponent(saved.id)}`, { method: 'DELETE' }); S.custom = r.custom; S.cdraft = null; S.csel = null; delete S.guides[`ed|${saved.id}`]; delete S.boards[`ed|${saved.id}`]; rebuildComps(); toast('Đã xoá'); render(); }
+    catch (err) { toast(err.message, true); }
+  };
+  $('#ce-new').onclick = () => { S.csel = 'new'; S.cdraft = null; render(); mobileFocus(); };
+  $$('.bd-items button[data-id]', el).forEach(b => b.onclick = () => { S.csel = b.dataset.id; S.cdraft = null; render(); mobileFocus(); });
+  drawUnits();
+}
+
+// Lối chơi sửa tay cho đội hình từ số liệu (mục Hướng dẫn đội hình): thắng phần tự tính, có nút về tự động
+function styleSection(c) {
+  if (c.editor) return `<div class="field ce-style"><span>Lối chơi</span><p class="hint" style="margin:0">Đội hình tự soạn: sửa lối chơi, cấp roll và sao ở mục <b>Đội hình tự soạn</b>.</p></div>`;
+  const ov = S.styles?.[c.key];
+  const raw = S.dataComps.find(x => x.key === c.key) || c;
+  const auto = raw.style || {};
+  const cur = { pick: ov?.pick || (auto.type === 'reroll' ? 'reroll' : auto.type === 'fast9' ? 'fast9' : auto.type === 'fast8' ? 'fast8' : 'standard'), level: ov?.level || Math.min(auto.mode || 7, 8) };
+  const stars = { ...(ov?.stars || {}) };
+  return `<div class="field ce-style" id="st-box"><span>Lối chơi ${ov ? '<span class="status good">Đã sửa tay</span>' : '<span class="status">Tự tính</span>'}</span>
+    <small>Tự tính từ số liệu: <b>${esc(auto.label || '–')}</b>${auto.avgLevel ? ` · cấp TB ${auto.avgLevel}` : ''}. Chọn khác nếu số liệu đoán sai, bấm Lưu lối chơi.</small>
+    <div class="ce-seg wrap" id="st-pick">${STYLE_PICKS.map(([k, l]) => `<button type="button" data-v="${k}" class="${cur.pick === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <div class="ce-roll" id="st-roll" ${cur.pick === 'reroll' ? '' : 'hidden'}><small>Roll ở cấp</small><div class="ce-seg">${ROLL_LEVELS.map(l => `<button type="button" data-v="${l}" class="${+cur.level === l ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+    <small style="margin-top:6px">Mốc sao từng tướng (để trống = theo số liệu):</small>
+    <div class="st-stars" id="st-stars">${raw.units.map(u => { const s = stars[u.id]; return `<div class="st-u cost-${u.cost}">${uIcon(u)}<b>${esc(u.name)}</b><div class="ce-seg sm" data-u="${esc(u.id)}"><button type="button" data-s="" class="${s ? '' : 'on'}" title="Theo số liệu: ${u.star || 2}★">Tự</button>${[1, 2, 3].map(n => `<button type="button" data-s="${n}" class="${s === n ? 'on' : ''}">${n}★</button>`).join('')}</div></div>`; }).join('')}</div>
+    <div class="st-acts"><button type="button" class="btn sm" id="st-reset" ${ov ? '' : 'disabled'}>Về tự động</button><button type="button" class="btn sm primary" id="st-save">Lưu lối chơi</button></div></div>`;
+}
+function styleWire(c) {
+  if (c.editor || !$('#st-box')) return;
+  const ov = S.styles?.[c.key] || {};
+  const st = { pick: $('#st-pick button.on')?.dataset.v, level: +($('#st-roll button.on')?.dataset.v || 7), stars: { ...(ov.stars || {}) } };
+  const seg = (box, fn) => { $(box).onclick = e => { const b = e.target.closest('button[data-v]'); if (!b) return; $$('button', $(box)).forEach(x => x.classList.toggle('on', x === b)); fn(b.dataset.v); }; };
+  seg('#st-pick', v => { st.pick = v; $('#st-roll').hidden = v !== 'reroll'; });
+  seg('#st-roll .ce-seg', v => { st.level = +v; });
+  $('#st-stars').onclick = e => {
+    const b = e.target.closest('[data-s]'); if (!b) return;
+    const box = b.closest('[data-u]'); $$('button', box).forEach(x => x.classList.toggle('on', x === b));
+    if (b.dataset.s) st.stars[box.dataset.u] = +b.dataset.s; else delete st.stars[box.dataset.u];
+  };
+  $('#st-save').onclick = e => busy(e.currentTarget, async () => {
+    try { const r = await api('style', { method: 'PUT', body: { key: c.key, pick: st.pick, level: st.level, stars: st.stars } }); S.styles = r.styles; rebuildComps(); toast('Đã lưu lối chơi. Web cập nhật sau 1–2 phút.'); render(); }
+    catch (err) { toast(err.message, true); }
+  });
+  $('#st-reset').onclick = e => busy(e.currentTarget, async () => {
+    if (!confirm('Bỏ lối chơi sửa tay, dùng lại lối chơi tự tính từ số liệu?')) return;
+    try { const r = await api(`style?key=${encodeURIComponent(c.key)}`, { method: 'DELETE' }); S.styles = r.styles; rebuildComps(); toast('Đã về lối chơi tự tính'); render(); }
+    catch (err) { toast(err.message, true); }
+  });
 }
 
 function boardsView(el) {
@@ -1008,7 +1181,7 @@ function boardsView(el) {
   const others = S.units.filter(u => !c.units.some(x => x.id === u.id) && u.cost).sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name, 'vi'));
   el.innerHTML = `<div class="bd-wrap">
     <section class="card bd-list"><div class="toolbar"><input class="input" id="bq" placeholder="Lọc đội hình"></div>
-      <div class="bd-items">${S.comps.map(x => `<button data-k="${esc(x.key)}" data-n="${esc(slugify(x.name))}" class="${x.key === c.key ? 'on' : ''}">${x.tier ? `<span class="tier ${esc(x.tier)}">${esc(x.tier)}</span>` : ''}<b>${esc(x.name)}</b>${B[x.key] ? '<span class="status good">Đã xếp</span>' : ''}</button>`).join('')}</div></section>
+      <div class="bd-items">${S.comps.map(x => `<button data-k="${esc(x.key)}" data-n="${esc(slugify(x.name))}" class="${x.key === c.key ? 'on' : ''}">${x.tier ? `<span class="tier ${esc(x.tier)}">${esc(x.tier)}</span>` : ''}<b>${esc(x.name)}</b>${x.editor ? '<span class="status">Tự soạn</span>' : ''}${B[x.key] ? '<span class="status good">Đã xếp</span>' : ''}</button>`).join('')}</div></section>
     <section class="card"><div class="card-h"><h2>${esc(c.name)}</h2>${saved ? `<span class="muted">Lưu ${ago(Date.parse(saved.updatedAt))}</span>` : '<span class="status warn">Chưa xếp</span>'}</div>
       <div class="card-b">
         <p class="hint">Bấm một tướng rồi bấm ô trên bàn cờ để đặt. Bấm tướng đã đặt để chọn, rồi bấm ô khác để đổi chỗ. Hàng trên cùng là hàng trước (gần đối thủ).</p>
