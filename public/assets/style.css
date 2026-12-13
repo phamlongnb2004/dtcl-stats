@@ -1028,3 +1028,14 @@ article.post .cover{border-radius:12px;margin:12px 0;width:100%}
 .ahp-build{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap}
 .ahp-build>.ahp-u{flex:none;font-weight:700;color:var(--white)}
 .ahp-build>.ahp-row{flex:1;min-width:0}
+/* Đội hình chỉ đánh được khi có lõi riêng của tướng */
+.need-aug-warn{display:flex;gap:10px;align-items:flex-start;margin:0 0 14px;padding:11px 14px;border:1px solid rgba(240,178,62,.5);background:rgba(240,178,62,.09);border-radius:10px}
+.need-aug-warn .ic{flex:none;width:20px;height:20px;margin-top:1px;stroke:var(--accent);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.need-aug-warn p{margin:0;line-height:1.5}
+.need-aug-warn b{color:var(--white)}
+.need-aug-warn a{color:var(--accent)}
+.comp-card .info .need-aug{display:block;margin:1px 0 3px;font-size:11px;font-weight:700;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.badge.core-aug.need{border-color:rgba(240,178,62,.55);background:rgba(240,178,62,.1);color:#ffe2a8}
+.badge.core-aug.need:hover{border-color:#F0B23E}
+.ahp-need{margin:-4px 0 12px;padding:8px 12px;border-left:3px solid var(--accent);background:rgba(240,178,62,.08);border-radius:0 8px 8px 0;line-height:1.5}
+.aug-row .ar-need{display:block;font-size:11px;font-weight:700;color:var(--accent)}

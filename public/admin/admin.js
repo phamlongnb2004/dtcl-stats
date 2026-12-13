@@ -1016,7 +1016,9 @@ function augPickView(el) {
   const guidePicks = id => S.comps.filter(c => S.guides?.[c.key]?.coreAug === id || (S.guides?.[c.key]?.augs || []).includes(id));
   const autoFor = (a, add) => {
     const skip = new Set([...guidePicks(a.id).map(c => c.key), ...add]);
-    return augComps(a, S.comps, lk, 12).list.filter(x => !skip.has(x.c.key));
+    // đội hình đánh theo lõi riêng của tướng khác thì không gợi ý cho lõi này
+    const need = c => { const k = S.guides?.[c.key]?.coreAug; return k && /_HeroAugment$/i.test(k) ? k : null; };
+    return augComps(a, S.comps, lk, 12).list.filter(x => !skip.has(x.c.key) && (!need(x.c) || need(x.c) === a.id));
   };
   const order = a => (P[a.id] ? 0 : 1);
   const list = [...augs].sort((a, b) => order(a) - order(b) || String(a.name).localeCompare(String(b.name), 'vi'));

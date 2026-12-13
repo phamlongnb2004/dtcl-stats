@@ -221,7 +221,7 @@ function compCard(c) {
   const core = c.units.filter(u => u.id !== carry.id).sort((a, b) => (b.cost - a.cost) || ((b.items?.length || 0) - (a.items?.length || 0))).slice(0, 4);
   return `<a class="comp-card" href="/comps/${c.id}/">
     <span class="lead cost-${carry.cost || 1}">${img(carry.icon, carry.name)}</span>
-    <span class="info"><b>${esc(c.name)}</b><span class="core">${core.map(u => `<span class="cost-${(by.unit[u.id] || u).cost}" title="${esc(u.name)}">${img((by.unit[u.id] || u).icon, u.name)}</span>`).join('')}</span></span>
+    <span class="info"><b>${esc(c.name)}</b>${needAug(c) ? `<small class="need-aug">Chỉ khi có lõi ${esc(needAug(c).name)}</small>` : ''}<span class="core">${core.map(u => `<span class="cost-${(by.unit[u.id] || u).cost}" title="${esc(u.name)}">${img((by.unit[u.id] || u).icon, u.name)}</span>`).join('')}</span></span>
     ${c.editor ? '<span class="num ed"><b>Biên tập</b>Chưa có số liệu</span>' : `<span class="num"><b class="${avgClass(c.avg)}">${fmt(c.avg)}</b>Top4 ${pctf(c.top4)}</span>`}
   </a>`;
 }
@@ -386,7 +386,7 @@ function compRow(c) {
     <div class="body">
       <div class="head"><h3>${tierBox(c.tier, 1)}<a href="/comps/${c.id}/">${esc(c.name)}</a></h3>
         <div class="traits">${c.traits.map(traitChip).join('')}</div>
-        <div class="meta">${c.coreAug ? `<a class="badge core-aug" href="${augHref(c.coreAug)}" title="Đánh theo lõi ${esc(c.coreAug.name)}">${augImg(c.coreAug)}<span>${esc(c.coreAug.name)}</span></a>` : ''}${c.editor ? '<span class="badge editor" title="Đội hình do ban biên tập soạn tay, chưa có số liệu trận">Biên tập</span>' : ''}${(D.site.pinned || []).includes(c.id) ? '<span class="badge pin">Đề cử</span>' : ''}${styleBadge(c)}${diffBadge(c.difficulty)}${contestBadge(c)}</div></div>
+        <div class="meta">${c.coreAug ? `<a class="badge core-aug${needAug(c) ? ' need' : ''}" href="${augHref(c.coreAug)}" title="${needAug(c) ? `Chỉ đánh khi có lõi ${esc(c.coreAug.name)}` : `Đánh theo lõi ${esc(c.coreAug.name)}`}">${augImg(c.coreAug)}<span>${needAug(c) ? 'Chỉ khi có lõi ' : ''}${esc(c.coreAug.name)}</span></a>` : ''}${c.editor ? '<span class="badge editor" title="Đội hình do ban biên tập soạn tay, chưa có số liệu trận">Biên tập</span>' : ''}${(D.site.pinned || []).includes(c.id) ? '<span class="badge pin">Đề cử</span>' : ''}${styleBadge(c)}${diffBadge(c.difficulty)}${contestBadge(c)}</div></div>
       <div class="board">${c.units.map(u => champ(u, { star: u.star, items: u.items, carry: u.carry, flex: u.flex, rate: u.rate })).join('')}</div>
     </div>
     ${c.editor ? `<div class="side ed-side"><div><b>Chưa có số liệu</b>Đội hình do ban biên tập soạn</div>${c.dataMatch && by.comp[c.dataMatch] ? `<a href="/comps/${esc(c.dataMatch)}/">Xem số liệu đội gần giống ›</a>` : ''}</div>` : `<div class="side">
@@ -440,6 +440,7 @@ function pageComp(id) {
   return `${crumb([['Đội Hình DTCL', '/comps/'], [esc(c.name)]])}
   <div class="h1-row"><h1>${esc(c.name)}</h1><span class="h1-actions">${copyBtn(c, 'primary')}<a class="btn ghost" href="/team-builder/?comp=${encodeURIComponent(c.id)}">Team Builder</a><button class="btn ghost" onclick="__share('comp','${esc(c.id)}')"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></svg>Tạo ảnh chia sẻ</button></span></div>
   <p class="intro">Cập nhật lần cuối: ${dateVN(D.meta.updatedAt)} · Bản ${esc(pv())}</p>
+  ${needAugWarn(c)}
   ${c.editor ? editorNote(c) : `${demoFlag()}${dataNote(`Đội hình này: <b>${num(c.games)} trận</b>`)}`}
   <h2 class="sec-h">Triển Khai Đội Hình</h2>
   <div id="comp-list" class="comp-detail">${compRow(c).replace('class="comp ', 'class="comp open solo-detail ')}</div>
@@ -1140,11 +1141,12 @@ function augAuto(a) {
   const p = D.augpicks?.[a.id] || {};
   const skip = new Set([...augGuideComps(a.id).map(c => c.key), ...(p.hide || [])]);
   const r = augComps(a, D.comps, { units: D.units, traits: D.traits, items: D.items }, 12);
-  const res = { off: !!p.off, targets: r.targets, list: p.off ? [] : r.list.filter(x => !skip.has(x.c.key)).slice(0, 6) };
+  // đội hình cần lõi riêng của tướng khác không được gợi ý cho lõi này
+  const res = { off: !!p.off, targets: r.targets, list: p.off ? [] : r.list.filter(x => !skip.has(x.c.key) && (!needAug(x.c) || needAug(x.c).id === a.id)).slice(0, 6) };
   augAutoCache.set(a.id, res);
   return res;
 }
-const augRow = (c, extra = '') => `<a class="aug-row" href="/comps/${c.id}/"><span class="img cost-${by.unit[c.carry]?.cost || 1}">${img(by.unit[c.carry]?.icon, c.name)}</span><span class="ar-name">${esc(c.name)}${extra}</span>${c.editor ? '<span class="badge editor">Biên tập</span>' : tierBox(c.tier, 1)}</a>`;
+const augRow = (c, extra = '') => `<a class="aug-row" href="/comps/${c.id}/"><span class="img cost-${by.unit[c.carry]?.cost || 1}">${img(by.unit[c.carry]?.icon, c.name)}</span><span class="ar-name">${esc(c.name)}${needAug(c) ? `<small class="ar-need">Chỉ khi có lõi ${esc(needAug(c).name)}</small>` : ''}${extra}</span>${c.editor ? '<span class="badge editor">Biên tập</span>' : tierBox(c.tier, 1)}</a>`;
 // Lõi riêng của tướng → đội hình lấy đúng tướng đó làm chủ lực (đội biên tập theo lõi, hoặc đội admin đặt lõi chủ đạo)
 function heroCompOf(a) {
   const hu = heroUnit(a); if (!hu) return null;
@@ -1162,6 +1164,7 @@ function augHeroPanel(a, c) {
   return `<div class="panel ahp">
     <h3>Đội Hình Đánh Theo Lõi Này</h3>
     <p class="ahp-lead">Lõi riêng của <b>${esc(hu.name)}</b>: chơi ${esc(hu.name)} làm chủ lực và nâng lên <b>3 sao</b>.</p>
+    <p class="ahp-need"><b>Chỉ đánh đội này khi đã có lõi ${esc(a.name)}.</b> Không có lõi thì đội yếu hẳn, hãy chọn đội hình khác.</p>
     <a class="ahp-head" href="/comps/${c.id}/"><span class="ahp-name">${esc(c.name)}</span><span class="ahp-badges">${c.editor ? '<span class="badge editor">Biên tập</span>' : tierBox(c.tier, 1)}${styleBadge(c)}</span></a>
     <div class="ahp-units">${c.units.map(u => champ(u, { star: u.star, items: u.items, carry: u.carry })).join('')}</div>
     <div class="ahp-keys">
@@ -1193,6 +1196,9 @@ function augCompsPanel(a) {
 }
 // Lõi riêng của một tướng (mã DA_<Tướng>19_HeroAugment)
 function heroUnit(a) { const m = String(a?.id || '').match(/^DA_([A-Za-z]+\d+)_HeroAugment$/i); return m ? by.unit[`da_${m[1].toLowerCase()}`] || null : null; }
+// Đội hình xoay quanh lõi riêng của một tướng: chỉ đánh được khi đã có đúng lõi đó
+function needAug(c) { return c?.coreAug && heroUnit(c.coreAug) ? c.coreAug : null; }
+const needAugWarn = c => { const a = needAug(c); return a ? `<div class="need-aug-warn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20L12 3zM12 10v4M12 17.5v.01"/></svg><p><b>Chỉ đánh khi có lõi <a href="${augHref(a)}">${esc(a.name)}</a>.</b> Đội hình này xoay quanh lõi riêng của ${esc(heroUnit(a).name)}. Không có lõi này thì đừng ép đội, hãy chọn đội hình khác.</p></div>` : ''; };
 function pageAugCatalog(q) {
   const list = D.augments;
   setSeo(SEO().augments(true));
