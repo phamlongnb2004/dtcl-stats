@@ -3,7 +3,9 @@
 # Cài trong Cloudflare › Workers & Pages › metacovn › Settings › Build:
 #   Build command : bash scripts/cf-build.sh
 #   Deploy command: npx wrangler deploy
-#   Biến bí mật   : B2_KEY_ID, B2_APP_KEY (Build › Variables and secrets)
+#   Biến bí mật   : B2_KEY_ID, B2_APP_KEY, RIOT_API_KEY (Build › Variables and secrets)
+# Có RIOT_API_KEY thì mỗi lần build tự lấy thêm trận (quét cuốn chiếu ~300 người/lần, tối đa CRAWL_MINUTES phút) rồi sao lưu B2.
+# Key hết hạn hoặc trống → bỏ qua bước lấy trận, vẫn build bằng dữ liệu trên B2.
 # Lấy trận đã sao lưu trên Backblaze B2 → dữ liệu tĩnh → thống kê → nội dung. Không bao giờ đẩy dữ liệu giả lập.
 set -euo pipefail
 export PLATFORM=vn2 REGION=sea TIERS=CHALLENGER,GRANDMASTER,MASTER
@@ -17,6 +19,15 @@ if [ -z "${B2_KEY_ID:-}" ] || [ -z "${B2_APP_KEY:-}" ]; then
   echo "Thiếu B2_KEY_ID / B2_APP_KEY trong Cloudflare › Settings › Build › Variables and secrets" >&2; exit 1
 fi
 node scripts/restore.js
+if [ -n "${RIOT_API_KEY:-}" ]; then
+  export MAX_PLAYERS="${MAX_PLAYERS:-900}" MATCHES_PER_PLAYER="${MATCHES_PER_PLAYER:-20}" COMPARE_MAX_PLAYERS="${COMPARE_MAX_PLAYERS:-100}" COMPARE_MATCHES_PER_PLAYER="${COMPARE_MATCHES_PER_PLAYER:-10}"
+  export CRAWL_MINUTES="${CRAWL_MINUTES:-11}" CRAWL_SLICE="${CRAWL_SLICE:-300}"
+  echo "=== Lấy trận mới (tối đa ${CRAWL_MINUTES} phút, ${CRAWL_SLICE} người/lần) ==="
+  node scripts/crawl.js || echo "! Lấy trận lỗi (key Riot hết hạn?) → dùng trận đã có"
+  node scripts/backup.js || true
+else
+  echo "Chưa có RIOT_API_KEY → bỏ qua bước lấy trận, dùng trận trên B2"
+fi
 node scripts/static.js
 node scripts/aggregate.js
 node scripts/content.js

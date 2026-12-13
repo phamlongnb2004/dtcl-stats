@@ -41,7 +41,7 @@ async function main() {
   }
 
   // 2) Các file nhỏ khác
-  const extra = ['patch-history', 'patch-labels.json', 'ban-va.json', 'players.json', 'riot-ids.json', 'admin-posts.json', 'static.json'];
+  const extra = ['patch-history', 'patch-labels.json', 'ban-va.json', 'players.json', 'riot-ids.json', 'crawl-cursor.json', 'admin-posts.json', 'static.json'];
   for (const x of extra) {
     const p = path.join(paths.data, x);
     if (!fs.existsSync(p)) continue;
@@ -62,6 +62,14 @@ async function main() {
 
   let up = 0, bytes = 0, skip = 0;
   for (const f of files) {
+    // Ngày đã có trên B2 mà số trận khác → gộp bản trên B2 với bản này (máy nhà và Cloudflare cùng lấy trận không làm mất trận của nhau)
+    if (f.count != null && have.has(f.name) && idx[f.name] !== f.count) {
+      try {
+        const mine = new Set(f.raw.toString('utf8').split('\n').filter(Boolean).map(l => { try { return JSON.parse(l).id; } catch { return null; } }));
+        const extra = zlib.gunzipSync(await b2Download(s, f.name)).toString('utf8').split('\n').filter(l => { if (!l.trim()) return false; try { return !mine.has(JSON.parse(l).id); } catch { return false; } });
+        if (extra.length) { const lines = [...f.raw.toString('utf8').split('\n').filter(Boolean), ...extra].sort(); f.raw = Buffer.from(lines.join('\n') + '\n'); f.count = lines.length; }
+      } catch (e) { console.warn(`! Không gộp được ${f.name}: ${e.message}`); }
+    }
     if (f.count != null && (idx[f.name] || 0) > f.count) { skip++; continue; }
     const body = f.gz ? zlib.gzipSync(f.raw, { level: 9 }) : f.raw;
     // gzip có thể khác byte dù nội dung giống nhau → so theo số trận cho file trận

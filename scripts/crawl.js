@@ -13,6 +13,10 @@ try {
 } catch { /* không có mạng tới Data Dragon thì bỏ qua */ }
 
 const RANKED_QUEUES = new Set([1100]); // 1100 = Xếp hạng TFT
+const T0 = Date.now();
+const DEADLINE = config.crawlMinutes > 0 ? T0 + config.crawlMinutes * 60e3 : Infinity;
+const readCursor = () => { try { return JSON.parse(fs.readFileSync(paths.crawlCursor, 'utf8')); } catch { return {}; } };
+const writeCursor = c => fs.writeFileSync(paths.crawlCursor, JSON.stringify(c));
 
 async function getPlayers(pf, max) {
   const players = [];
@@ -71,17 +75,29 @@ async function crawlServer({ pf, rg, max, perPlayer, label, savePlayers }) {
   const known = await knownIds();
   const startTime = Math.floor((Date.now() - config.days * 864e5) / 1000);
   const queue = new Set();
+  const cursors = readCursor();
+  // trận đã tìm thấy lần trước nhưng chưa kịp tải → tải trước
+  for (const id of (cursors._pending?.[pf] || [])) if (!known.has(id)) queue.add(id);
+  if (queue.size) console.log(`  còn ${queue.size} trận chờ từ lần trước`);
+  // Quét cuốn chiếu (Cloudflare Builds): mỗi lần một đoạn người chơi, nhớ chỗ dừng cho lần sau
+  const n0 = players.length, slice = config.crawlSlice > 0 ? Math.min(config.crawlSlice, n0) : n0;
+  const from = slice < n0 ? (cursors[pf] || 0) % n0 : 0;
+  const idsUntil = DEADLINE === Infinity ? Infinity : T0 + (DEADLINE - T0) * 0.3; // 30% thời gian để tìm trận, còn lại để tải
+  if (slice < n0) console.log(`  quét cuốn chiếu: người thứ ${from + 1} → ${((from + slice - 1) % n0) + 1} (trong ${n0})`);
   let i = 0;
-  for (const p of players) {
-    i++;
+  for (; i < slice; i++) {
+    if (Date.now() > idsUntil) { console.log(`  hết thời gian tìm trận, dừng ở ${i}/${slice} người`); break; }
+    const p = players[(from + i) % n0];
     const ids = (await tft.matchIds(p.puuid, perPlayer, startTime, rg)) || [];
     for (const id of ids) if (!known.has(id)) queue.add(id);
-    if (i % 25 === 0) console.log(`  đã quét ${i}/${players.length} người, ${queue.size} trận mới`);
+    if ((i + 1) % 25 === 0) console.log(`  đã quét ${i + 1}/${slice} người, ${queue.size} trận mới`);
   }
+  if (slice < n0) cursors[pf] = (from + i) % n0;
   console.log(`→ ${queue.size} trận mới cần tải`);
 
   let saved = 0, skipped = 0, n = 0;
   for (const id of queue) {
+    if (Date.now() > DEADLINE - 15000) { console.log(`  hết thời gian, còn ${queue.size - n} trận để lần sau`); break; }
     n++;
     const m = await tft.match(id, rg);
     if (!m?.info) { skipped++; continue; }
@@ -95,17 +111,27 @@ async function crawlServer({ pf, rg, max, perPlayer, label, savePlayers }) {
     if (n % 50 === 0) console.log(`  ${n}/${queue.size} (lưu ${saved}, bỏ ${skipped})`);
   }
   console.log(`${label}: lưu thêm ${saved} trận, bỏ ${skipped}`);
+  if (DEADLINE !== Infinity) {
+    const left = [...queue].slice(n).slice(0, 5000);
+    const c = readCursor(); c._pending = { ...(c._pending || {}), [pf]: left };
+    if (pf in cursors) c[pf] = cursors[pf];
+    writeCursor(c);
+  }
 }
 
 async function main() {
-  await crawlServer({ pf: config.platform, rg: config.region, max: config.maxPlayers, perPlayer: config.matchesPerPlayer, label: 'Máy chủ chính', savePlayers: true });
-  if (config.comparePlatform && config.comparePlatform !== config.platform) {
+  const mainRun = () => crawlServer({ pf: config.platform, rg: config.region, max: config.maxPlayers, perPlayer: config.matchesPerPlayer, label: 'Máy chủ chính', savePlayers: true });
+  const cmpRun = async () => {
+    if (!config.comparePlatform || config.comparePlatform === config.platform) return;
     try {
       await crawlServer({ pf: config.comparePlatform, rg: config.compareRegion, max: config.compareMaxPlayers, perPlayer: config.compareMatchesPerPlayer, label: 'Máy chủ so sánh' });
     } catch (e) {
       console.warn(`! Bỏ qua máy chủ so sánh ${config.comparePlatform.toUpperCase()}: ${e.message}`);
     }
-  }
+  };
+  // Có giới hạn thời gian (Cloudflare) thì chạy song song: Riot tính giới hạn riêng từng khu vực (sea / asia)
+  if (DEADLINE !== Infinity) await Promise.all([mainRun(), cmpRun()]);
+  else { await mainRun(); await cmpRun(); }
   const total = await prune(Math.max(config.days, 14));
   console.log(`Xong. Tổng đang giữ: ${total} trận`);
 }

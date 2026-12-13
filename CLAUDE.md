@@ -13,6 +13,7 @@ Web thống kê meta Đấu Trường Chân Lý (TFT) tiếng Việt, máy chủ
 ## Đẩy web (không cần máy tính)
 - Repo GitHub `phamlongnb2004/dtcl-stats` nối với Worker `metacovn` qua **Cloudflare Workers Builds**: push lên `main` → Cloudflare chạy `bash scripts/cf-build.sh` (lấy trận từ Backblaze B2 → static → aggregate → content) rồi `npx wrangler deploy`.
 - Chạy lại không đổi code: Cloudflare › metacovn › Deployments › Retry build.
+- Lấy trận ngay trên Cloudflare: đặt secret `RIOT_API_KEY` (Settings › Build › Variables and secrets) rồi Retry build. Mỗi build quét cuốn chiếu tối đa 11 phút (`CRAWL_MINUTES`), ~300 người/lần (`CRAWL_SLICE`), nhớ chỗ dừng + trận chờ tải trong `data/crawl-cursor.json` (sao lưu B2). Key hết hạn → bỏ qua, vẫn build bằng dữ liệu B2. `backup.js` gộp file ngày với bản trên B2 nên máy nhà và Cloudflare cùng lấy trận không mất trận.
 - GitHub Actions (`.github/workflows/update.yml`) KHÔNG chạy được: tài khoản GitHub bị khoá thanh toán.
 
 ## Dữ liệu
