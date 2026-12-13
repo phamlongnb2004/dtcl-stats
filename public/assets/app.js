@@ -56,6 +56,7 @@ async function load() {
     if (!c || c.units.length < 3) continue;
     if (dataIds.has(c.id) || comps.some(x => x.id === c.id)) c.id = `${c.id}-loi`;
     c.key = `hero|${a.id}`; c.heroAug = a.id;
+    const tk = h.tank && c.units.find(u => u.id === h.tank && !u.carry); if (tk) tk.tank = true;
     const dm = comps.find(d => !d.editor && d.carry === c.carry);
     if (dm) c.dataMatch = dm.id;
     applyStyle(c, live.styles?.[c.key]);
@@ -1153,17 +1154,20 @@ function heroCompOf(a) {
 function augHeroPanel(a, c) {
   const hu = heroUnit(a);
   const carry = c.units.find(u => u.id === hu.id) || c.units.find(u => u.carry) || {};
+  const tank = c.units.find(u => u.tank) || null;
   const threes = c.units.filter(u => u.star >= 3).sort((x, y) => (y.id === hu.id) - (x.id === hu.id));
-  const items = carry.items || [];
   const unitLink = u => `<a class="ahp-u" href="${unitHref(u)}" data-tip="unit:${esc(u.id)}"><span class="img cost-${(by.unit[u.id] || u).cost || 1}">${img((by.unit[u.id] || u).icon, u.name)}</span><span>${esc((by.unit[u.id] || u).name)}</span></a>`;
+  const itemLink = it => `<a class="ahp-it" href="${itemHref(it)}" data-tip="item:${esc(it.id)}">${img(it.icon, it.name, 'item-ic')}<span>${esc(it.name)}</span></a>`;
+  const build = (lbl, u) => u?.items?.length ? `<div class="ahp-key"><div class="ahp-lbl">${lbl}</div><div class="ahp-build">${unitLink(u)}<div class="ahp-row">${u.items.map(itemLink).join('')}</div></div></div>` : '';
   return `<div class="panel ahp">
     <h3>Đội Hình Đánh Theo Lõi Này</h3>
     <p class="ahp-lead">Lõi riêng của <b>${esc(hu.name)}</b>: chơi ${esc(hu.name)} làm chủ lực và nâng lên <b>3 sao</b>.</p>
     <a class="ahp-head" href="/comps/${c.id}/"><span class="ahp-name">${esc(c.name)}</span><span class="ahp-badges">${c.editor ? '<span class="badge editor">Biên tập</span>' : tierBox(c.tier, 1)}${styleBadge(c)}</span></a>
     <div class="ahp-units">${c.units.map(u => champ(u, { star: u.star, items: u.items, carry: u.carry })).join('')}</div>
     <div class="ahp-keys">
-      <div class="ahp-key"><div class="ahp-lbl">Mục tiêu 3★</div><div class="ahp-row">${threes.map(unitLink).join('')}</div></div>
-      ${items.length ? `<div class="ahp-key"><div class="ahp-lbl">Trang bị chính cho ${esc(hu.name)}</div><div class="ahp-row">${items.map(it => `<a class="ahp-it" href="${itemHref(it)}" data-tip="item:${esc(it.id)}">${img(it.icon, it.name, 'item-ic')}<span>${esc(it.name)}</span></a>`).join('')}</div></div>` : ''}
+      <div class="ahp-key ahp-wide"><div class="ahp-lbl">Mục tiêu 3★</div><div class="ahp-row">${threes.map(unitLink).join('')}</div></div>
+      ${build('Chủ lực', carry)}
+      ${build('Đỡ đòn', tank)}
     </div>
     <a class="btn ghost ahp-go" href="/comps/${c.id}/">Xem cách chơi ${esc(c.name)}</a>
     ${c.editor ? `<p class="data-note" style="margin:10px 0 0">Ban biên tập soạn theo đội hình đang được chơi nhiều ở bản ${esc(pv())}. Đội này chưa có số liệu trận riêng: Riot không cho biết ai đã chọn lõi nào.</p>` : ''}
@@ -1493,7 +1497,7 @@ function itemAnalysis(c) {
   const holders = c.units.filter(u => u.items.length).sort((a, b) => (b.carry - a.carry) || (b.items.length - a.items.length));
   if (!holders.length) return '';
   return `<div class="panel"><h3>Phân Tích Trang Bị</h3><div class="ia-list">${holders.map(u => `<div class="ia-row">
-      ${champ(u, { showName: false, carry: u.carry })}<div class="ia-name"><b>${esc(u.name)}</b><small>${c.editor ? (u.carry ? 'Chủ lực' : 'Cầm đồ') : `${u.rate}% số trận`}</small></div>
+      ${champ(u, { showName: false, carry: u.carry })}<div class="ia-name"><b>${esc(u.name)}</b><small>${c.editor ? (u.carry ? 'Chủ lực' : u.tank ? 'Đỡ đòn' : 'Cầm đồ') : `${u.rate}% số trận`}</small></div>
       <span class="ia-lbl">Core</span><span class="item-row">${u.items.map(it => itemIcon(it)).join('')}</span>
       ${u.alt?.length ? `<span class="ia-lbl">Thay Thế</span><span class="item-row alt">${u.alt.map(it => itemIcon(it)).join('')}</span>` : ''}
     </div>`).join('')}</div>

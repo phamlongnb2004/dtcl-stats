@@ -44,13 +44,19 @@
     },
     {
      "id": "da_leona19",
-     "star": 2
+     "star": 2,
+     "items": [
+      "Thú Tượng Thạch Giáp",
+      "Giáp Máu Warmog",
+      "Lời Thề Hộ Vệ"
+     ]
     },
     {
      "id": "da_akali_truedamage19",
      "star": 2
     }
-   ]
+   ],
+   "tank": "da_leona19"
   },
   "da_renekton19": {
    "id": "renekton-cuu-ho-san-sang",
@@ -97,13 +103,19 @@
     },
     {
      "id": "da_zac19",
-     "star": 2
+     "star": 2,
+     "items": [
+      "Thú Tượng Thạch Giáp",
+      "Vương Miện Hoàng Gia",
+      "Giáp Máu Warmog"
+     ]
     },
     {
      "id": "da_vi19",
      "star": 2
     }
-   ]
+   ],
+   "tank": "da_zac19"
   },
   "da_lillia19": {
    "id": "lillia-nhay-mua-tung-tang",
@@ -137,7 +149,12 @@
     },
     {
      "id": "da_gragas19",
-     "star": 3
+     "star": 3,
+     "items": [
+      "Thú Tượng Thạch Giáp",
+      "Giáp Tâm Linh",
+      "Vương Miện Hoàng Gia"
+     ]
     },
     {
      "id": "da_evelynn19",
@@ -155,7 +172,8 @@
      "id": "da_leona19",
      "star": 2
     }
-   ]
+   ],
+   "tank": "da_gragas19"
   },
   "da_sett19": {
    "id": "sett-cu-chot",
@@ -198,13 +216,19 @@
     },
     {
      "id": "da_leona19",
-     "star": 2
+     "star": 2,
+     "items": [
+      "Thú Tượng Thạch Giáp",
+      "Vương Miện Hoàng Gia",
+      "Lời Thề Hộ Vệ"
+     ]
     },
     {
      "id": "da_aphelios19",
      "star": 2
     }
-   ]
+   ],
+   "tank": "da_leona19"
   },
   "da_olaf19": {
    "id": "olaf-riu-khuc-tot-dinh",
@@ -227,7 +251,12 @@
     },
     {
      "id": "da_taric19",
-     "star": 3
+     "star": 3,
+     "items": [
+      "Giáp Vai Nguyệt Thần",
+      "Vương Miện Hoàng Gia",
+      "Lời Thề Hộ Vệ"
+     ]
     },
     {
      "id": "da_annie19",
@@ -249,7 +278,8 @@
      "id": "da_yorick19",
      "star": 2
     }
-   ]
+   ],
+   "tank": "da_taric19"
   },
   "da_elise19": {
    "id": "elise-vet-can",
@@ -292,13 +322,19 @@
     },
     {
      "id": "da_shyvana19",
-     "star": 2
+     "star": 2,
+     "items": [
+      "Thú Tượng Thạch Giáp",
+      "Vương Miện Hoàng Gia",
+      "Lời Thề Hộ Vệ"
+     ]
     },
     {
      "id": "da_gwen19",
      "star": 2
     }
-   ]
+   ],
+   "tank": "da_shyvana19"
   },
   "da_annie19": {
    "id": "annie-tibbers-toi-khong-the-nhin-thay-san-khau",
@@ -325,7 +361,12 @@
     },
     {
      "id": "da_tibbers19",
-     "star": 3
+     "star": 3,
+     "items": [
+      "Thú Tượng Thạch Giáp",
+      "Giáp Máu Warmog",
+      "Giáp Tâm Linh"
+     ]
     },
     {
      "id": "da_ekko19",
@@ -347,7 +388,8 @@
      "id": "da_gwen19",
      "star": 2
     }
-   ]
+   ],
+   "tank": "da_tibbers19"
   }
  }
 }

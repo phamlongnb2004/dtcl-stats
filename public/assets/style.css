@@ -1024,3 +1024,7 @@ article.post .cover{border-radius:12px;margin:12px 0;width:100%}
 .ahp-it img{width:26px;height:26px;border-radius:5px;flex:none}
 .ahp-go{display:inline-flex}
 @media (max-width:640px){.ahp-keys{grid-template-columns:1fr}.ahp-units{gap:12px 6px}.ahp-name{font-size:15px}}
+.ahp-wide{grid-column:1/-1}
+.ahp-build{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap}
+.ahp-build>.ahp-u{flex:none;font-weight:700;color:var(--white)}
+.ahp-build>.ahp-row{flex:1;min-width:0}
