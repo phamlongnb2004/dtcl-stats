@@ -1,0 +1,7 @@
+{
+  "_ghichu": "Cấp roll của đội Reroll. Mặc định theo giá chủ lực: 1 vàng roll cấp 5, 2 vàng cấp 6, 3 vàng cấp 7. Ở đây ghi các chủ lực roll khác mặc định (mã tướng → cấp), đối chiếu metatft.gg ngày 13/12/2026. Ban biên tập vẫn đổi được từng đội trong admin › Lối chơi.",
+  "updated": "2026-12-13",
+  "carry": {
+    "da_evelynn19": 6
+  }
+}

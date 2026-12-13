@@ -1223,7 +1223,7 @@ function styleSection(c) {
   const ov = S.styles?.[c.key];
   const raw = S.dataComps.find(x => x.key === c.key) || c;
   const auto = raw.style || {};
-  const cur = { pick: ov?.pick || (auto.type === 'reroll' ? 'reroll' : auto.type === 'fast9' ? 'fast9' : auto.type === 'fast8' ? 'fast8' : 'standard'), level: ov?.level || Math.min(auto.mode || 7, 8) };
+  const cur = { pick: ov?.pick || (auto.type === 'reroll' ? 'reroll' : auto.type === 'fast9' ? 'fast9' : auto.type === 'fast8' ? 'fast8' : 'standard'), level: ov?.level || auto.roll || Math.min(auto.mode || 7, 8) };
   const stars = { ...(ov?.stars || {}) };
   return `<div class="field ce-style" id="st-box"><span>Lối chơi ${ov ? '<span class="status good">Đã sửa tay</span>' : '<span class="status">Tự tính</span>'}</span>
     <small>Tự tính từ số liệu: <b>${esc(auto.label || '–')}</b>${auto.avgLevel ? ` · cấp TB ${auto.avgLevel}` : ''}. Chọn khác nếu số liệu đoán sai, bấm Lưu lối chơi.</small>

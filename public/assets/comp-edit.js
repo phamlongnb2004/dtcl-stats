@@ -21,7 +21,7 @@ export function styleOf(o, auto = null) {
   const lv = Math.round(+o?.level);
   const rollLv = ROLL_LEVELS.includes(lv) ? lv : 7;
   const map = {
-    reroll: { type: 'reroll', mode: rollLv, label: `Reroll cấp ${rollLv}`, path: [rollLv] },
+    reroll: { type: 'reroll', mode: rollLv, roll: rollLv, label: `Reroll cấp ${rollLv}`, path: [rollLv] },
     lv7: { type: 'standard', mode: 7, label: 'Lên cấp 7', path: [6, 7] },
     fast8: { type: 'fast8', mode: 8, label: 'Lên cấp 8', path: [8] },
     fast9: { type: 'fast9', mode: 9, label: 'Lên cấp 9', path: [8, 9] },
@@ -29,7 +29,7 @@ export function styleOf(o, auto = null) {
     standard: { type: 'standard', mode: 8, label: 'Lên cấp đều', path: [7, 8] },
   }[pick];
   // giữ lại phần tự tính (biểu đồ cấp cuối trận) để vẫn xem được số liệu thật
-  return { ...(auto || {}), ...map, pick, override: true, auto: auto ? { type: auto.type, label: auto.label, mode: auto.mode } : null };
+  return { ...(auto || {}), ...map, roll: map.roll || null, pick, override: true, auto: auto ? { type: auto.type, label: auto.label, mode: auto.mode } : null };
 }
 const styleTags = (tags, type) => [...(tags || []).filter(t => !['reroll', 'fast8', 'fast9'].includes(t)), ...(type === 'reroll' ? ['reroll'] : type === 'fast8' ? ['fast8'] : type === 'fast9' ? ['fast8', 'fast9'] : [])];
 const diffOf = type => (type === 'reroll' ? 'Dễ' : type === 'fast9' ? 'Khó' : 'Trung Bình');

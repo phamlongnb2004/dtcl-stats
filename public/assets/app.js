@@ -1392,7 +1392,7 @@ function autoBoard(c) {
 function levelPath(c) {
   const st = c.style || {}, share = l => (st.levels || []).filter(x => x.level >= l).reduce((a, x) => a + x.pct, 0);
   if (st.override && st.path) return st.path;
-  if (st.type === 'reroll') { const r = Math.min(st.mode || 7, 7); return share(8) >= 40 ? [r, 8] : [r]; }
+  if (st.type === 'reroll') { const r = st.roll || Math.min(st.mode || 7, 7); return share(8) >= 40 ? [r, 8] : [r]; }
   if (st.type === 'fast9') return share(10) >= 25 ? [8, 9, 10] : [8, 9];
   if (st.type === 'fast8') return share(9) >= 35 ? [8, 9] : [8];
   return [7, 8];

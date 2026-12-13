@@ -235,6 +235,9 @@ async function main() {
   const traitRef = id => { const t = S.traits[id]; return t ? { id, name: t.name, icon: t.icon } : { id, name: prettifyId(id), icon: null }; };
   const itemRef = id => { const it = itemInfo(id); return { id, name: it.name, icon: it.icon }; };
   const augRef = id => { const a = augInfo(id); return { id, slug: slugify(a?.name || prettifyId(id)), name: a?.name || prettifyId(id), icon: a?.icon || null, grade: a?.tier || 0 }; };
+  // Cấp roll của đội Reroll: theo giá chủ lực (1 vàng → cấp 5, 2 vàng → 6, 3 vàng → 7), trừ các chủ lực ghi trong content/roll-levels.json
+  const rollFix = (() => { try { return JSON.parse(fs.readFileSync(path.join(paths.content, 'roll-levels.json'), 'utf8')).carry || {}; } catch { return {}; } })();
+  const rollLevel = u => { const f = Math.round(+rollFix[u?.id]); return f >= 4 && f <= 8 ? f : u?.cost >= 1 && u.cost <= 3 ? 4 + u.cost : 8; };
   // Gọi tên lối chơi từ số liệu: cấp cuối trận + tỉ lệ có tướng rẻ 3 sao
   function playStyle(c, carryU) {
     const share = lv => Object.entries(c.lvd).filter(([l]) => +l >= lv).reduce((s2, [, v]) => s2 + v, 0) / c.n;
@@ -245,9 +248,10 @@ async function main() {
     if ((carryU.cost <= 3 && carry3 >= 0.5) || (low3 >= 0.6 && share(8) < 0.5)) type = 'reroll';
     else if (share(9) >= 0.5) type = 'fast9';
     else if (share(8) >= 0.6) type = 'fast8';
-    const label = { reroll: `Reroll cấp ${Math.min(mode, 7)}`, fast9: 'Lên cấp 9', fast8: 'Lên cấp 8', standard: 'Lên cấp đều' }[type];
+    const roll = type === 'reroll' ? rollLevel(carryU) : null;
+    const label = { reroll: `Reroll cấp ${roll}`, fast9: 'Lên cấp 9', fast8: 'Lên cấp 8', standard: 'Lên cấp đều' }[type];
     const levels = Object.entries(c.lvd).map(([l, v]) => ({ level: +l, pct: pct(v, c.n) })).filter(x => x.pct >= 1).sort((a, b) => a.level - b.level);
-    return { type, label, avgLevel, mode, levels, low3: pct(c.low3, c.n), carry3: pct(c.carry3, c.n), lv8: pct(share(8) * c.n, c.n), lv9: pct(share(9) * c.n, c.n) };
+    return { type, label, avgLevel, mode, ...(roll ? { roll } : {}), levels, low3: pct(c.low3, c.n), carry3: pct(c.carry3, c.n), lv8: pct(share(8) * c.n, c.n), lv9: pct(share(9) * c.n, c.n) };
   }
 
   // ===== Gộp các nhóm gần như cùng một đội hình (chỉ khác người cầm đồ / tộc hệ nổi bật nhất)
