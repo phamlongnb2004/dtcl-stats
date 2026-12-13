@@ -62,6 +62,7 @@ const pages = merge(readDir(path.join(paths.content, 'pages'), 'page'), live.pag
 fs.writeFileSync(path.join(paths.out, 'posts.json'), JSON.stringify({ posts, pages }));
 // Tỉ lệ cửa hàng cho máy tính roll ở Góc luyện tập
 try { fs.copyFileSync(path.join(paths.content, 'odds.json'), path.join(paths.out, 'odds.json')); } catch { /* không có file */ }
+try { fs.copyFileSync(path.join(paths.content, 'hero-comps.json'), path.join(paths.out, 'hero-comps.json')); } catch { /* không có file */ }
 console.log(`Nội dung: ${posts.length} bài viết, ${pages.length} trang`);
 // Điều kiện mở khoá tướng (content/unlocks.json) ghép với ảnh tướng và số liệu trận → public/data/unlocks.json
 buildUnlocks();

@@ -1,0 +1,353 @@
+{
+ "_ghichu": "Đội hình cho lõi riêng của tướng (Hero Augment). Khoá là mã tướng của lõi riêng (lõi DA_<Tướng>19_HeroAugment). Mỗi lõi chơi đúng tướng đó làm chủ lực, nhắm 3 sao. Ban biên tập soạn theo đội hình phổ biến bản 19.1C (đối chiếu các trang thống kê công khai), không có số liệu trận nào được bịa ra. Trang bị ghi bằng tên tiếng Việt, web tự đổi ra mã. Muốn đổi đội thì sửa file này, hoặc trong admin đặt Lõi chủ đạo cho một đội khác (đội đó sẽ thay đội ở đây).",
+ "updated": "2026-12-13",
+ "patch": "19.1C",
+ "comps": {
+  "da_kennen19": {
+   "id": "kennen-anh-chang-sam-set",
+   "name": "Kennen Anh Chàng Sấm Sét",
+   "tier": "C",
+   "style": {
+    "pick": "reroll",
+    "level": 5
+   },
+   "units": [
+    {
+     "id": "da_kennen19",
+     "star": 3,
+     "carry": true,
+     "items": [
+      "Găng Bảo Thạch",
+      "Bàn Tay Công Lý",
+      "Chùy Đoản Côn"
+     ]
+    },
+    {
+     "id": "da_jax19",
+     "star": 3
+    },
+    {
+     "id": "da_nasus19",
+     "star": 3
+    },
+    {
+     "id": "da_lillia19",
+     "star": 2
+    },
+    {
+     "id": "da_ekko19",
+     "star": 2
+    },
+    {
+     "id": "da_ksante19",
+     "star": 2
+    },
+    {
+     "id": "da_leona19",
+     "star": 2
+    },
+    {
+     "id": "da_akali_truedamage19",
+     "star": 2
+    }
+   ]
+  },
+  "da_renekton19": {
+   "id": "renekton-cuu-ho-san-sang",
+   "name": "Renekton Cứu Hộ Sẵn Sàng",
+   "tier": "B",
+   "style": {
+    "pick": "reroll",
+    "level": 6
+   },
+   "units": [
+    {
+     "id": "da_renekton19",
+     "star": 3,
+     "carry": true,
+     "items": [
+      "Móng Vuốt Sterak",
+      "Vô Cực Kiếm",
+      "Bàn Tay Công Lý"
+     ]
+    },
+    {
+     "id": "da_jax19",
+     "star": 3
+    },
+    {
+     "id": "da_ashe19",
+     "star": 3,
+     "items": [
+      "Bùa Đỏ",
+      "Cung Xanh"
+     ]
+    },
+    {
+     "id": "da_ksante19",
+     "star": 2
+    },
+    {
+     "id": "da_bard19",
+     "star": 2
+    },
+    {
+     "id": "da_galio19",
+     "star": 2
+    },
+    {
+     "id": "da_zac19",
+     "star": 2
+    },
+    {
+     "id": "da_vi19",
+     "star": 2
+    }
+   ]
+  },
+  "da_lillia19": {
+   "id": "lillia-nhay-mua-tung-tang",
+   "name": "Lillia Nhảy Múa Tung Tăng",
+   "tier": "C",
+   "style": {
+    "pick": "reroll",
+    "level": 5
+   },
+   "units": [
+    {
+     "id": "da_lillia19",
+     "star": 3,
+     "carry": true,
+     "items": [
+      "Huyết Kiếm",
+      "Quyền Trượng Thiên Thần",
+      "Quyền Năng Khổng Lồ"
+     ]
+    },
+    {
+     "id": "da_neeko19",
+     "star": 3
+    },
+    {
+     "id": "da_seraphine19_indie",
+     "star": 3,
+     "items": [
+      "Ấn K/DA"
+     ]
+    },
+    {
+     "id": "da_gragas19",
+     "star": 3
+    },
+    {
+     "id": "da_evelynn19",
+     "star": 2
+    },
+    {
+     "id": "da_ekko19",
+     "star": 2
+    },
+    {
+     "id": "da_19_ahri",
+     "star": 2
+    },
+    {
+     "id": "da_leona19",
+     "star": 2
+    }
+   ]
+  },
+  "da_sett19": {
+   "id": "sett-cu-chot",
+   "name": "Sett Cú Chốt",
+   "tier": "B",
+   "style": {
+    "pick": "reroll",
+    "level": 5
+   },
+   "units": [
+    {
+     "id": "da_sett19",
+     "star": 3,
+     "carry": true,
+     "items": [
+      "Bàn Tay Công Lý",
+      "Vô Cực Kiếm",
+      "Chùy Đoản Côn"
+     ]
+    },
+    {
+     "id": "da_kayn19",
+     "star": 2
+    },
+    {
+     "id": "da_ezreal19",
+     "star": 2
+    },
+    {
+     "id": "da_ksante19",
+     "star": 2
+    },
+    {
+     "id": "da_alune19",
+     "star": 2
+    },
+    {
+     "id": "da_yone19",
+     "star": 2
+    },
+    {
+     "id": "da_leona19",
+     "star": 2
+    },
+    {
+     "id": "da_aphelios19",
+     "star": 2
+    }
+   ]
+  },
+  "da_olaf19": {
+   "id": "olaf-riu-khuc-tot-dinh",
+   "name": "Olaf Rìu Khúc Tột Đỉnh",
+   "tier": "B",
+   "style": {
+    "pick": "reroll",
+    "level": 5
+   },
+   "units": [
+    {
+     "id": "da_olaf19",
+     "star": 3,
+     "carry": true,
+     "items": [
+      "Cuồng Đao Guinsoo",
+      "Vô Cực Kiếm",
+      "Thịnh Nộ Thủy Quái"
+     ]
+    },
+    {
+     "id": "da_taric19",
+     "star": 3
+    },
+    {
+     "id": "da_annie19",
+     "star": 3
+    },
+    {
+     "id": "da_karthus19",
+     "star": 3
+    },
+    {
+     "id": "da_braum19",
+     "star": 2
+    },
+    {
+     "id": "da_zac19",
+     "star": 2
+    },
+    {
+     "id": "da_yorick19",
+     "star": 2
+    }
+   ]
+  },
+  "da_elise19": {
+   "id": "elise-vet-can",
+   "name": "Elise Vết Cắn",
+   "tier": "B",
+   "style": {
+    "pick": "reroll",
+    "level": 5
+   },
+   "units": [
+    {
+     "id": "da_elise19",
+     "star": 3,
+     "carry": true,
+     "items": [
+      "Găng Bảo Thạch",
+      "Bàn Tay Công Lý",
+      "Chùy Đoản Côn"
+     ]
+    },
+    {
+     "id": "da_annie19",
+     "star": 2
+    },
+    {
+     "id": "da_swain19",
+     "star": 2
+    },
+    {
+     "id": "da_tibbers19",
+     "star": 2
+    },
+    {
+     "id": "da_aurora19",
+     "star": 2
+    },
+    {
+     "id": "da_jinx19",
+     "star": 2
+    },
+    {
+     "id": "da_shyvana19",
+     "star": 2
+    },
+    {
+     "id": "da_gwen19",
+     "star": 2
+    }
+   ]
+  },
+  "da_annie19": {
+   "id": "annie-tibbers-toi-khong-the-nhin-thay-san-khau",
+   "name": "Annie Tibbers! Tôi Không Thể Nhìn Thấy Sân Khấu",
+   "tier": "C",
+   "style": {
+    "pick": "reroll",
+    "level": 6
+   },
+   "units": [
+    {
+     "id": "da_annie19",
+     "star": 3,
+     "carry": true,
+     "items": [
+      "Chùy Đoản Côn",
+      "Găng Bảo Thạch",
+      "Ngọn Giáo Shojin"
+     ]
+    },
+    {
+     "id": "da_lux19",
+     "star": 3
+    },
+    {
+     "id": "da_tibbers19",
+     "star": 3
+    },
+    {
+     "id": "da_ekko19",
+     "star": 2
+    },
+    {
+     "id": "da_swain19",
+     "star": 2
+    },
+    {
+     "id": "da_ksante19",
+     "star": 2
+    },
+    {
+     "id": "da_shyvana19",
+     "star": 2
+    },
+    {
+     "id": "da_gwen19",
+     "star": 2
+    }
+   ]
+  }
+ }
+}

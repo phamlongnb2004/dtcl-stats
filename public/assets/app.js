@@ -12,7 +12,7 @@ const by = {};
 // ---------- tải dữ liệu
 async function load() {
   const get = async (f, fb) => { try { const r = await fetch(f.startsWith('/') ? f : `/data/${f}`, { cache: 'no-cache' }); if (!r.ok || !(r.headers.get('content-type') || '').includes('json')) return fb; return await r.json(); } catch { return fb; } };
-  const [meta, comps, units, items, traits, posts, movers, regions, odds, live, augments, unlocks] = await Promise.all([
+  const [meta, comps, units, items, traits, posts, movers, regions, odds, live, augments, unlocks, heroComps] = await Promise.all([
     get('meta.json', {}), get('comps.json', []), get('units.json', []), get('items.json', []), get('traits.json', []), get('posts.json', { posts: [], pages: [] }),
     get('movers.json', null), get('regions.json', null), get('odds.json', null),
     // cài đặt từ trang admin (thông báo, ghim/ẩn đội hình, bài viết mới) — không có thì web vẫn chạy bình thường
@@ -20,6 +20,8 @@ async function load() {
     get('augments.json', []),
     // điều kiện mở khoá tướng (content/unlocks.json → public/data/unlocks.json); không có thì ẩn trang
     get('unlocks.json', null),
+    // đội hình cho lõi riêng của tướng (content/hero-comps.json): chơi đúng tướng đó làm chủ lực 3 sao
+    get('hero-comps.json', null),
   ]);
   const site = live.site || {};
   // bài viết từ trang admin: cùng đường dẫn thì bản admin thay bản có sẵn
@@ -40,6 +42,25 @@ async function load() {
     applyStyle(c, live.styles?.[c.key]);
   }
   comps.push(...customs);
+  // Lõi riêng của tướng (DA_<Tướng>19_HeroAugment): đội hình đánh đúng tướng đó làm chủ lực, nhắm 3 sao.
+  // Ban biên tập đã đặt lõi này làm Lõi chủ đạo cho một đội trong admin thì dùng đội đó, không thêm đội ở đây.
+  const nameKey = s => String(s || '').normalize('NFC').toLowerCase().trim();
+  const itemByName = new Map(items.map(i => [nameKey(i.name), i.id]));
+  for (const a of augments || []) {
+    const m = String(a.id).match(/^DA_([A-Za-z]+\d+)_HeroAugment$/i);
+    const h = m && heroComps?.comps?.[`da_${m[1].toLowerCase()}`];
+    if (!h || comps.some(c => live.guides?.[c.key]?.coreAug === a.id)) continue;
+    const def = { ...h, by: h.by || null, updatedAt: heroComps.updated || null,
+      units: (h.units || []).map(u => ({ ...u, items: (u.items || []).map(n => lookup.itemById[n] ? n : itemByName.get(nameKey(n))).filter(Boolean) })) };
+    let c; try { c = buildCustom(def, lookup); } catch { continue; }
+    if (!c || c.units.length < 3) continue;
+    if (dataIds.has(c.id) || comps.some(x => x.id === c.id)) c.id = `${c.id}-loi`;
+    c.key = `hero|${a.id}`; c.heroAug = a.id;
+    const dm = comps.find(d => !d.editor && d.carry === c.carry);
+    if (dm) c.dataMatch = dm.id;
+    applyStyle(c, live.styles?.[c.key]);
+    comps.push(c);
+  }
   Object.assign(D, { meta, comps: comps.filter(c => !hidden.has(c.id)), units, items, traits, posts: allPosts, pages: allPages, movers, regions, odds: site.odds || odds, site, augments: augments || [], boards: live.boards || {}, guides: live.guides || {}, augpicks: live.augpicks || {} });
   // Tên do ban biên tập đặt trong admin (vd. "Zeri Exodia") thay tên tự đặt
   // Lõi chủ đạo do ban biên tập chọn; chưa đặt tên thì gọi "<tướng của lõi / chủ lực> <tên lõi>" (vd. "Renekton Cứu Hộ Sẵn Sàng")
@@ -51,7 +72,8 @@ async function load() {
     // Chỉ lõi riêng của tướng (Hero Augment) mới tạo thành "đội hình đánh theo lõi" và đặt tên theo lõi,
     // giống metatft.gg (Renekton Cứu Hộ Sẵn Sàng, Olaf Rìu Khúc Tột Đỉnh). Lõi tộc hệ như Vòng Tròn / Vương Miện
     // chỉ cho Ấn nên không đổi tên đội hình.
-    const hero = core && String(core.id).match(/^DA_([A-Za-z]+\d+)_HeroAugment$/i);
+    if (c.heroAug && augById[c.heroAug]) { c.coreAug = augById[c.heroAug]; c.tags = [...(c.tags || []), 'core']; }
+    const hero = !c.heroAug && core && String(core.id).match(/^DA_([A-Za-z]+\d+)_HeroAugment$/i);
     if (hero) { c.coreAug = core; c.tags = [...(c.tags || []), 'core']; }
     if (g?.name) { c.autoName = c.name; c.name = g.name; }
     else if (hero) {
@@ -1122,14 +1144,45 @@ function augAuto(a) {
   return res;
 }
 const augRow = (c, extra = '') => `<a class="aug-row" href="/comps/${c.id}/"><span class="img cost-${by.unit[c.carry]?.cost || 1}">${img(by.unit[c.carry]?.icon, c.name)}</span><span class="ar-name">${esc(c.name)}${extra}</span>${c.editor ? '<span class="badge editor">Biên tập</span>' : tierBox(c.tier, 1)}</a>`;
+// Lõi riêng của tướng → đội hình lấy đúng tướng đó làm chủ lực (đội biên tập theo lõi, hoặc đội admin đặt lõi chủ đạo)
+function heroCompOf(a) {
+  const hu = heroUnit(a); if (!hu) return null;
+  const list = D.comps.filter(c => c.coreAug?.id === a.id);
+  return list.find(c => c.carry === hu.id) || list.find(c => (c.units || []).some(u => u.id === hu.id)) || null;
+}
+function augHeroPanel(a, c) {
+  const hu = heroUnit(a);
+  const carry = c.units.find(u => u.id === hu.id) || c.units.find(u => u.carry) || {};
+  const threes = c.units.filter(u => u.star >= 3).sort((x, y) => (y.id === hu.id) - (x.id === hu.id));
+  const items = carry.items || [];
+  const unitLink = u => `<a class="ahp-u" href="${unitHref(u)}" data-tip="unit:${esc(u.id)}"><span class="img cost-${(by.unit[u.id] || u).cost || 1}">${img((by.unit[u.id] || u).icon, u.name)}</span><span>${esc((by.unit[u.id] || u).name)}</span></a>`;
+  return `<div class="panel ahp">
+    <h3>Đội Hình Đánh Theo Lõi Này</h3>
+    <p class="ahp-lead">Lõi riêng của <b>${esc(hu.name)}</b>: chơi ${esc(hu.name)} làm chủ lực và nâng lên <b>3 sao</b>.</p>
+    <a class="ahp-head" href="/comps/${c.id}/"><span class="ahp-name">${esc(c.name)}</span><span class="ahp-badges">${c.editor ? '<span class="badge editor">Biên tập</span>' : tierBox(c.tier, 1)}${styleBadge(c)}</span></a>
+    <div class="ahp-units">${c.units.map(u => champ(u, { star: u.star, items: u.items, carry: u.carry })).join('')}</div>
+    <div class="ahp-keys">
+      <div class="ahp-key"><div class="ahp-lbl">Mục tiêu 3★</div><div class="ahp-row">${threes.map(unitLink).join('')}</div></div>
+      ${items.length ? `<div class="ahp-key"><div class="ahp-lbl">Trang bị chính cho ${esc(hu.name)}</div><div class="ahp-row">${items.map(it => `<a class="ahp-it" href="${itemHref(it)}" data-tip="item:${esc(it.id)}">${img(it.icon, it.name, 'item-ic')}<span>${esc(it.name)}</span></a>`).join('')}</div></div>` : ''}
+    </div>
+    <a class="btn ghost ahp-go" href="/comps/${c.id}/">Xem cách chơi ${esc(c.name)}</a>
+    ${c.editor ? `<p class="data-note" style="margin:10px 0 0">Ban biên tập soạn theo đội hình đang được chơi nhiều ở bản ${esc(pv())}. Đội này chưa có số liệu trận riêng: Riot không cho biết ai đã chọn lõi nào.</p>` : ''}
+  </div>`;
+}
 function augCompsPanel(a) {
-  const gc = augGuideComps(a.id), au = augAuto(a);
+  const hu = heroUnit(a), hc = heroCompOf(a);
+  const gc = augGuideComps(a.id).filter(c => c !== hc), au0 = augAuto(a);
+  // lõi riêng của tướng: chỉ gợi ý thêm những đội cũng lấy tướng đó làm chủ lực
+  const au = { ...au0, list: au0.list.filter(x => x.c !== hc && (!hu || x.c.carry === hu.id)) };
   const t = au.targets, names = [...t.traits.map(x => x.name), ...(t.hero ? [] : t.units.map(x => x.name))];
   const hero = t.hero && by.unit[t.hero];
   const what = hero ? `tướng ${esc(hero.name)}` : names.length ? names.slice(0, 4).map(n => `<b>${esc(n)}</b>`).join(', ') : '';
   let body = '';
   if (gc.length) body += `<div class="aug-sub">Ban biên tập chọn</div><div class="aug-list">${gc.map(c => augRow(c)).join('')}</div>`;
   if (au.list.length) body += `<div class="aug-sub">Gợi ý tự động${what ? ` theo ${what} có trong lõi` : ''}</div><div class="aug-list">${au.list.map(x => augRow(x.c, `<small class="ar-why">${x.why.map(esc).join(' · ')}</small>`)).join('')}</div>`;
+  const heroP = hc ? augHeroPanel(a, hc) : '';
+  if (hc && !body) return heroP;
+  if (hc) return `${heroP}<div class="panel"><h3>Đội Hình Khác Lấy ${esc(hu.name)} Làm Chủ Lực</h3>${body}<p class="data-note" style="margin:10px 0 0">Riot không cung cấp tỉ lệ thắng của lõi.</p></div>`;
   if (!body) body = `<p style="margin:0">${what && !au.off ? `Chưa có đội hình nào trong dữ liệu đang đánh theo ${what}.` : 'Lõi này không gắn với tộc hệ hay tướng nào, nên hợp với hầu hết đội hình. Hãy chọn khi hiệu ứng có lợi cho đội bạn đang xếp.'}</p>`;
   const note = au.list.length ? 'Gợi ý tự động chỉ dựa vào tộc hệ và tướng có trong mô tả lõi, xếp theo hạng của đội hình. Đây không phải tỉ lệ thắng của lõi: Riot không cung cấp số liệu lõi.' : gc.length ? 'Do ban biên tập chọn. Riot không cung cấp tỉ lệ thắng của lõi.' : 'Riot không cung cấp tỉ lệ thắng của lõi.';
   return `<div class="panel"><h3>Đội Hình Nên Chọn Lõi Này</h3>${body}<p class="data-note" style="margin:10px 0 0">${note}</p></div>`;
@@ -1145,10 +1198,10 @@ function pageAugCatalog(q) {
     const el = $('#aug-grid');
     const draw = () => {
       const t = slug(term);
-      const rows = list.filter(a => (!t || slug(a.name + ' ' + (a.desc || '')).includes(t)) && (tab !== 'moi' || isNew(a)) && (tab !== 'goi-y' || augGuideComps(a.id).length || augAuto(a).list.length) && (tab !== 'tuong' || heroUnit(a)));
+      const rows = list.filter(a => (!t || slug(a.name + ' ' + (a.desc || '')).includes(t)) && (tab !== 'moi' || isNew(a)) && (tab !== 'goi-y' || heroCompOf(a) || augGuideComps(a.id).length || augAuto(a).list.length) && (tab !== 'tuong' || heroUnit(a)));
       el.innerHTML = rows.length ? rows.map(a => {
-        const gc = augGuideComps(a.id), n = gc.length + augAuto(a).list.length;
-        return `<a class="aug-card" href="/augments/${a.slug}/">${augImg(a, 'lg')}<div><b>${esc(a.name)}</b>${isNew(a) ? '<span class="badge tag">Mới</span>' : ''}${heroUnit(a) ? `<span class="aug-hero">Lõi của ${esc(heroUnit(a).name)}</span>` : ''}<p>${esc(String(a.desc || '').replace(/\n+/g, ' '))}</p>${n ? `<small class="aug-gc">${gc.length ? `${gc.length} đội hình ban biên tập chọn` : `Hợp với ${n} đội hình`}</small>` : ''}</div></a>`;
+        const gc = augGuideComps(a.id), hc = heroCompOf(a), n = gc.length + augAuto(a).list.length;
+        return `<a class="aug-card" href="/augments/${a.slug}/">${augImg(a, 'lg')}<div><b>${esc(a.name)}</b>${isNew(a) ? '<span class="badge tag">Mới</span>' : ''}${heroUnit(a) ? `<span class="aug-hero">Lõi của ${esc(heroUnit(a).name)}</span>` : ''}<p>${esc(String(a.desc || '').replace(/\n+/g, ' '))}</p>${hc ? `<small class="aug-gc">Có đội hình ${esc(heroUnit(a).name)} 3★ riêng</small>` : n ? `<small class="aug-gc">${gc.length ? `${gc.length} đội hình ban biên tập chọn` : `Hợp với ${n} đội hình`}</small>` : ''}</div></a>`;
       }).join('') : '<p class="data-note">Không tìm thấy lõi nào.</p>';
       $('#aug-count').textContent = `${rows.length} lõi`;
       const u = new URL(location.href); u.searchParams.delete('loc'); if (tab) u.searchParams.set('loc', tab);
