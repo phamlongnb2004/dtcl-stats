@@ -99,7 +99,9 @@ export function augComps(a, comps, lookups, limit = 6) {
       const cu = (c.units || []).find(x => x.id === u.id);
       if (!cu) continue;
       // lõi tộc hệ: tướng tặng kèm chỉ cộng nhẹ, thứ tự do tộc hệ quyết định
-      score += tg.traits.length ? 0.3 + (cu.carry ? 0.3 : 0) : 1.5 + (cu.carry ? 2 : 0);
+      // (lõi giới hạn số tướng tộc hệ như Biệt Đội Nhỏ thì tướng tặng kèm là trọng tâm → cộng như lõi tướng)
+      const capped = tg.traits.some(t => t.max != null);
+      score += tg.traits.length && !capped ? 0.3 + (cu.carry ? 0.3 : 0) : 1.5 + (cu.carry ? 2 : 0);
       if (!why.some(w => w === u.name)) why.push(u.name);
     }
     if (tg.hero) {
