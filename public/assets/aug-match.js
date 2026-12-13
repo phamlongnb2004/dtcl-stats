@@ -52,9 +52,11 @@ export function augComps(a, comps, lookups, limit = 6) {
       const ct = (c.traits || []).find(x => x.id === t.id);
       if (!ct || ct.style === 0) continue;
       const isMain = mainOf(c) === t.id, n = ct.num || 0, need = mainBp(t.id);
-      if (!isMain && n < need) continue;
+      // không phải tộc hệ chính: phải đạt mốc chính và sáng ngang tộc hệ chính của đội (đội "hai tộc dọc")
+      const mainStyle = (c.traits || []).find(x => x.id === mainOf(c))?.style || 0;
+      if (!isMain && (n < need || (ct.style || 0) < mainStyle)) continue;
       traitHit++;
-      score += 3 + (isMain ? 4 : 0) + (ct.style || 0) * 0.5 + Math.min(n, 12) * 0.15;
+      score += 3 + (isMain ? 4 : 0) + (ct.style || 0) * 0.5;
       why.push(n ? `${t.name} ${n}` : t.name);
     }
     // lõi tộc hệ: đội không đánh theo tộc hệ đó thì không gợi ý, dù có tướng lõi tặng kèm
@@ -62,7 +64,8 @@ export function augComps(a, comps, lookups, limit = 6) {
     for (const u of tg.units) {
       const cu = (c.units || []).find(x => x.id === u.id);
       if (!cu) continue;
-      score += 1.5 + (cu.carry ? 2 : 0);
+      // lõi tộc hệ: tướng tặng kèm chỉ cộng nhẹ, thứ tự do tộc hệ quyết định
+      score += tg.traits.length ? 0.3 + (cu.carry ? 0.3 : 0) : 1.5 + (cu.carry ? 2 : 0);
       if (!why.some(w => w === u.name)) why.push(u.name);
     }
     if (tg.hero) {
