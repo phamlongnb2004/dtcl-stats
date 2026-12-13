@@ -277,9 +277,20 @@
     {
      "id": "da_yorick19",
      "star": 2
+    },
+    {
+     "id": "da_graves19",
+     "star": 2
     }
    ],
-   "tank": "da_taric19"
+   "tank": "da_taric19",
+   "swaps": [
+    {
+     "from": "da_graves19",
+     "to": "da_vi19",
+     "level": 8
+    }
+   ]
   },
   "da_elise19": {
    "id": "elise-vet-can",

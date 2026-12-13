@@ -2,7 +2,7 @@
 import { seoText } from './seo-text.js';
 import { FORMATS, render as renderShare } from './share.js';
 import { buildCustom, applyStyle } from './comp-edit.js';
-import { augComps, augTargets } from './aug-match.js';
+import { augComps } from './aug-match.js';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -57,6 +57,7 @@ async function load() {
     if (dataIds.has(c.id) || comps.some(x => x.id === c.id)) c.id = `${c.id}-loi`;
     c.key = `hero|${a.id}`; c.heroAug = a.id;
     const tk = h.tank && c.units.find(u => u.id === h.tank && !u.carry); if (tk) tk.tank = true;
+    if (Array.isArray(h.swaps)) c.swaps = h.swaps.filter(x => x && x.to);
     const dm = comps.find(d => !d.editor && d.carry === c.carry);
     if (dm) c.dataMatch = dm.id;
     applyStyle(c, live.styles?.[c.key]);
@@ -1134,13 +1135,15 @@ function augGuideComps(id) {
   const g = D.comps.filter(c => guideOf(c)?.coreAug === id || (guideOf(c)?.augs || []).includes(id));
   return [...new Set([...add, ...g])];
 }
+let augLookObj = null;
+const augLook = () => (augLookObj && augLookObj.units === D.units ? augLookObj : (augLookObj = { units: D.units, traits: D.traits, items: D.items }));
 // Gợi ý tự động: đội hình có tộc hệ / tướng mà chính lõi nhắc tới (không phải tỉ lệ thắng của lõi)
 const augAutoCache = new Map();
 function augAuto(a) {
   if (augAutoCache.has(a.id)) return augAutoCache.get(a.id);
   const p = D.augpicks?.[a.id] || {};
   const skip = new Set([...augGuideComps(a.id).map(c => c.key), ...(p.hide || [])]);
-  const r = augComps(a, D.comps, { units: D.units, traits: D.traits, items: D.items }, 12);
+  const r = augComps(a, D.comps, augLook(), 12);
   // đội hình cần lõi riêng của tướng khác không được gợi ý cho lõi này
   const res = { off: !!p.off, targets: r.targets, list: p.off ? [] : r.list.filter(x => !skip.has(x.c.key) && (!needAug(x.c) || needAug(x.c).id === a.id)).slice(0, 6) };
   augAutoCache.set(a.id, res);
@@ -1401,15 +1404,15 @@ function compAugs(c) {
   if (ga.length) return { list: ga, src: 'guide' };
   if (c.augments?.length) return { list: c.augments, src: 'data' };
   // Không có lõi do ban biên tập chọn: lõi riêng của CHÍNH chủ lực (không lấy lõi của tướng phụ, vd. Sett trong
-  // đội Aphelios), rồi lõi mang tên tộc hệ chính / tộc hệ sáng của đội (Vòng Tròn, lõi tộc hệ), giống metatft.gg.
+  // đội Aphelios), rồi lõi tộc hệ mà chính trang lõi đó cũng gợi ý đội này (cùng một luật: đội dọc theo tộc hệ,
+  // đúng điều kiện số tướng ghi trong lõi, vd. Biệt Đội Nhỏ chỉ khi ít hơn 3 Heartsteel).
   const carry = c.units.find(u => u.carry) || by.unit[c.carry];
-  const mainId = typeof c.main === 'string' ? c.main : c.main?.id;
-  const ts = [...new Set([mainId, ...(c.traits || []).filter(t => t.style >= 2).map(t => t.id)].filter(Boolean))].slice(0, 3);
   const hero = carry ? (D.augments || []).filter(a => heroUnit(a)?.id === carry.id) : [];
-  const look = { units: D.units, traits: D.traits, items: D.items };
+  const look = augLook();
   const rank = a => (/Circlet/i.test(a.id) ? 0 : /Crown/i.test(a.id) ? 1 : /PrismaticTour/i.test(a.id) ? 3 : 2);
-  const traitAugs = ts.flatMap((t, i) => (D.augments || []).filter(a => !heroUnit(a) && augTargets(a, look).traits.some(x => x.id === t))
-    .sort((x, y) => rank(x) - rank(y)).slice(0, i ? 2 : 3));
+  const traitAugs = (D.augments || []).filter(a => !heroUnit(a)).map(a => ({ a, r: augComps(a, [c], look, 1) }))
+    .filter(x => x.r.targets.traits.length && x.r.list.length)
+    .sort((x, y) => (y.r.list[0].score - x.r.list[0].score) || (rank(x.a) - rank(y.a))).slice(0, 5).map(x => x.a);
   return { list: [...new Set([...hero, ...traitAugs])], src: 'auto' };
 }
 // Các giai đoạn: bàn cờ cuối trận + bàn cờ ở cấp thấp hơn (lấy từ ván kết thúc sớm của đội hình này)
