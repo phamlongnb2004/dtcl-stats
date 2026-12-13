@@ -1002,3 +1002,5 @@ article.post .cover{border-radius:12px;margin:12px 0;width:100%}
 .aug-row .ar-name{min-width:0;overflow-wrap:anywhere}
 .aug-row small.ar-why{display:block;width:auto;text-align:left;margin-top:2px;color:var(--text2);font-weight:500;font-size:12px}
 .aug-row .badge.editor{flex:none}
+.aug-row .img{width:40px;height:40px;border-radius:8px;border:2px solid;overflow:hidden;flex:none}
+.aug-row .img img{width:100%;height:100%;object-fit:cover}
