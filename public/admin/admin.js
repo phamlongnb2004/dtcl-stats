@@ -872,7 +872,8 @@ function augDraft(c, AUGS) {
   const has = (a, name) => new RegExp(`(^|[^\\p{L}])${esc(name)}([^\\p{L}]|$)`, 'iu').test(`${a.name} ${a.desc || ''}`);
   const heroOf = uid => AUGS.find(a => a.id.toLowerCase() === `${String(uid).toLowerCase()}_heroaugment`);
   const carry = c.units.find(u => u.carry);
-  const heroes = [...c.units].sort((a, b) => (b.carry - a.carry) || (b.cost - a.cost)).map(u => heroOf(u.id)).filter(Boolean).slice(0, 2);
+  // chỉ lõi riêng của chính chủ lực; lõi riêng của tướng phụ (vd. Sett trong đội Aphelios) không hợp đội này
+  const heroes = carry && heroOf(carry.id) ? [heroOf(carry.id)] : [];
   const traits = [...(c.main ? [c.main] : []), ...c.traits.filter(t => t.style >= 2 && t.id !== c.main?.id)].slice(0, 3);
   const score = a => (/Crown|Circlet/i.test(a.id) ? 0 : /PrismaticTour/i.test(a.id) ? 2 : 1);
   const traitAugs = [];
@@ -884,7 +885,7 @@ function augDraft(c, AUGS) {
   const type = c.style?.type;
   const prio = type === 'reroll' ? ['combat', 'kinh-te', 'trang-bi'] : type === 'fast9' ? ['kinh-te', 'trang-bi', 'combat'] : type === 'fast8' ? ['kinh-te', 'combat', 'trang-bi'] : ['trang-bi', 'combat', 'kinh-te'];
   // Lõi chủ đạo chỉ là lõi riêng của tướng (đội hình đánh theo lõi đó); lõi tộc hệ để ở Lõi nên chọn
-  const core = heroOf(carry?.id) || heroes[0] || null;
+  const core = heroes[0] || null;
   const tn = traits.map(t => `**${t.name}**`).join(', ');
   const note = type === 'reroll'
     ? `Đội reroll: ưu tiên lõi Combat để giữ máu khi lăn ${carry ? `**${carry.name}**` : 'chủ lực'} 3 sao, sau đó lõi kinh tế để có vàng roll.${tn ? ` Lõi tộc hệ ${tn} là lựa chọn tốt khi gặp.` : ''}`
@@ -956,11 +957,12 @@ function guidesView(el) {
   // Lõi chủ đạo: gợi ý trước các lõi riêng của tướng trong đội (mã DA_<Tướng>19_HeroAugment)
   let coreAug = g.coreAug || null;
   const heroOf = uid => (S.augments || []).find(a => a.id.toLowerCase() === `${String(uid).toLowerCase()}_heroaugment`);
-  const heroSugs = [...new Set(c.units.map(u => heroOf(u.id)).filter(Boolean))];
+  // chỉ gợi ý lõi riêng của chính chủ lực (đội hình đánh theo lõi phải lấy tướng đó làm chủ lực)
+  const heroSugs = [...new Set(c.units.filter(u => u.carry).map(u => heroOf(u.id)).filter(Boolean))];
   const drawCore = () => {
     const a = coreAug && AUG[coreAug];
     $('#g-core').innerHTML = coreAug ? `<button type="button" class="bd-u pick" data-core-rm title="Bấm để bỏ">${augIc(a)}<span>★ ${esc(a?.name || coreAug)} ✕</span></button>`
-      : (heroSugs.length ? `<span class="muted">Gợi ý lõi riêng của tướng trong đội:</span>${heroSugs.map(x => `<button type="button" class="bd-u" data-core="${esc(x.id)}" title="${esc(x.desc || '')}">${augIc(x)}<span>${esc(x.name)}</span></button>`).join('')}` : '<span class="muted">Không phải đội hình đánh theo lõi.</span>');
+      : (heroSugs.length ? `<span class="muted">Gợi ý lõi riêng của chủ lực:</span>${heroSugs.map(x => `<button type="button" class="bd-u" data-core="${esc(x.id)}" title="${esc(x.desc || '')}">${augIc(x)}<span>${esc(x.name)}</span></button>`).join('')}` : '<span class="muted">Không phải đội hình đánh theo lõi.</span>');
   };
   const searchCore = () => {
     const q = slugify($('#g-coreq').value);

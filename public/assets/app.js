@@ -2,7 +2,7 @@
 import { seoText } from './seo-text.js';
 import { FORMATS, render as renderShare } from './share.js';
 import { buildCustom, applyStyle } from './comp-edit.js';
-import { augComps } from './aug-match.js';
+import { augComps, augTargets } from './aug-match.js';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1400,10 +1400,17 @@ function compAugs(c) {
   const ga = [...new Set([g?.coreAug, ...(g?.augs || [])].filter(Boolean))].map(id => by.augId[id]).filter(Boolean);
   if (ga.length) return { list: ga, src: 'guide' };
   if (c.augments?.length) return { list: c.augments, src: 'data' };
-  const ids = new Set(c.units.map(u => u.id));
-  const hero = (D.augments || []).filter(a => { const u = heroUnit(a); return u && ids.has(u.id); })
-    .sort((a, b) => (heroUnit(b).cost - heroUnit(a).cost));
-  return { list: hero, src: 'hero' };
+  // Không có lõi do ban biên tập chọn: lõi riêng của CHÍNH chủ lực (không lấy lõi của tướng phụ, vd. Sett trong
+  // đội Aphelios), rồi lõi mang tên tộc hệ chính / tộc hệ sáng của đội (Vòng Tròn, lõi tộc hệ), giống metatft.gg.
+  const carry = c.units.find(u => u.carry) || by.unit[c.carry];
+  const mainId = typeof c.main === 'string' ? c.main : c.main?.id;
+  const ts = [...new Set([mainId, ...(c.traits || []).filter(t => t.style >= 2).map(t => t.id)].filter(Boolean))].slice(0, 3);
+  const hero = carry ? (D.augments || []).filter(a => heroUnit(a)?.id === carry.id) : [];
+  const look = { units: D.units, traits: D.traits, items: D.items };
+  const rank = a => (/Circlet/i.test(a.id) ? 0 : /Crown/i.test(a.id) ? 1 : /PrismaticTour/i.test(a.id) ? 3 : 2);
+  const traitAugs = ts.flatMap((t, i) => (D.augments || []).filter(a => !heroUnit(a) && augTargets(a, look).traits.some(x => x.id === t))
+    .sort((x, y) => rank(x) - rank(y)).slice(0, i ? 2 : 3));
+  return { list: [...new Set([...hero, ...traitAugs])], src: 'auto' };
 }
 // Các giai đoạn: bàn cờ cuối trận + bàn cờ ở cấp thấp hơn (lấy từ ván kết thúc sớm của đội hình này)
 function compStages(c) {
@@ -1454,7 +1461,7 @@ function deployPanel(c) {
       <div class="dp-actions">${copyBtn(c, 'ghost')}<a class="btn ghost sm" href="/team-builder/?comp=${encodeURIComponent(c.id)}">Mở Team Builder</a></div>
     </div>
     <aside class="dp-side">
-      ${aug.list.length ? `<div class="dp-sec"><h4>${aug.src === 'hero' ? 'Lõi Tướng Trong Đội' : 'Lõi Nâng Cấp'}</h4><div class="dp-augs">${aug.list.slice(0, 6).map(a => `<a href="${augHref(a)}" data-tip="aug:${esc(a.id)}" aria-label="${esc(a.name)}">${augImg(a)}</a>`).join('')}</div>${aug.src === 'hero' ? '<p class="data-note">Riot không công bố lõi trong dữ liệu trận. Đây là lõi riêng của các tướng có trong đội.</p>' : ''}</div>` : ''}
+      ${aug.list.length ? `<div class="dp-sec"><h4>Lõi Nâng Cấp</h4><div class="dp-augs">${aug.list.slice(0, 6).map(a => `<a href="${augHref(a)}" data-tip="aug:${esc(a.id)}" aria-label="${esc(a.name)}">${augImg(a)}</a>`).join('')}</div>${aug.src === 'auto' ? '<p class="data-note">Riot không công bố lõi trong dữ liệu trận. Đây là gợi ý tự động theo tộc hệ chính của đội và lõi riêng của chủ lực (nếu có).</p>' : ''}</div>` : ''}
       ${flex.length || swaps.length ? `<div class="dp-sec"><h4>Flex Tướng</h4>
         ${flex.length ? `<div class="dp-flex"><span class="badge tag">Flex</span><span class="dp-arrow">›</span>${flex.map(u => `<span class="dp-fx">${champ(u, { showName: false, flex: true, rate: u.rate })}<small>${u.rate}%</small></span>`).join('')}</div>` : ''}
         ${swaps.map(s => `<div class="dp-flex">${s.from && by.unit[s.from] ? champ(by.unit[s.from], { showName: false }) : '<span class="badge tag">Thêm</span>'}<span class="dp-arrow">›</span>${champ(by.unit[s.to], { showName: false })}<small>khi lên Lv ${s.level}</small></div>`).join('')}</div>` : ''}
