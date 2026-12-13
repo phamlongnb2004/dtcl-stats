@@ -1191,7 +1191,7 @@ function augCompsPanel(a) {
   if (hc && !body) return heroP;
   if (hc) return `${heroP}<div class="panel"><h3>Đội Hình Khác Lấy ${esc(hu.name)} Làm Chủ Lực</h3>${body}<p class="data-note" style="margin:10px 0 0">Riot không cung cấp tỉ lệ thắng của lõi.</p></div>`;
   if (!body) body = `<p style="margin:0">${what && !au.off ? `Chưa có đội hình nào trong dữ liệu đang đánh theo ${what}.` : 'Lõi này không gắn với tộc hệ hay tướng nào, nên hợp với hầu hết đội hình. Hãy chọn khi hiệu ứng có lợi cho đội bạn đang xếp.'}</p>`;
-  const note = au.list.length ? 'Gợi ý tự động chỉ dựa vào tộc hệ và tướng có trong mô tả lõi, xếp theo hạng của đội hình. Đây không phải tỉ lệ thắng của lõi: Riot không cung cấp số liệu lõi.' : gc.length ? 'Do ban biên tập chọn. Riot không cung cấp tỉ lệ thắng của lõi.' : 'Riot không cung cấp tỉ lệ thắng của lõi.';
+  const note = au.list.length ? 'Gợi ý tự động dựa vào tộc hệ và tướng có trong mô tả lõi. Với lõi tộc hệ, chỉ lấy đội hình đánh theo tộc hệ đó ở mốc chính (số bên cạnh là số tướng kích), đội dọc xếp trước. Đây không phải tỉ lệ thắng của lõi: Riot không cung cấp số liệu lõi.' : gc.length ? 'Do ban biên tập chọn. Riot không cung cấp tỉ lệ thắng của lõi.' : 'Riot không cung cấp tỉ lệ thắng của lõi.';
   return `<div class="panel"><h3>Đội Hình Nên Chọn Lõi Này</h3>${body}<p class="data-note" style="margin:10px 0 0">${note}</p></div>`;
 }
 // Lõi riêng của một tướng (mã DA_<Tướng>19_HeroAugment)

@@ -39,20 +39,31 @@ export function augComps(a, comps, lookups, limit = 6) {
   const tg = augTargets(a, lookups);
   if (!tg.traits.length && !tg.units.length && !tg.hero) return { list: [], targets: tg };
   const unitName = id => lookups.units.find(u => u.id === id)?.name || id;
+  const traitById = Object.fromEntries((lookups.traits || []).map(t => [t.id, t]));
+  // Mốc chính của tộc hệ = mốc thứ hai (vd. K/DA 5, Pentakill 5, Jazz 3). Đội chỉ "rắc" vài tướng
+  // ở mốc thấp nhất (vd. 4 K/DA cho có) không phải đội đánh theo tộc hệ đó, giống cách metatft.gg chỉ xếp
+  // lõi K/DA cho các đội K/DA dọc (Neeko K/DA Reroll, Kai'Sa Evelynn K/DA, Ahri K/DA).
+  const mainBp = id => { const m = [...new Set((traitById[id]?.breakpoints || []).map(b => b.min).filter(Number.isFinite))].sort((x, y) => x - y); return m.length > 1 ? m[1] : (m[0] || 1); };
+  const mainOf = c => (typeof c.main === 'string' ? c.main : c.main?.id) || null;
   const out = [];
   for (const c of comps) {
-    let score = 0; const why = [];
+    let score = 0, traitHit = 0; const why = [];
     for (const t of tg.traits) {
       const ct = (c.traits || []).find(x => x.id === t.id);
       if (!ct || ct.style === 0) continue;
-      score += 3 + (c.main?.id === t.id ? 3 : 0) + (ct.style || 0) * 0.4;
-      why.push(t.name);
+      const isMain = mainOf(c) === t.id, n = ct.num || 0, need = mainBp(t.id);
+      if (!isMain && n < need) continue;
+      traitHit++;
+      score += 3 + (isMain ? 4 : 0) + (ct.style || 0) * 0.5 + Math.min(n, 12) * 0.15;
+      why.push(n ? `${t.name} ${n}` : t.name);
     }
+    // lõi tộc hệ: đội không đánh theo tộc hệ đó thì không gợi ý, dù có tướng lõi tặng kèm
+    if (tg.traits.length && !traitHit) continue;
     for (const u of tg.units) {
       const cu = (c.units || []).find(x => x.id === u.id);
       if (!cu) continue;
       score += 1.5 + (cu.carry ? 2 : 0);
-      if (!why.includes(u.name)) why.push(u.name);
+      if (!why.some(w => w === u.name)) why.push(u.name);
     }
     if (tg.hero) {
       const cu = (c.units || []).find(x => x.id === tg.hero);
