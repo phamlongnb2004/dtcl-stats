@@ -19,3 +19,7 @@ for (const s of ['crawl', 'static', 'aggregate', 'content']) {
 console.log('\n=== backup ===');
 spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'backup.js')], { stdio: 'inherit' });
 
+// Báo Cloudflare build lại web (nếu đã cài CF_DEPLOY_HOOK trong .env)
+console.log('\n=== cloudflare ===');
+spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'trigger-deploy.js')], { stdio: 'inherit' });
+
