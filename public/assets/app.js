@@ -2,6 +2,7 @@
 import { seoText } from './seo-text.js';
 import { FORMATS, render as renderShare } from './share.js';
 import { buildCustom, applyStyle } from './comp-edit.js';
+import { augComps } from './aug-match.js';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -39,7 +40,7 @@ async function load() {
     applyStyle(c, live.styles?.[c.key]);
   }
   comps.push(...customs);
-  Object.assign(D, { meta, comps: comps.filter(c => !hidden.has(c.id)), units, items, traits, posts: allPosts, pages: allPages, movers, regions, odds: site.odds || odds, site, augments: augments || [], boards: live.boards || {}, guides: live.guides || {} });
+  Object.assign(D, { meta, comps: comps.filter(c => !hidden.has(c.id)), units, items, traits, posts: allPosts, pages: allPages, movers, regions, odds: site.odds || odds, site, augments: augments || [], boards: live.boards || {}, guides: live.guides || {}, augpicks: live.augpicks || {} });
   // Tên do ban biên tập đặt trong admin (vd. "Zeri Exodia") thay tên tự đặt
   // Lõi chủ đạo do ban biên tập chọn; chưa đặt tên thì gọi "<tướng của lõi / chủ lực> <tên lõi>" (vd. "Renekton Cứu Hộ Sẵn Sàng")
   const augById = Object.fromEntries((augments || []).map(a => [a.id, a]));
@@ -1103,8 +1104,35 @@ const augImg = (a, cls = '') => img(augFull(a).icon, a.name, `aug-ic g${augFull(
 const noAugs = () => `<div class="panel empty-note"><b>Chưa có số liệu lõi nâng cấp.</b><p>Số liệu này lấy từ trận xếp hạng do Riot API trả về. Lần cập nhật dữ liệu tới (lệnh <code>npm run update</code>) sẽ có.</p></div>`;
 
 // Đội hình có hướng dẫn gợi ý lõi này (ban biên tập chọn trong admin)
+// + đội hình ban biên tập gắn thẳng vào lõi ở admin (mục Gợi ý lõi)
 function augGuideComps(id) {
-  return D.comps.filter(c => guideOf(c)?.coreAug === id || (guideOf(c)?.augs || []).includes(id));
+  const add = (D.augpicks?.[id]?.add || []).map(k => D.comps.find(c => c.key === k)).filter(Boolean);
+  const g = D.comps.filter(c => guideOf(c)?.coreAug === id || (guideOf(c)?.augs || []).includes(id));
+  return [...new Set([...add, ...g])];
+}
+// Gợi ý tự động: đội hình có tộc hệ / tướng mà chính lõi nhắc tới (không phải tỉ lệ thắng của lõi)
+const augAutoCache = new Map();
+function augAuto(a) {
+  if (augAutoCache.has(a.id)) return augAutoCache.get(a.id);
+  const p = D.augpicks?.[a.id] || {};
+  const skip = new Set([...augGuideComps(a.id).map(c => c.key), ...(p.hide || [])]);
+  const r = augComps(a, D.comps, { units: D.units, traits: D.traits, items: D.items }, 12);
+  const res = { off: !!p.off, targets: r.targets, list: p.off ? [] : r.list.filter(x => !skip.has(x.c.key)).slice(0, 6) };
+  augAutoCache.set(a.id, res);
+  return res;
+}
+const augRow = (c, extra = '') => `<a class="aug-row" href="/comps/${c.id}/"><span class="img cost-${by.unit[c.carry]?.cost || 1}">${img(by.unit[c.carry]?.icon, c.name)}</span><span class="ar-name">${esc(c.name)}${extra}</span>${c.editor ? '<span class="badge editor">Biên tập</span>' : tierBox(c.tier, 1)}</a>`;
+function augCompsPanel(a) {
+  const gc = augGuideComps(a.id), au = augAuto(a);
+  const t = au.targets, names = [...t.traits.map(x => x.name), ...(t.hero ? [] : t.units.map(x => x.name))];
+  const hero = t.hero && by.unit[t.hero];
+  const what = hero ? `tướng ${esc(hero.name)}` : names.length ? names.slice(0, 4).map(n => `<b>${esc(n)}</b>`).join(', ') : '';
+  let body = '';
+  if (gc.length) body += `<div class="aug-sub">Ban biên tập chọn</div><div class="aug-list">${gc.map(c => augRow(c)).join('')}</div>`;
+  if (au.list.length) body += `<div class="aug-sub">Gợi ý tự động${what ? ` theo ${what} có trong lõi` : ''}</div><div class="aug-list">${au.list.map(x => augRow(x.c, `<small class="ar-why">${x.why.map(esc).join(' · ')}</small>`)).join('')}</div>`;
+  if (!body) body = `<p style="margin:0">${what && !au.off ? `Chưa có đội hình nào trong dữ liệu đang đánh theo ${what}.` : 'Lõi này không gắn với tộc hệ hay tướng nào, nên hợp với hầu hết đội hình. Hãy chọn khi hiệu ứng có lợi cho đội bạn đang xếp.'}</p>`;
+  const note = au.list.length ? 'Gợi ý tự động chỉ dựa vào tộc hệ và tướng có trong mô tả lõi, xếp theo hạng của đội hình. Đây không phải tỉ lệ thắng của lõi: Riot không cung cấp số liệu lõi.' : gc.length ? 'Do ban biên tập chọn. Riot không cung cấp tỉ lệ thắng của lõi.' : 'Riot không cung cấp tỉ lệ thắng của lõi.';
+  return `<div class="panel"><h3>Đội Hình Nên Chọn Lõi Này</h3>${body}<p class="data-note" style="margin:10px 0 0">${note}</p></div>`;
 }
 // Lõi riêng của một tướng (mã DA_<Tướng>19_HeroAugment)
 function heroUnit(a) { const m = String(a?.id || '').match(/^DA_([A-Za-z]+\d+)_HeroAugment$/i); return m ? by.unit[`da_${m[1].toLowerCase()}`] || null : null; }
@@ -1117,10 +1145,10 @@ function pageAugCatalog(q) {
     const el = $('#aug-grid');
     const draw = () => {
       const t = slug(term);
-      const rows = list.filter(a => (!t || slug(a.name + ' ' + (a.desc || '')).includes(t)) && (tab !== 'moi' || isNew(a)) && (tab !== 'goi-y' || augGuideComps(a.id).length) && (tab !== 'tuong' || heroUnit(a)));
+      const rows = list.filter(a => (!t || slug(a.name + ' ' + (a.desc || '')).includes(t)) && (tab !== 'moi' || isNew(a)) && (tab !== 'goi-y' || augGuideComps(a.id).length || augAuto(a).list.length) && (tab !== 'tuong' || heroUnit(a)));
       el.innerHTML = rows.length ? rows.map(a => {
-        const gc = augGuideComps(a.id);
-        return `<a class="aug-card" href="/augments/${a.slug}/">${augImg(a, 'lg')}<div><b>${esc(a.name)}</b>${isNew(a) ? '<span class="badge tag">Mới</span>' : ''}${heroUnit(a) ? `<span class="aug-hero">Lõi của ${esc(heroUnit(a).name)}</span>` : ''}<p>${esc(String(a.desc || '').replace(/\n+/g, ' '))}</p>${gc.length ? `<small class="aug-gc">Gợi ý trong ${gc.length} đội hình</small>` : ''}</div></a>`;
+        const gc = augGuideComps(a.id), n = gc.length + augAuto(a).list.length;
+        return `<a class="aug-card" href="/augments/${a.slug}/">${augImg(a, 'lg')}<div><b>${esc(a.name)}</b>${isNew(a) ? '<span class="badge tag">Mới</span>' : ''}${heroUnit(a) ? `<span class="aug-hero">Lõi của ${esc(heroUnit(a).name)}</span>` : ''}<p>${esc(String(a.desc || '').replace(/\n+/g, ' '))}</p>${n ? `<small class="aug-gc">${gc.length ? `${gc.length} đội hình ban biên tập chọn` : `Hợp với ${n} đội hình`}</small>` : ''}</div></a>`;
       }).join('') : '<p class="data-note">Không tìm thấy lõi nào.</p>';
       $('#aug-count').textContent = `${rows.length} lõi`;
       const u = new URL(location.href); u.searchParams.delete('loc'); if (tab) u.searchParams.set('loc', tab);
@@ -1132,8 +1160,8 @@ function pageAugCatalog(q) {
   });
   return `${crumb([['Lõi Nâng Cấp']])}
   <h1>${esc(SEO().augments(true).h1)}</h1>
-  <p class="intro">Toàn bộ ${num(list.length)} lõi nâng cấp đang có trong mùa ${esc(set())}, kèm hiệu ứng bằng tiếng Việt. Mục <b>Lõi nên chọn</b> ở từng đội hình do ban biên tập gợi ý.</p>
-  <div class="toolbar"><div class="tabs" id="aug-tabs" style="margin:0"><button data-t="">Tất Cả</button><button data-t="moi">Mới Mùa ${esc(set())}</button><button data-t="tuong">Lõi Tướng</button><button data-t="goi-y">Được Gợi Ý</button></div>
+  <p class="intro">Toàn bộ ${num(list.length)} lõi nâng cấp đang có trong mùa ${esc(set())}, kèm hiệu ứng bằng tiếng Việt. Mỗi lõi có gợi ý đội hình hợp, do ban biên tập chọn hoặc tự động theo tộc hệ và tướng mà lõi nhắc tới.</p>
+  <div class="toolbar"><div class="tabs" id="aug-tabs" style="margin:0"><button data-t="">Tất Cả</button><button data-t="moi">Mới Mùa ${esc(set())}</button><button data-t="tuong">Lõi Tướng</button><button data-t="goi-y">Có Gợi Ý Đội Hình</button></div>
     <input id="aug-search" class="tb-input" placeholder="Tìm lõi theo tên hoặc hiệu ứng..." autocomplete="off"><span class="data-note" id="aug-count" style="margin:0"></span></div>
   <div class="aug-grid" id="aug-grid"></div>
   <p class="data-note">Từ cuối năm 2024 Riot không còn đưa lõi nâng cấp vào lịch sử đấu, nên không trang nào có tỉ lệ thắng thật của lõi. Tên, ảnh và hiệu ứng lấy từ Data Dragon của Riot.</p>`;
@@ -1188,13 +1216,11 @@ function pageAugment(s) {
   if (!a) return page404();
   setSeo(SEO().augment(a));
   if (a.catalog) {
-    const gc = augGuideComps(a.id);
     return `${crumb([['Lõi Nâng Cấp', '/augments/'], [esc(a.name)]])}
   <div class="with-sidebar"><div>
     <div class="aug-head">${augImg(a, 'xl')}<div><h1>${esc(a.name)}</h1><div class="meta"><span class="pill">Mùa ${esc(set())}</span><span class="pill">Bản ${esc(pv())}</span></div></div></div>
     ${a.desc ? `<div class="panel"><h3>Hiệu Ứng</h3><p style="white-space:pre-line;margin:0">${esc(a.desc)}</p></div>` : ''}
-    <div class="panel"><h3>Đội Hình Nên Chọn Lõi Này</h3>${gc.length ? `<div class="aug-list">${gc.map(c => `<a class="aug-row" href="/comps/${c.id}/"><span class="img cost-${by.unit[c.carry]?.cost || 1}">${img(by.unit[c.carry]?.icon, c.name)}</span><span class="ar-name">${esc(c.name)}</span>${tierBox(c.tier, 1)}</a>`).join('')}</div>` : '<p style="margin:0">Chưa có đội hình nào được ban biên tập gợi ý lõi này.</p>'}
-      <p class="data-note" style="margin:10px 0 0">Gợi ý do ban biên tập chọn trong hướng dẫn đội hình. Riot không cung cấp tỉ lệ thắng của lõi.</p></div>
+    ${augCompsPanel(a)}
   </div>${sidebar()}</div>`;
   }
   return `${crumb([['Lõi Nâng Cấp', '/augments/'], [esc(a.name)]])}

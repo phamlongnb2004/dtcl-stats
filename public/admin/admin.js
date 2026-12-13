@@ -3,6 +3,7 @@
 import { markdown, slugify } from '/assets/md.js';
 import { htmlToMd, htmlStringToMd, cleanUrl } from '/admin/rte.js';
 import { buildCustom, applyStyle, activeTraits, STYLE_PICKS, ROLL_LEVELS, TIERS } from '/assets/comp-edit.js';
+import { augComps, augTargets } from '/assets/aug-match.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -11,7 +12,7 @@ const nf = n => (+n || 0).toLocaleString('vi-VN');
 const app = $('#app');
 // Ảnh lỗi thì bỏ đi (không dùng onerror="" trong HTML vì trang admin chặn mọi script viết thẳng trong trang)
 document.addEventListener('error', e => { if (e.target?.tagName === 'IMG' && app.contains(e.target)) e.target.remove(); }, true);
-const S = { me: null, permNames: {}, site: null, posts: [], comps: [], dataComps: [], units: [], traits: [], items: [], boards: {}, guides: {}, custom: {}, styles: {}, csel: null, cdraft: null, cjust: null, gsel: null, bsel: null, meta: {}, tab: 'tong-quan', edit: null, extras: {}, range: '7d', fbStatus: 'moi', fbOpen: null };
+const S = { me: null, permNames: {}, site: null, posts: [], comps: [], dataComps: [], units: [], traits: [], items: [], boards: {}, guides: {}, custom: {}, styles: {}, augpicks: {}, asel: null, adraft: null, csel: null, cdraft: null, cjust: null, gsel: null, bsel: null, meta: {}, tab: 'tong-quan', edit: null, extras: {}, range: '7d', fbStatus: 'moi', fbOpen: null };
 const NAME = () => S.meta.siteName || 'MetaCoVN';
 
 async function api(path, { method = 'GET', body } = {}) {
@@ -51,6 +52,7 @@ const I = {
   chart: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
   inbox: '<path d="M4 13l2.2-7.3A1 1 0 0 1 7.2 5h9.6a1 1 0 0 1 1 .7L20 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M4 13h4.5l1.5 2.5h4L15.5 13H20"/>',
   back: '<path d="M15 5l-7 7 7 7"/>',
+  aug: '<path d="M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z"/><path d="M12 8v8M8.5 10l7 4M15.5 10l-7 4"/>',
   plus: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8.5v7M8.5 12h7"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M3.5 6.5 12 13l8.5-6.5"/>',
 };
@@ -95,7 +97,7 @@ async function start() {
   try {
     const [st, comps, meta, units, augments, traits, items] = await Promise.all([api('state'), getJson('/data/comps.json', []), getJson('/data/meta.json', {}), getJson('/data/units.json', []), getJson('/data/augments.json', []), getJson('/data/traits.json', []), getJson('/data/items.json', [])]);
     try { localStorage.setItem('mcv_admin', '1'); } catch { /* bỏ qua */ } // máy của admin: không đếm vào thống kê
-    Object.assign(S, { me: st.me, permNames: st.permNames || {}, site: st.site, posts: st.posts, boards: st.boards || {}, guides: st.guides || {}, custom: st.custom || {}, styles: st.styles || {}, extras: st.extras || {}, dataComps: comps, meta, units, augments, traits, items });
+    Object.assign(S, { me: st.me, permNames: st.permNames || {}, site: st.site, posts: st.posts, boards: st.boards || {}, guides: st.guides || {}, custom: st.custom || {}, styles: st.styles || {}, augpicks: st.augpicks || {}, extras: st.extras || {}, dataComps: comps, meta, units, augments, traits, items });
     rebuildComps();
     render();
   } catch (e) {
@@ -109,7 +111,7 @@ async function start() {
 const NAV = [
   ['Chung', [['tong-quan', 'Tổng quan', 'home']]],
   ['Người xem', [['thong-ke', 'Thống kê truy cập', 'chart'], ['gop-y', 'Góp ý & báo cáo', 'inbox']]],
-  ['Biên tập đội hình', [['tu-soan', 'Đội hình tự soạn', 'plus'], ['huong-dan', 'Hướng dẫn & lối chơi', 'doc'], ['vi-tri', 'Xếp vị trí', 'hex']]],
+  ['Biên tập đội hình', [['tu-soan', 'Đội hình tự soạn', 'plus'], ['huong-dan', 'Hướng dẫn & lối chơi', 'doc'], ['vi-tri', 'Xếp vị trí', 'hex'], ['goi-y-loi', 'Gợi ý đội hình cho lõi', 'aug']]],
   ['Nội dung', [['thong-bao', 'Thông báo', 'bell'], ['chan-trang', 'Chân trang & mùa', 'globe'], ['bai-viet', 'Bài viết & trang', 'doc']]],
   ['Số liệu', [['doi-hinh', 'Ghim / ẩn đội hình', 'grid'], ['ti-le', 'Tỉ lệ cửa hàng', 'dice']]],
   ['Tài khoản', [['tai-khoan', 'Tài khoản của tôi', 'user'], ['bien-tap-vien', 'Biên tập viên', 'users'], ['nhat-ky', 'Nhật ký thao tác', 'list']]],
@@ -117,7 +119,7 @@ const NAV = [
 // mục nào cần quyền gì (chủ web có tất cả)
 // Thanh mục chính dưới đáy màn hình điện thoại
 const TABBAR = [['tong-quan', 'Tổng quan', 'home'], ['huong-dan', 'Hướng dẫn', 'doc'], ['bai-viet', 'Bài viết', 'list'], ['thong-ke', 'Thống kê', 'chart'], ['gop-y', 'Góp ý', 'inbox']];
-const NEED = { 'chan-trang': 'site', 'tu-soan': 'comps', 'huong-dan': 'comps', 'vi-tri': 'comps', 'thong-bao': 'site', 'bai-viet': 'posts', 'doi-hinh': 'site', 'ti-le': 'site', 'bien-tap-vien': 'users', 'nhat-ky': 'audit', 'thong-ke': 'stats', 'gop-y': 'feedback' };
+const NEED = { 'chan-trang': 'site', 'tu-soan': 'comps', 'huong-dan': 'comps', 'vi-tri': 'comps', 'goi-y-loi': 'comps', 'thong-bao': 'site', 'bai-viet': 'posts', 'doi-hinh': 'site', 'ti-le': 'site', 'bien-tap-vien': 'users', 'nhat-ky': 'audit', 'thong-ke': 'stats', 'gop-y': 'feedback' };
 const allowed = k => !NEED[k] || (S.me?.perms || []).includes(NEED[k]);
 const VIEWS = {
   'tong-quan': ['Tổng quan', 'Tình trạng số liệu đang hiện trên web.', overview],
@@ -129,6 +131,7 @@ const VIEWS = {
   'doi-hinh': ['Đội hình', 'Ghim đội hình lên mục Đề cử hoặc ẩn đội hình có số liệu lỗi. Số liệu không bị sửa.', comps],
   'vi-tri': ['Xếp vị trí', 'Cách xếp tướng trên bàn cờ cho từng đội hình. Riot không có dữ liệu vị trí nên phần này nhập tay.', boardsView],
   'tu-soan': ['Đội hình tự soạn', 'Tự tạo đội hình chưa có trong số liệu: tướng, sao, trang bị, chủ lực, hạng và lối chơi. Hiện trên web với nhãn Biên tập, không có số liệu trận.', customView],
+  'goi-y-loi': ['Gợi ý đội hình cho lõi', 'Mục Đội Hình Nên Chọn Lõi Này ở trang từng lõi. Web tự gợi ý theo tộc hệ và tướng có trong lõi; ở đây bạn thêm đội tay, ẩn bớt hoặc tắt gợi ý tự động.', augPickView],
   'huong-dan': ['Hướng dẫn & lối chơi', 'Lối chơi (reroll cấp mấy, lên cấp mấy, mốc sao), tên hiển thị, tướng đầu trận, điều kiện chơi, mẹo mở khoá, nâng cấp ưu tiên, lõi nên chọn, ghi chú trang bị, mẹo bổ sung — hiện ở trang chi tiết đội hình.', guidesView],
   'tai-khoan': ['Tài khoản của tôi', 'Đổi mật khẩu và bật mã xác thực 2 lớp để bảo vệ tài khoản.', myAccount],
   'bien-tap-vien': ['Biên tập viên', 'Tạo tài khoản cho người viết hướng dẫn đội hình, bài viết… và chọn họ được làm gì.', usersView],
@@ -136,7 +139,7 @@ const VIEWS = {
   'ti-le': ['Tỉ lệ cửa hàng', 'Dùng cho trang Máy Tính Roll (tỉ lệ ra tướng và vàng lên cấp).', odds],
 };
 function counts() {
-  return { 'tu-soan': Object.keys(S.custom || {}).length || '', 'huong-dan': Object.keys(S.guides || {}).length || '', 'vi-tri': Object.keys(S.boards || {}).length || '', 'bai-viet': S.posts.length || '', 'doi-hinh': (S.site.pinned || []).length ? `${S.site.pinned.length} ghim` : '', 'gop-y': S.extras?.fbNew ? `${S.extras.fbNew} mới` : '' };
+  return { 'tu-soan': Object.keys(S.custom || {}).length || '', 'huong-dan': Object.keys(S.guides || {}).length || '', 'vi-tri': Object.keys(S.boards || {}).length || '', 'goi-y-loi': Object.keys(S.augpicks || {}).length || '', 'bai-viet': S.posts.length || '', 'doi-hinh': (S.site.pinned || []).length ? `${S.site.pinned.length} ghim` : '', 'gop-y': S.extras?.fbNew ? `${S.extras.fbNew} mới` : '' };
 }
 function render() {
   if (!allowed(S.tab)) S.tab = 'tong-quan';
@@ -1001,6 +1004,85 @@ function guidesView(el) {
   styleWire(c);
   $$('.bd-items button', el).forEach(b => b.onclick = () => { S.gsel = b.dataset.k; render(); mobileFocus(); });
   $('#gq').oninput = ev => { const q = slugify(ev.target.value); $$('.bd-items button', el).forEach(b => { b.hidden = !!q && !b.dataset.n.includes(q); }); };
+}
+
+// ---------- gợi ý đội hình cho từng lõi (trên web: mục "Đội Hình Nên Chọn Lõi Này")
+// Tự động: đội hình có tộc hệ / tướng mà chính lõi nhắc tới. Ở đây ban biên tập thêm đội tay, bỏ bớt hoặc tắt tự động.
+function augPickView(el) {
+  const P = S.augpicks || {};
+  const augs = (S.augments || []).filter(a => a.id);
+  const AU = Object.fromEntries(augs.map(a => [a.id, a]));
+  const lk = { units: S.units, traits: S.traits || [], items: S.items || [] };
+  const guidePicks = id => S.comps.filter(c => S.guides?.[c.key]?.coreAug === id || (S.guides?.[c.key]?.augs || []).includes(id));
+  const autoFor = (a, add) => {
+    const skip = new Set([...guidePicks(a.id).map(c => c.key), ...add]);
+    return augComps(a, S.comps, lk, 12).list.filter(x => !skip.has(x.c.key));
+  };
+  const order = a => (P[a.id] ? 0 : 1);
+  const list = [...augs].sort((a, b) => order(a) - order(b) || String(a.name).localeCompare(String(b.name), 'vi'));
+  if (!AU[S.asel]) S.asel = list[0]?.id || null;
+  const a = AU[S.asel];
+  const icon = x => (x?.icon ? `<img src="${esc(x.icon)}" alt="" loading="lazy">` : '');
+  const cIcon = c => icon(S.units.find(u => u.id === c.carry));
+  el.innerHTML = `<div class="bd-wrap ap-wrap">
+    <section class="card bd-list"><div class="toolbar"><input class="input" id="apq" placeholder="Tìm lõi theo tên hoặc hiệu ứng"></div>
+      <div class="bd-items">${list.map(x => `<button data-id="${esc(x.id)}" data-n="${esc(slugify(x.name + ' ' + (x.desc || '')))}" class="${x.id === S.asel ? 'on' : ''}">${icon(x)}<b>${esc(x.name)}</b>${P[x.id] ? '<span class="status good">Đã chỉnh</span>' : ''}</button>`).join('') || '<p class="muted" style="padding:8px 10px;margin:0">Chưa có dữ liệu lõi.</p>'}</div></section>
+    <section class="card" id="ap-card"></section></div>`;
+  $$('.bd-items button', el).forEach(b => b.onclick = () => { S.asel = b.dataset.id; S.adraft = null; render(); mobileFocus(); });
+  $('#apq').oninput = ev => { const q = slugify(ev.target.value); $$('.bd-items button', el).forEach(b => { b.hidden = !!q && !b.dataset.n.includes(q); }); };
+  if (!a) return;
+  const saved = P[a.id] || {};
+  const d = S.adraft && S.adraft.for === a.id ? S.adraft : (S.adraft = { for: a.id, add: [...(saved.add || [])], hide: [...(saved.hide || [])], off: !!saved.off });
+  const card = $('#ap-card');
+  const draw = () => {
+    const byKey = Object.fromEntries(S.comps.map(c => [c.key, c]));
+    const gp = guidePicks(a.id);
+    const auto = autoFor(a, d.add);
+    const t = augTargets(a, lk);
+    const hero = t.hero && S.units.find(u => u.id === t.hero);
+    const found = hero ? [`lõi riêng của ${hero.name}`] : [...t.traits.map(x => x.name), ...t.units.map(x => x.name)];
+    const row = (c, acts, extra = '') => `<div class="ap-row${extra}"><span class="ap-c">${cIcon(c)}<b>${esc(c.name)}</b><span class="tier ${esc(c.tier)}">${esc(c.tier)}</span>${c.editor ? '<small class="muted">Tự soạn</small>' : ''}</span>${acts}</div>`;
+    card.innerHTML = `<div class="card-h"><h2>${esc(a.name)}</h2>${P[a.id] ? `<span class="muted">Lưu ${ago(Date.parse(P[a.id].updatedAt))}${P[a.id].by ? ` · ${esc(P[a.id].by)}` : ''}</span>` : '<span class="muted">Đang để tự động</span>'}</div>
+      <div class="card-b ap-form">
+        <div class="ap-aug">${icon(a)}<p>${esc(String(a.desc || 'Lõi này chưa có mô tả.').replace(/\\n/g, ' '))}</p></div>
+        <p class="hint">${found.length ? `Máy đọc được trong lõi: <b>${found.map(esc).join(', ')}</b>.` : 'Lõi này không nhắc tộc hệ hay tướng nào nên không có gợi ý tự động. Web ghi lõi hợp với hầu hết đội hình, hoặc hiện các đội bạn thêm tay bên dưới.'} Gợi ý tự động chỉ dựa vào chữ trong lõi, không phải tỉ lệ thắng (Riot không cho số liệu lõi).</p>
+        <div class="field"><span>Ban biên tập chọn <small class="muted">(đứng đầu trên web)</small></span>
+          <div class="ap-list">${d.add.map(k => byKey[k] ? row(byKey[k], `<button type="button" class="btn sm" data-unadd="${esc(k)}">Bỏ</button>`) : '').join('')}
+          ${gp.map(c => row(c, '<small class="muted ap-src">Từ Hướng dẫn đội hình</small>')).join('')}
+          ${!d.add.length && !gp.length ? '<p class="muted" style="margin:0">Chưa có. Thêm bên dưới hoặc chọn lõi trong Hướng dẫn đội hình.</p>' : ''}</div>
+          <div class="ap-addbar"><input class="input" id="ap-cq" placeholder="Tìm đội hình để thêm…" autocomplete="off"></div><div class="ap-res" id="ap-res"></div></div>
+        <div class="field"><span>Gợi ý tự động</span>
+          <label class="ap-off"><input type="checkbox" id="ap-off" ${d.off ? 'checked' : ''}> Tắt gợi ý tự động cho lõi này</label>
+          <div class="ap-list${d.off ? ' dim' : ''}">${auto.length ? auto.slice(0, 8).map(x => {
+            const hid = d.hide.includes(x.c.key);
+            return row(x.c, `<small class="muted ap-why">${x.why.map(esc).join(' · ')}</small><button type="button" class="btn sm" data-hide="${esc(x.c.key)}">${hid ? 'Hiện lại' : 'Ẩn'}</button>`, hid ? ' off' : '');
+          }).join('') : '<p class="muted" style="margin:0">Không có đội hình nào khớp.</p>'}</div>
+          ${auto.length > 6 ? '<p class="hint" style="margin:6px 0 0">Web hiện tối đa 6 đội đầu tiên chưa bị ẩn.</p>' : ''}</div>
+      </div>
+      <div class="card-f"><button class="btn link" id="ap-reset" ${P[a.id] ? '' : 'disabled'}>Về tự động</button><span style="flex:1"></span><a class="btn" href="/augments/${esc(a.slug)}/" target="_blank" rel="noopener">Xem trên web</a><button class="btn primary" id="ap-save">Lưu</button></div>`;
+    const res = () => {
+      const q = slugify($('#ap-cq').value);
+      const taken = new Set([...d.add, ...gp.map(c => c.key)]);
+      const r = q ? S.comps.filter(c => !taken.has(c.key) && slugify(c.name).includes(q)).slice(0, 8) : [];
+      $('#ap-res').innerHTML = r.map(c => `<button type="button" class="bd-u" data-add="${esc(c.key)}">${cIcon(c)}<span>${esc(c.name)} +</span></button>`).join('');
+    };
+    $('#ap-cq').oninput = res;
+    $('#ap-res').onclick = e => { const b = e.target.closest('[data-add]'); if (!b || d.add.length >= 12) return; d.add.push(b.dataset.add); d.hide = d.hide.filter(k => k !== b.dataset.add); draw(); };
+    card.onclick = e => {
+      const u = e.target.closest('[data-unadd]'); if (u) { d.add = d.add.filter(k => k !== u.dataset.unadd); draw(); return; }
+      const h = e.target.closest('[data-hide]'); if (h) { const k = h.dataset.hide; d.hide = d.hide.includes(k) ? d.hide.filter(x => x !== k) : [...d.hide, k]; draw(); }
+    };
+    $('#ap-off').onchange = e => { d.off = e.target.checked; draw(); };
+    $('#ap-save').onclick = async () => {
+      try { const r = await api('augpick', { method: 'PUT', body: { aug: a.id, add: d.add, hide: d.hide, off: d.off } }); S.augpicks = r.augpicks; S.adraft = null; toast('Đã lưu. Web cập nhật sau 1–2 phút.'); render(); }
+      catch (err) { toast(err.message, true); }
+    };
+    $('#ap-reset').onclick = async () => {
+      try { const r = await api(`augpick?aug=${encodeURIComponent(a.id)}`, { method: 'DELETE' }); S.augpicks = r.augpicks; S.adraft = null; toast('Lõi này đã về gợi ý tự động'); render(); }
+      catch (err) { toast(err.message, true); }
+    };
+  };
+  draw();
 }
 
 // ---------- đội hình tự soạn (không có số liệu trận; hiện trên web cạnh đội hình từ số liệu)
