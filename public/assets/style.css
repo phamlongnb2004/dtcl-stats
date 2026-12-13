@@ -1042,3 +1042,9 @@ article.post .cover{border-radius:12px;margin:12px 0;width:100%}
 
 /* Đội hình nhúng trong bài viết */
 .post .content .post-comp{margin:14px 0 22px}.post .content .post-comp .comp{margin:0}
+
+/* Hướng dẫn tộc hệ */
+.post .content .post-trait{margin:14px 0 20px}.post .content .post-trait h3{margin:0 0 10px}.post .content .post-trait h3 a{color:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+.pt-units{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}.pt-u{display:flex;flex-direction:column;align-items:center;gap:2px;width:72px;text-decoration:none!important;color:inherit}.pt-u a{text-decoration:none;color:inherit;text-align:center}.pt-u b{font-size:12px;text-align:center;line-height:1.2}.pt-u small{font-size:11px;opacity:.7}
+.trait-guide p{margin:0 0 12px;line-height:1.6}.guide-chip{font-size:11px;padding:2px 7px;border-radius:999px;border:1px solid currentColor;opacity:.8;margin-left:6px;white-space:nowrap}
+@media(max-width:420px){.pt-u{width:62px}.trait-guide .btn{display:block;text-align:center;white-space:normal}}

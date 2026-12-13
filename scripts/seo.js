@@ -86,7 +86,9 @@ export async function buildSeo() {
     const ld = p.type === 'post' ? { '@context': 'https://schema.org', '@type': 'Article', headline: p.title, inLanguage: 'vi',
       author: { '@type': 'Person', name: p.author || config.authorName }, publisher: { '@type': 'Organization', name: config.siteName },
       ...(p.date ? { datePublished: p.date } : {}), ...(site ? { mainEntityOfPage: `${site}/${p.slug}/` } : {}) } : null;
-    routes.push({ url: `/${p.slug}/`, ...S.post(p), body: `${p.type === 'post' ? `<p>${esc(p.author || config.authorName)}${p.date ? ` · ${esc(p.date)}` : ''}</p>` : ''}${(p.html || '').replace(/<p>\[\[doi-hinh:([\w-]+)\]\]<\/p>/g, (_, id) => { const c = comps.find(x => x.id === id); return c ? `<p><a href="/comps/${c.id}/">${esc(c.name)}</a></p>` : ''; })}`, ld });
+    routes.push({ url: `/${p.slug}/`, ...S.post(p), body: `${p.type === 'post' ? `<p>${esc(p.author || config.authorName)}${p.date ? ` · ${esc(p.date)}` : ''}</p>` : ''}${(p.html || '').replace(/<p>\[\[doi-hinh:([\w-]+)\]\]<\/p>/g, (_, id) => { const c = comps.find(x => x.id === id); return c ? `<p><a href="/comps/${c.id}/">${esc(c.name)}</a></p>` : ''; })
+      .replace(/<p>\[\[toc-he:([\w-]+)\]\]<\/p>/g, (_, id) => { const us = units.filter(u => (u.traits || []).some(x => x.id === id)).sort((a, b) => a.cost - b.cost); return us.length ? `<ul>${us.map(u => `<li><a href="/units/${u.slug || u.id}/">${esc(u.name)}</a> (${u.cost} vàng)</li>`).join('')}</ul>` : ''; })
+      .replace(/<p>\[\[doi-hinh-toc:([\w-]+)\]\]<\/p>/g, (_, id) => comps.filter(c => c.games >= 30 && (c.traits || []).some(x => x.id === id)).sort((a, b) => a.avg - b.avg).slice(0, 2).map(c => `<p><a href="/comps/${c.id}/">${esc(c.name)}</a></p>`).join(''))}`, ld });
   }
   const cats = [...new Set((posts.posts || []).map(p => p.category).filter(Boolean))];
   const slug = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');

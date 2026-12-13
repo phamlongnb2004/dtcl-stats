@@ -36,7 +36,7 @@ function readDir(dir, type) {
     return {
       type, slug: fm.slug || slugify(f.replace(/\.md$/, '')), title: fm.title || f, date: fm.date || null,
       category: fm.category || (type === 'post' ? 'Tin Tức' : null), group: fm.group || null, icon: fm.icon || null,
-      cover: fm.cover || null, excerpt: fm.excerpt || text.slice(0, 160), html, toc,
+      cover: fm.cover || null, trait: fm.trait || null, excerpt: fm.excerpt || text.slice(0, 160), html, toc,
       author: type === 'post' ? (fm.author || config.authorName) : (fm.author || null),
       minutes: Math.max(1, Math.round(text.split(/\s+/).filter(Boolean).length / 200)),
     };

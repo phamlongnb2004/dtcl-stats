@@ -193,11 +193,14 @@ function sortableTable(el, rows, cols, sortKey, asc = true) {
   draw();
 }
 
+// Bài hướng dẫn tộc hệ (có trait:) không chen vào mục "bài viết mới"; xem ở trang tộc hệ và danh mục riêng
+const newsPosts = () => D.posts.filter(p => !p.trait);
+const traitGuide = t => D.posts.find(p => p.trait && String(p.trait).split(',').map(x => x.trim()).includes(t.id));
 function sidebar() {
   const cats = [...new Set(D.posts.map(p => p.category).filter(Boolean))].sort();
   return `<aside class="sidebar">
     <h3>Danh mục</h3><ul>${cats.map(c => `<li><a href="/category/${slug(c)}/">${esc(c)}</a></li>`).join('') || '<li>Chưa có bài viết</li>'}</ul>
-    <h3>Bài viết gần đây</h3>${D.posts.slice(0, 4).map(p => `<a class="recent" href="/${p.slug}/">${artImg(postArt(p), 'recent-art')}<span>${esc(p.title)}</span><small>${esc(authorOf(p))} · ${dateVN(p.date)}</small></a>`).join('')}
+    <h3>Bài viết gần đây</h3>${newsPosts().slice(0, 4).map(p => `<a class="recent" href="/${p.slug}/">${artImg(postArt(p), 'recent-art')}<span>${esc(p.title)}</span><small>${esc(authorOf(p))} · ${dateVN(p.date)}</small></a>`).join('')}
   </aside>`;
 }
 const slug = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
@@ -260,7 +263,7 @@ function pageHome() {
   const styles = [['reroll', 'Reroll', 'Đội hình dùng tướng rẻ lên 3 sao', 'reroll'], ['fast8', 'Lên cấp 8', 'Giữ máu, lên 8 rồi mới roll', 'fast8'], ['fast9', 'Lên cấp 9', 'Lên 9 tìm tướng 5 vàng', 'fast9']]
     .map(([k, t, d, tab]) => ({ k, t, d, tab, c: dataComps.filter(c => c.style?.type === k).sort((a, b) => a.avg - b.avg)[0], n: D.comps.filter(c => c.style?.type === k).length }));
   const topAugs = (D.augments || []).filter(a => a.games >= 20).sort((a, b) => a.avg - b.avg).slice(0, 8);
-  const posts = D.posts.slice(0, 5);
+  const posts = newsPosts().slice(0, 5);
   // Nền banner: ảnh splash (ảnh trong game của Riot) của chủ lực 3 đội hình mạnh nhất
   const heroTiles = [...new Set(top3.map(c => by.unit[c.carry]?.tile).filter(Boolean))].slice(0, 3);
   // Ba thẻ giới thiệu dùng Linh Thú Hiệp Sĩ Cánh Cụt (ảnh Linh Thú chính thức), đổi biến thể theo ngày
@@ -607,7 +610,7 @@ function pageUnit(s) {
 function traitPanel(t) {
   return `<div class="panel"><h3><a href="${traitHref(t)}" style="color:#fff">${img(t.icon, t.name, 'item-ic')} ${esc(t.name)}</a></h3>
     ${t.desc ? `<p style="white-space:pre-line">${esc(String(t.desc).replace(/\\n/g, '\n'))}</p>` : ''}
-    ${(t.breakpoints || []).length ? `<div class="traits">${t.breakpoints.map(b => `<span class="trait s${b.style}">${b.min} tướng</span>`).join('')}</div>` : ''}
+    ${(t.breakpoints || []).length ? `<div class="traits">${t.breakpoints.filter((b, i, a) => a.findIndex(x => x.min === b.min) === i).map(b => `<span class="trait s${b.style}">${b.min} tướng</span>`).join('')}</div>` : ''}
     ${t.games ? `<p style="margin:10px 0 0;font-size:12.5px">Kích hoạt trong ${pctf(t.pick)} đội · Vị trí TB ${fmt(t.avg)} · Top 4 ${pctf(t.top4)}</p>` : ''}</div>`;
 }
 
@@ -662,7 +665,7 @@ function pageItem(s) {
 function pageTraits() {
   setSeo(SEO().traits());
   setTimeout(() => sortableTable($('#traits-table'), D.traits, [
-    { key: 'name', label: 'Tộc/Hệ', render: t => `<a class="uname" href="/traits/${t.slug}/">${img(t.icon, t.name, 'item-ic')} ${esc(t.name)}</a>` },
+    { key: 'name', label: 'Tộc/Hệ', render: t => `<a class="uname" href="/traits/${t.slug}/">${img(t.icon, t.name, 'item-ic')} ${esc(t.name)}</a>${(g => g ? ` <a class="guide-chip" href="/${g.slug}/" title="Hướng dẫn ${esc(t.name)}">Hướng dẫn</a>` : '')(traitGuide(t))}` },
     { key: 'avg', label: 'Vị trí TB', render: t => `<span class="num ${avgClass(t.avg)}">${fmt(t.avg)}</span>` },
     { key: 'top4', label: 'Top 4', defAsc: false, render: t => `<span class="num">${pctf(t.top4)}</span>` },
     { key: 'pick', label: 'Tỉ lệ kích hoạt', defAsc: false, render: t => `<span class="num">${pctf(t.pick)}</span>` },
@@ -670,7 +673,7 @@ function pageTraits() {
     { key: 'levels', label: 'Theo mốc', nosort: true, cls: 'hide-sm', render: t => t.levels.map(l => `<span class="trait s${l.style}" title="TB ${fmt(l.avg)}">${l.num}: ${fmt(l.avg)}</span>`).join(' ') },
   ], 'pick', false));
   return `${crumb([['Bảng Tỷ Lệ', '/table/'], ['Tộc Hệ']])}<h1>Bảng Tộc Hệ DTCL Mùa ${esc(set())}</h1>
-  <p class="intro">Vị trí trung bình và tỉ lệ top 4 của từng tộc hệ theo mốc kích hoạt, bản ${esc(pv())}.</p>${demoFlag()}${dataNote()}<div id="traits-table"></div>`;
+  <p class="intro">Vị trí trung bình và tỉ lệ top 4 của từng tộc hệ theo mốc kích hoạt, bản ${esc(pv())}.${D.posts.some(p => p.trait) ? ` Muốn biết tộc hệ hoạt động thế nào? Xem <a href="/category/huong-dan-toc-he/">Hướng Dẫn Tộc Hệ</a>.` : ''}</p>${demoFlag()}${dataNote()}<div id="traits-table"></div>`;
 }
 function pageTrait(s) {
   const t = by.traitSlug[s];
@@ -680,6 +683,7 @@ function pageTrait(s) {
   const comps = D.comps.filter(c => c.traits.some(x => x.id === t.id));
   return `${crumb([['Tộc Hệ', '/traits/'], [esc(t.name)]])}<h1>${img(t.icon, t.name, 'item-ic')} ${esc(t.name)}</h1>
   ${demoFlag()}${dataNote(`${esc(t.name)}: kích hoạt trong <b>${num(t.games)} đội</b>`)}
+  ${(g => g ? `<div class="panel trait-guide"><h3>Cách Hoạt Động</h3><p>${esc(g.excerpt)}</p><a class="btn red" href="/${g.slug}/">Đọc hướng dẫn đầy đủ: cách chơi, tướng, đồ, đội hình</a></div>` : '')(traitGuide(t))}
   ${traitPanel(t)}
   <div class="panel"><h3>Tướng</h3><div class="board" style="display:flex;flex-wrap:wrap;gap:8px">${units.map(u => champ(u)).join('')}</div></div>
   <div class="panel"><h3>Hiệu Quả Theo Mốc</h3><div class="table-wrap"><table class="data"><thead><tr><th>Mốc</th><th>Vị trí TB</th><th>Top 4</th><th>Tỉ lệ</th><th>Số đội</th></tr></thead><tbody>
@@ -718,7 +722,23 @@ function pagePost(p) {
 // Trong bài viết, dòng [[doi-hinh:<mã đội hình>]] được thay bằng khung đội hình đầy đủ (số liệu, bàn cờ, đồ, Ấn…) lấy từ dữ liệu mới nhất.
 // Mã đổi theo số liệu nên thử thêm tên gần đúng; không thấy thì để link sang trang đội hình.
 function embedComps(html) {
-  return String(html).replace(/<p>\[\[doi-hinh:([\w-]+)\]\]<\/p>/g, (_, id) => {
+  return String(html)
+    // [[toc-he:<id tộc>]] → tướng của tộc (giá, link) + hiệu quả từng mốc
+    .replace(/<p>\[\[toc-he:([\w-]+)\]\]<\/p>/g, (_, id) => {
+      const t = by.trait[id]; if (!t) return '';
+      const units = D.units.filter(u => u.traits.some(x => x.id === t.id)).sort((a, b) => a.cost - b.cost);
+      return `<div class="post-trait panel"><h3><a href="${traitHref(t)}">${img(t.icon, t.name, 'item-ic')} ${esc(t.name)}</a></h3>
+        ${units.length ? `<div class="pt-units">${units.map(u => `<div class="pt-u">${champ(u, { showName: false })}<a href="/units/${u.slug || u.id}/"><b>${esc(u.name)}</b></a><small>${u.cost} vàng</small></div>`).join('')}</div>` : ''}
+        ${t.levels?.length ? `<div class="table-wrap"><table class="data"><thead><tr><th>Mốc</th><th>Vị trí TB</th><th>Top 4</th><th>Tỉ lệ đội</th></tr></thead><tbody>${t.levels.filter(l => l.games >= 100).map(l => `<tr><td><span class="trait s${l.style}">${l.num}</span></td><td class="num ${avgClass(l.avg)}">${fmt(l.avg)}</td><td class="num">${pctf(l.top4)}</td><td class="num">${pctf(l.pick)}</td></tr>`).join('')}</tbody></table></div>` : ''}
+        <small class="muted">Số liệu bản ${esc(pv())}, tự cập nhật theo trận mới.</small></div>`;
+    })
+    // [[doi-hinh-toc:<id tộc>]] → 2 đội mạnh nhất có kích hoạt tộc đó (đủ số trận)
+    .replace(/<p>\[\[doi-hinh-toc:([\w-]+)\]\]<\/p>/g, (_, id) => {
+      const list = D.comps.filter(c => c.games >= 30 && c.traits.some(x => x.id === id)).sort((a, b) => a.avg - b.avg).slice(0, 2);
+      if (!list.length) return `<p class="muted">Chưa có đội hình đủ số trận dùng tộc này. Xem <a href="/comps/">tất cả đội hình</a>.</p>`;
+      return list.map(c => `<div class="post-comp comp-detail">${compRow(c).replace('class="comp ', 'class="comp open solo-detail ')}</div>`).join('');
+    })
+    .replace(/<p>\[\[doi-hinh:([\w-]+)\]\]<\/p>/g, (_, id) => {
     const c = by.comp[id] || D.comps.find(x => x.id.startsWith(id) || slug(x.autoName || '') === id);
     if (!c) return `<p><a href="/comps/">Xem đội hình trên trang Đội Hình</a></p>`;
     return `<div class="post-comp comp-detail">${compRow(c).replace('class="comp ', 'class="comp open solo-detail ')}</div>`;
