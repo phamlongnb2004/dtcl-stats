@@ -587,3 +587,21 @@ tr.muted td{opacity:.6}
 .fb-meta{word-break:normal;overflow-wrap:anywhere}
 .adm-tabbar button span{white-space:nowrap}
 @media (max-width:380px){.adm-tabbar button{font-size:10px}.range button{padding:8px 9px}}
+
+/* lịch sử mới xem */
+.rc{list-style:none;margin:0;padding:0}
+.rc-day{padding:8px 16px;font-size:12px;font-weight:600;color:var(--muted);background:var(--panel2);border-bottom:1px solid var(--line);text-transform:uppercase;letter-spacing:.04em}
+.rc-row+.rc-day{border-top:1px solid var(--line)}
+.rc-row{display:flex;gap:14px;padding:10px 16px;align-items:flex-start}
+.rc-row+.rc-row{border-top:1px solid var(--line)}
+.rc-t{flex:none;width:44px;color:var(--white);font-variant-numeric:tabular-nums;font-weight:600;font-size:13px;padding-top:1px}
+.rc-m{flex:1;min-width:0;display:grid;gap:5px}
+.rc-p{color:var(--white);font-size:13.5px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rc-p:hover{color:var(--accent)}
+.rc-tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.rc-v{font-size:11.5px;font-weight:600;font-family:var(--mono);color:var(--accent);background:var(--accent-soft);border:1px solid rgba(240,178,62,.35);border-radius:4px;padding:0 7px;line-height:1.7;cursor:pointer}
+.rc-v:hover{background:rgba(240,178,62,.25)}
+.rc-d{font-size:12px;line-height:1.45}
+.rc-foot{padding:10px 16px;text-align:center;border-top:1px solid var(--line)}
+#rc-sub b{color:var(--white);font-family:var(--mono)}
+@media (max-width:760px){.rc-row{padding:10px 14px;gap:10px}.rc-t{width:40px}.rc-foot .btn{width:100%}}

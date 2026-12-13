@@ -92,6 +92,7 @@ function setupView(msg) {
 async function start() {
   try {
     const [st, comps, meta, units, augments] = await Promise.all([api('state'), getJson('/data/comps.json', []), getJson('/data/meta.json', {}), getJson('/data/units.json', []), getJson('/data/augments.json', [])]);
+    try { localStorage.setItem('mcv_admin', '1'); } catch { /* bỏ qua */ } // máy của admin: không đếm vào thống kê
     Object.assign(S, { me: st.me, permNames: st.permNames || {}, site: st.site, posts: st.posts, boards: st.boards || {}, guides: st.guides || {}, extras: st.extras || {}, comps, meta, units, augments });
     render();
   } catch (e) {
@@ -1229,7 +1230,10 @@ async function statsView(el) {
       <section class="card"><div class="card-h"><h2>Độ rộng màn hình</h2></div><div class="card-b">${barList(d.scr)}</div></section>
       <section class="card"><div class="card-h"><h2>Ngôn ngữ trình duyệt</h2></div><div class="card-b">${barList(d.lang)}</div></section>
     </div>
+    <section class="card" id="recent"><div class="card-h"><h2>Lịch sử mới xem</h2><span class="muted" id="rc-sub">Từng lượt xem, mới nhất trước. Bấm mã người xem để xem người đó đã xem gì.</span></div><div id="rc-body"><div class="empty sm">Đang tải…</div></div></section>
+    <div class="alert good"><b>Không đếm máy của admin</b><span>Máy đã đăng nhập trang quản trị (như máy này) không được tính vào số liệu, kể cả sau khi đăng xuất. Người xem được nhận ra bằng một mã ngẫu nhiên lưu trên máy họ, nên đổi wifi sang 4G/5G vẫn tính là một người.</span></div>
     <div class="alert"><b>Từ khoá tìm kiếm</b><span>Google không cho web biết người xem đã gõ từ khoá gì. Xem từ khoá ở Google Search Console (hướng dẫn trong SEO-GOOGLE.md).${t.capped ? ' Khoảng thời gian này có quá nhiều lượt xem, chỉ 500.000 lượt đầu được tính.' : ''}</span></div>`;
+  recentView($('#recent', el));
   $$('.bl-more', el).forEach(b => b.onclick = () => { $$('.xtra', b.previousElementSibling).forEach(x => { x.hidden = false; }); b.remove(); });
   const cap = $('#cap');
   const show = i => {
@@ -1347,4 +1351,44 @@ async function fbDetail(el, id) {
     });
   };
   draw();
+}
+
+
+// ---------- lịch sử mới xem (trong trang Thống kê)
+const vLabel = vh => `#${String(vh || '').slice(0, 4).toUpperCase()}`;
+const hhmmVN = ts => new Date(ts).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit' });
+const dayVN = ts => new Date(ts).toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit' });
+async function recentView(card, vh = '') {
+  const body = $('#rc-body', card), sub = $('#rc-sub', card);
+  const st = { before: 0, vh, lastDay: '' };
+  sub.innerHTML = vh ? `Người xem <b>${esc(vLabel(vh))}</b>: mọi lượt xem, mới nhất trước. <button class="btn link" id="rc-all" type="button">Xem tất cả người xem</button>` : 'Từng lượt xem, mới nhất trước. Bấm mã người xem để xem người đó đã xem gì.';
+  if (vh) $('#rc-all', card).onclick = () => recentView(card, '');
+  body.innerHTML = '<ul class="rc"></ul><div class="rc-foot"></div>';
+  const list = $('.rc', body), foot = $('.rc-foot', body);
+  const load = async () => {
+    foot.innerHTML = '<div class="empty sm">Đang tải…</div>';
+    let d;
+    try { d = await api(`stats/recent?before=${st.before}${st.vh ? `&vh=${st.vh}` : ''}`); } catch (err) { foot.innerHTML = `<div class="alert bad">${esc(err.message)}</div>`; return; }
+    if (d.off) { foot.innerHTML = ''; return; }
+    if (!d.items.length && !st.before) { foot.innerHTML = '<div class="empty sm">Chưa có lượt xem nào.</div>'; return; }
+    let html = '';
+    for (const r of d.items) {
+      const day = dayVN(r.ts);
+      if (day !== st.lastDay) { st.lastDay = day; html += `<li class="rc-day">${day === dayVN(Date.now()) ? 'Hôm nay' : day === dayVN(Date.now() - 864e5) ? 'Hôm qua' : `Ngày ${day}`}</li>`; }
+      const v = d.viewers[r.vh] || {};
+      const place = [r.city, r.country && r.country !== 'VN' ? countryName(r.country) : ''].filter(Boolean).join(', ') || (r.country ? countryName(r.country) : '');
+      const device = [r.dev, r.br, r.os].filter(Boolean).join(' · ');
+      html += `<li class="rc-row"><span class="rc-t">${hhmmVN(r.ts)}</span><div class="rc-m">
+        <a class="rc-p" href="${esc(r.path)}" target="_blank" rel="noopener">${esc(pageName(r.path))}</a>
+        <div class="rc-tags">${st.vh ? '' : `<button type="button" class="rc-v" data-vh="${esc(r.vh)}" title="Xem mọi lượt của người này">${esc(vLabel(r.vh))}${v.n > 1 ? ` · ${v.n} lượt` : ''}</button>`}<span class="pill ${r.ret ? '' : 'good'}">${r.ret ? 'Quay lại' : 'Mới'}</span>${r.ent ? `<span class="pill">Vào từ ${esc(r.src || 'gõ thẳng')}</span>` : ''}</div>
+        <div class="rc-d muted">${[place, device, r.dur ? `xem ${dur(r.dur)}` : ''].filter(Boolean).map(esc).join(' · ')}</div>
+      </div></li>`;
+    }
+    list.insertAdjacentHTML('beforeend', html);
+    if (d.items.length) st.before = d.items[d.items.length - 1].ts;
+    foot.innerHTML = d.more ? '<button class="btn rc-more" type="button">Xem thêm</button>' : '<div class="empty sm">Hết.</div>';
+    if (d.more) $('.rc-more', foot).onclick = load;
+    $$('.rc-v', list).forEach(b => { b.onclick = () => { recentView(card, b.dataset.vh); card.scrollIntoView({ block: 'start' }); }; });
+  };
+  await load();
 }

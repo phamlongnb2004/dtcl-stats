@@ -1845,12 +1845,19 @@ function frame() {
 // ---------- ĐẾM LƯỢT XEM (của chính web, không cookie, không bên thứ ba; tôn trọng "Do Not Track")
 // Chỉ gửi: đường dẫn trang, trang giới thiệu (lần đầu), utm_source, độ rộng màn hình, ngôn ngữ, đã từng ghé chưa. Không gửi gì để nhận ra bạn.
 const TRK = { id: null, path: '', t0: 0, vis: 0, first: true };
-const trkOff = () => navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.globalPrivacyControl === true || !/^https?:$/.test(location.protocol) || /^\/admin/.test(location.pathname);
+const trkStore = (k, v) => { try { if (v !== undefined) localStorage.setItem(k, v); return localStorage.getItem(k); } catch { return null; } };
+// mã ngẫu nhiên của máy này (không phải cookie, không chứa thông tin gì về bạn); xoá dữ liệu trình duyệt là mất
+function trkVid() {
+  let v = trkStore('mcv_vid');
+  if (!/^[a-f0-9]{16,32}$/.test(v || '')) { const a = new Uint8Array(12); crypto.getRandomValues(a); v = trkStore('mcv_vid', [...a].map(x => x.toString(16).padStart(2, '0')).join('')); }
+  return v || '';
+}
+const trkOff = () => trkStore('mcv_admin') === '1' || navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.globalPrivacyControl === true || !/^https?:$/.test(location.protocol) || /^\/admin/.test(location.pathname);
 function trkLeave() {
   if (!TRK.id) return;
   const ms = TRK.vis + (document.visibilityState === 'visible' ? performance.now() - TRK.t0 : 0);
   if (ms < 1000) return;
-  const body = JSON.stringify({ id: TRK.id, d: Math.round(ms / 1000) });
+  const body = JSON.stringify({ id: TRK.id, d: Math.round(ms / 1000), v: trkVid() });
   try { navigator.sendBeacon('/api/hit/leave', new Blob([body], { type: 'text/plain' })); } catch { /* bỏ qua */ }
 }
 function track() {
@@ -1864,11 +1871,11 @@ function track() {
     if (!sessionStorage.getItem('mcv_s')) { ent = true; sessionStorage.setItem('mcv_s', '1'); }
   } catch { /* trình duyệt chặn bộ nhớ */ }
   const u = new URL(location.href);
-  const data = { p: location.pathname, r: TRK.first ? document.referrer : '', u: TRK.first ? u.searchParams.get('utm_source') || '' : '', w: screen.width || innerWidth, l: (navigator.language || '').slice(0, 12), ret, ent };
+  const data = { v: trkVid(), p: location.pathname, r: TRK.first ? document.referrer : '', u: TRK.first ? u.searchParams.get('utm_source') || '' : '', w: screen.width || innerWidth, l: (navigator.language || '').slice(0, 12), ret, ent };
   TRK.first = false;
   const path = TRK.path;
   fetch('/api/hit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data), keepalive: true })
-    .then(r => (r.ok ? r.json() : null)).then(j => { if (j?.id && TRK.path === path) TRK.id = j.id; }).catch(() => {});
+    .then(r => (r.ok || r.status === 202 ? r.json() : null)).then(j => { if (j?.admin) trkStore('mcv_admin', '1'); if (j?.id && TRK.path === path) TRK.id = j.id; }).catch(() => {});
 }
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') { TRK.vis += performance.now() - TRK.t0; trkLeave(); } else TRK.t0 = performance.now();
