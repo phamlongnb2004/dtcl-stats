@@ -50,7 +50,7 @@ async function adminContent() {
     try {
       const r = await fetch(`${config.siteUrl}/api/live`, { signal: AbortSignal.timeout(8000) });
       const j = r.ok && (r.headers.get('content-type') || '').includes('json') ? await r.json() : null;
-      if (j && Array.isArray(j.posts)) { fs.writeFileSync(cache, JSON.stringify({ posts: j.posts, pages: j.pages || [] })); return j; }
+      if (j && Array.isArray(j.posts)) { fs.writeFileSync(cache, JSON.stringify({ posts: j.posts, pages: j.pages || [], guides: j.guides || {}, custom: j.custom || {}, hidden: j.site?.hidden || [] })); return j; }
     } catch { /* mạng lỗi → dùng bản lưu */ }
   }
   try { return JSON.parse(fs.readFileSync(cache, 'utf8')); } catch { return { posts: [], pages: [] }; }

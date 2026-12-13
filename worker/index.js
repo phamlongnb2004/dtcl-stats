@@ -5,6 +5,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { handleApi } from '../lib/admin-core.js';
 import { SiteData as Core } from '../lib/site-data.js';
+import { customRoutes, sitemapWithCustom, customCompPage } from '../lib/seo-live.js';
 
 export class SiteData extends DurableObject {
   constructor(ctx, env) {
@@ -43,9 +44,53 @@ const ADMIN_HEADERS = {
   'Strict-Transport-Security': 'max-age=31536000', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store',
 };
 
+// sitemap.xml và trang /comps/<id>/ của đội tự soạn: đọc KV (giữ 60 giây trong bộ nhớ) + chỉ mục nhỏ do lúc build tạo
+let seoCache = null;
+async function seoData(env, origin) {
+  if (seoCache && seoCache.until > Date.now()) return seoCache;
+  const asset = async p => { try { const r = await env.ASSETS.fetch(new Request(origin + p)); return r.ok ? await r.json() : null; } catch { return null; } };
+  const kv = async k => { try { return env.ADMIN_KV ? JSON.parse(await env.ADMIN_KV.get(k) || 'null') : null; } catch { return null; } };
+  const [lite, meta, custom, site, guides] = await Promise.all([asset('/data/seo-comps.json'), asset('/data/meta.json'), kv('custom'), kv('site'), kv('guides')]);
+  seoCache = { until: Date.now() + 60_000, lite: lite || {}, meta: meta || {}, routes: customRoutes({ custom: custom || {}, hidden: site?.hidden || [], guides: guides || {} }, lite || {}) };
+  return seoCache;
+}
+async function seoRoute(request, env, url) {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return null;
+  if (url.pathname === '/sitemap.xml') {
+    const res = await env.ASSETS.fetch(request);
+    if (!res.ok) return res;
+    const { routes } = await seoData(env, url.origin);
+    const out = new Response(sitemapWithCustom(await res.text(), routes), res);
+    out.headers.set('Content-Type', 'application/xml; charset=utf-8');
+    out.headers.set('Cache-Control', 'public, max-age=300');
+    out.headers.delete('Content-Length'); out.headers.delete('ETag');
+    return out;
+  }
+  const m = url.pathname.match(/^\/comps\/([a-z0-9-]{2,80})\/?$/);
+  if (!m) return null;
+  const d = await seoData(env, url.origin);
+  if ((d.lite.ids || []).includes(m[1]) || (d.lite.hero || []).includes(m[1])) return null;
+  const c = d.routes.find(r => r.id === m[1]);
+  if (!c) return null;
+  if (!url.pathname.endsWith('/')) return Response.redirect(`${url.origin}/comps/${c.id}/`, 301);
+  const res = await env.ASSETS.fetch(new Request(`${url.origin}/comps/`));
+  if (!res.ok) return null;
+  const html = customCompPage(await res.text(), d.meta, c);
+  if (!html) return null;
+  const out = new Response(html, res);
+  out.headers.set('Content-Type', 'text/html; charset=utf-8');
+  out.headers.set('Cache-Control', 'public, max-age=0, must-revalidate');
+  out.headers.delete('Content-Length'); out.headers.delete('ETag');
+  return out;
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname === '/sitemap.xml' || url.pathname.startsWith('/comps/')) {
+      const r = await seoRoute(request, env, url).catch(() => null);
+      return r || env.ASSETS.fetch(request);
+    }
     if (url.pathname === '/admin' || url.pathname.startsWith('/admin/')) {
       const res = await env.ASSETS.fetch(request);
       const out = new Response(res.body, res);

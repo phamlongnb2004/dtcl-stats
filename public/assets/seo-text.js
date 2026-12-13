@@ -24,7 +24,10 @@ export function seoText(meta = {}) {
     }),
     comp: c => ({
       title: T(`${c.name} – Đội Hình DTCL Mùa ${set} (${patch})`),
-      desc: `Đội hình ${c.name} DTCL mùa ${set}: hạng ${c.tier || '–'}${st(c)}, trang bị và cách xếp tướng.`,
+      // Đội do ban biên tập soạn (không có số liệu trận): nêu tên tướng thay cho vị trí TB / top 4
+      desc: c.editor
+        ? `Đội hình ${c.name} DTCL mùa ${set} do ban biên tập soạn: ${(c.units || []).slice(0, 6).map(u => u.name).join(', ')}. Cách lên đồ, xếp tướng và lối chơi.`
+        : `Đội hình ${c.name} DTCL mùa ${set}: hạng ${c.tier || '–'}${st(c)}, trang bị và cách xếp tướng.`,
       h1: c.name,
     }),
     units: () => ({

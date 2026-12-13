@@ -18,8 +18,9 @@ directory = "./public"
 binding = "ASSETS"
 # /units/ahri/, /comps/... đều trả index.html để app tự định tuyến
 not_found_handling = "single-page-application"
-# chỉ /api/* chạy qua Worker; mọi trang và file khác phục vụ thẳng như web tĩnh
-run_worker_first = ["/api/*", "/admin", "/admin/*"]
+# /api/*, admin, sitemap.xml và /comps/* chạy qua Worker (đội tự soạn trong admin có tiêu đề riêng và nằm trong sitemap);
+# mọi trang và file khác phục vụ thẳng như web tĩnh
+run_worker_first = ["/api/*", "/admin", "/admin/*", "/sitemap.xml", "/comps/*"]
 
 # Kho lưu nội dung trang admin. 7-CAI-DAT-TRANG-ADMIN.bat tự tạo và điền dòng dưới.
 # (Mật khẩu KHÔNG để ở đây — nó nằm trong Cloudflare secret.)

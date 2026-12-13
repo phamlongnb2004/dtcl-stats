@@ -40,6 +40,27 @@ export async function buildSeo() {
   add('/', S.home(), list(comps.slice(0, 20), c => `/comps/${c.id}/`, c => `${c.tier || ''} · ${c.name}`));
   add('/comps/', S.comps(), list(comps, c => `/comps/${c.id}/`, c => `${c.tier || ''} · ${c.name}`));
   for (const c of comps) add(`/comps/${c.id}/`, S.comp(c), `<p>${esc(c.units.map(u => u.name).join(', '))}</p>`);
+  // Đội hình lõi riêng của tướng (content/hero-comps.json) — cùng cách đặt đường dẫn như app.js.
+  // Đội tự soạn trong admin thì Worker tự thêm vào sitemap.xml và tự in tiêu đề (đổi trong admin không cần build lại).
+  const admin = (() => { try { return JSON.parse(fs.readFileSync(path.join(paths.data, 'admin-posts.json'), 'utf8')); } catch { return {}; } })();
+  const guides = admin.guides || {}, hidden = new Set(admin.hidden || []);
+  const heroFile = readJson('hero-comps.json', null);
+  const unitName = Object.fromEntries(units.map(u => [u.id, u.name]));
+  const usedIds = new Set(comps.map(c => c.id)), heroIds = [];
+  for (const c of Object.values(admin.custom || {})) if (c?.id) usedIds.add(usedIds.has(c.id) ? `${c.id}-bien-tap` : c.id);
+  for (const a of augments) {
+    const m = String(a.id).match(/^DA_([A-Za-z]+\d+)_HeroAugment$/i);
+    const h = m && heroFile?.comps?.[`da_${m[1].toLowerCase()}`];
+    if (!h?.id || Object.values(guides).some(g => g?.coreAug === a.id)) continue;
+    const names = (h.units || []).map(u => unitName[u.id]).filter(Boolean);
+    if (names.length < 3) continue;
+    const id = usedIds.has(h.id) ? `${h.id}-loi` : h.id;
+    usedIds.add(id);
+    if (hidden.has(id)) continue;
+    heroIds.push(id);
+    const c = { id, name: guides[`hero|${a.id}`]?.name || h.name, tier: h.tier, editor: true, units: names.map(name => ({ name })) };
+    routes.push({ url: `/comps/${id}/`, ...S.comp(c), body: `<p>${esc(names.join(', '))}</p>`, lastmod: heroFile.updated || null });
+  }
   add('/units/', S.units(), list(units, u => `/units/${u.slug}/`, u => `${u.tier || ''} · ${u.name}`));
   for (const u of units) add(`/units/${u.slug}/`, S.unit(u), `<p>${esc((u.traits || []).map(t => t.name).join(', '))}</p>`);
   add('/items/', S.items(), list(items, i => `/items/${i.slug}/`, i => i.name));
@@ -90,6 +111,8 @@ export async function buildSeo() {
     if (rel !== 'index.html') written.push(rel);
   }
   fs.writeFileSync(MANIFEST, JSON.stringify(written));
+  // Cho Worker: in tiêu đề và đưa vào sitemap.xml các đội tự soạn trong admin mà không cần build lại
+  fs.writeFileSync(path.join(paths.out, 'seo-comps.json'), JSON.stringify({ ids: comps.map(c => c.id), hero: heroIds, units: unitName }));
   // xoá thư mục rỗng còn sót
   for (const d of ['comps', 'units', 'items', 'traits', 'category', 'augments', 'team-builder', 'mo-khoa-tuong']) {
     const dir = path.join(paths.public, d);
@@ -101,7 +124,7 @@ export async function buildSeo() {
   const sm = path.join(paths.public, 'sitemap.xml');
   if (site) {
     const today = new Date(meta.updatedAt || Date.now()).toISOString().slice(0, 10);
-    fs.writeFileSync(sm, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${routes.map(r => `  <url><loc>${esc(site + r.url)}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`);
+    fs.writeFileSync(sm, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${routes.map(r => `  <url><loc>${esc(site + r.url)}</loc><lastmod>${/^\d{4}-\d\d-\d\d/.test(r.lastmod || '') ? r.lastmod.slice(0, 10) : today}</lastmod></url>`).join('\n')}\n</urlset>\n`);
   } else fs.rmSync(sm, { force: true });
   const riot = path.join(paths.public, 'riot.txt');
   if (config.riotVerification) fs.writeFileSync(riot, config.riotVerification); else fs.rmSync(riot, { force: true });
