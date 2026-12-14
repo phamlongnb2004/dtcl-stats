@@ -230,6 +230,27 @@ function compCard(c) {
   </a>`;
 }
 
+
+// ---------- Nhóm Zalo: link đặt ở admin → Chân trang & mùa (ô Zalo); mã QR vẽ ngay trên trình duyệt từ link
+const zaloLink = () => { const z = D.site?.social?.zalo || ''; return /^https:\/\/(www\.)?zalo\.me\//.test(z) ? z : ''; };
+async function qrInto(el, text) {
+  try {
+    const { default: qrcode } = await import('/assets/vendor/qrcode.js');
+    const qr = qrcode(0, 'M'); qr.addData(text); qr.make();
+    el.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true, alt: 'Mã QR nhóm Zalo' });
+  } catch { el.remove(); }
+}
+function zaloBand() {
+  const z = zaloLink(); if (!z) return '';
+  setTimeout(() => $$('[data-qr]').forEach(el => qrInto(el, el.dataset.qr)));
+  return `<section class="zalo-band">
+    <div class="zb-text"><span class="zb-kicker">Cộng đồng MetaCoVN</span><h2>Vào nhóm Zalo nhận meta mỗi bản mới</h2>
+      <p>Báo tier list ngay ngày ra bản, hỏi đáp đội hình, lên đồ với người chơi cùng rank. Miễn phí.</p>
+      <a class="btn primary" href="${esc(z)}" target="_blank" rel="noopener">Vào nhóm Zalo</a></div>
+    <figure class="zb-qr"><div data-qr="${esc(z)}" aria-label="Mã QR nhóm Zalo"></div><figcaption>Quét bằng Zalo</figcaption></figure>
+  </section>`;
+}
+
 // Lọc tier list trang chủ theo lối chơi / độ khó
 function tierFilter() {
   const bar = $('.tl-filter'); if (!bar) return;
@@ -363,6 +384,7 @@ function pageHome() {
   <div class="sec-head"><h2>Bài Viết Mới</h2><a href="/category/${slug(posts[0]?.category || 'tin-tuc')}/">Xem thêm bài viết ›</a></div>
   ${posts.length ? `<div class="post-grid">${postCard(posts[0], true)}<div class="post-side">${posts.slice(1).map(p => postCard(p)).join('')}</div></div>` : '<div class="panel">Chưa có bài viết</div>'}
 
+  ${zaloBand()}
   <div class="sec-head"><h2>Công Cụ</h2></div>
   <div class="tool-cards">
     <a class="tool-card" href="/team-builder/"><span class="tc-ic">${(() => { const u = by.unit[top3[0]?.carry]; return u ? img(u.icon, u.name) : ''; })()}</span><b>Team Builder</b><span>Xếp đội hình trên bàn cờ, xem tộc hệ, copy mã dán vào game.</span></a>

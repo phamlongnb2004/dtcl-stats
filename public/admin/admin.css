@@ -760,3 +760,7 @@ tr.muted td{opacity:.6}
 .cmdk-list p{padding:14px;margin:0}
 .cmdk-foot{border-top:1px solid var(--line);padding:7px 14px;font-size:11.5px;color:var(--muted)}
 @media (max-width:760px){.cmdk-btn{display:none}}
+.zl-box{display:flex;gap:16px;align-items:center;margin-top:12px;padding:12px;border:1px solid var(--line2);border-radius:10px;background:var(--panel2)}
+.zl-box[hidden]{display:none}
+.zl-qr{width:120px;height:120px;background:#fff;border-radius:8px;padding:4px;flex:none}.zl-qr svg{width:100%;height:100%;display:block}
+.zl-box b{color:var(--white)}.zl-box p{margin:4px 0 10px;font-size:12.5px}

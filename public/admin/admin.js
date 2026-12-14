@@ -373,9 +373,38 @@ function footerView(el) {
       <label class="field"><span>Tên mùa</span><input class="input" name="seasonName" maxlength="60" value="${esc(S.site.seasonName || '')}" placeholder="${esc(S.meta.seasonName || 'Ví dụ: Nhạc Hội Muôn Màu')}"><small>Để trống thì dùng tên có sẵn theo số mùa (${esc(S.meta.seasonName || 'chưa có')}).</small></label></div>
     <div class="card-h"><h2>Mạng xã hội ở chân trang</h2></div><div class="card-b form">
       ${NETS.map(([k, l, ph]) => `<label class="field"><span>${l}</span><input class="input" name="${k}" maxlength="200" value="${esc(so[k] || '')}" placeholder="${ph}"></label>`).join('')}
-      <small class="muted">Để trống mạng nào thì không hiện biểu tượng đó. Email liên hệ lấy từ .env (CONTACT_EMAIL).</small></div>
+      <small class="muted">Để trống mạng nào thì không hiện biểu tượng đó. Email liên hệ lấy từ .env (CONTACT_EMAIL).</small>
+      <div class="zl-box" id="zl-box" hidden><div class="zl-qr" id="zl-qr"></div><div><b>Mã QR nhóm Zalo</b><p class="muted">Có link Zalo thì trang chủ hiện khung "Vào nhóm Zalo" kèm mã QR này (máy tính) và nút bấm (điện thoại). Tải ảnh để đăng Facebook, TikTok hoặc in ra.</p><button type="button" class="btn" id="zl-dl">Tải ảnh mã QR</button></div></div></div>
     <div class="card-f"><button class="btn primary">Lưu</button></div></form>`;
   const f = $('#f-foot');
+  const zl = async () => {
+    const z = f.zalo.value.trim(), box = $('#zl-box');
+    if (!/^https:\/\/(www\.)?zalo\.me\/.+/.test(z)) { box.hidden = true; return; }
+    try {
+      const { default: qrcode } = await import('/assets/vendor/qrcode.js');
+      const qr = qrcode(0, 'M'); qr.addData(z); qr.make();
+      $('#zl-qr').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+      box.hidden = false;
+      $('#zl-dl').onclick = () => {
+        const n = qr.getModuleCount(), cell = Math.floor(720 / (n + 4)), side = cell * (n + 4), W = side + 120, H = side + 260;
+        const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+        const c = cv.getContext('2d');
+        c.fillStyle = '#121110'; c.fillRect(0, 0, W, H);
+        c.fillStyle = '#0068ff'; c.fillRect(0, 0, W, 10);
+        c.fillStyle = '#f6f3ee'; c.font = '800 46px "Be Vietnam Pro", "Segoe UI", sans-serif'; c.textAlign = 'center';
+        c.fillText('Nhóm Zalo MetaCoVN', W / 2, 92);
+        c.fillStyle = '#fff'; c.fillRect(60, 130, side, side);
+        c.fillStyle = '#000';
+        for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (qr.isDark(r, k)) c.fillRect(60 + (k + 2) * cell, 130 + (r + 2) * cell, cell, cell);
+        c.fillStyle = '#a8a196'; c.font = '500 30px "Be Vietnam Pro", "Segoe UI", sans-serif';
+        c.fillText('Quét bằng Zalo để nhận meta ĐTCL mỗi bản mới', W / 2, 130 + side + 60);
+        c.fillStyle = '#f0b23e'; c.font = '700 30px "Be Vietnam Pro", "Segoe UI", sans-serif';
+        c.fillText('metacovn.com', W / 2, 130 + side + 106);
+        cv.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'ma-qr-nhom-zalo-metacovn.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, 'image/png');
+      };
+    } catch { box.hidden = true; }
+  };
+  f.zalo.addEventListener('input', zl); zl();
   f.onsubmit = e => { e.preventDefault(); busy($('button.primary', f), async () => {
     const social = Object.fromEntries(NETS.map(([k]) => [k, f[k].value.trim()]).filter(([, v]) => v));
     const bad = Object.keys(social).find(k => !/^https:\/\//.test(social[k]));
