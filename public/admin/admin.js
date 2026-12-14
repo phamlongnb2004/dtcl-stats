@@ -313,14 +313,14 @@ const N_TPL = (so = {}) => [
   ['Bài viết mới', { tone: 'gold', icon: 'news', freq: 'once', title: 'Bài mới: 5 đội hình leo rank dễ nhất', text: 'Tổng hợp những đội hình dễ chơi, ít tranh tướng và đang có tỉ lệ top 4 cao trên máy chủ VN2.', btn: 'Đọc ngay', href: '/doi-hinh-leo-rank-19-1c/' }],
   ['Sự kiện, quà tặng', { tone: 'green', icon: 'gift', freq: 'visit', title: 'Minigame tuần này: đoán đội hình top 1', text: 'Bình luận đội hình bạn nghĩ sẽ mạnh nhất tuần này. Người đoán đúng sớm nhất nhận quà từ MetaCoVN.', btn: 'Xem thể lệ', href: 'https://facebook.com/ten-fanpage' }],
   ['Giải đấu', { tone: 'gold', icon: 'trophy', freq: 'visit', title: 'Giải DTCL cộng đồng MetaCoVN', text: 'Đăng ký theo nhóm 8 người, đánh vào tối thứ Bảy. Còn ít suất, đăng ký sớm để giữ chỗ.', btn: 'Đăng ký tham gia', href: 'https://forms.gle/ma-form' }],
-  ['Ủng hộ từ thiện', { tone: 'red', icon: 'zalo', freq: 'day', title: 'Vào nhóm Zalo, cùng MetaCoVN làm việc tốt', text: 'Tháng này, mỗi lượt bấm vào nhóm Zalo là MetaCoVN tự bỏ thêm một khoản ủng hộ Mặt trận Tổ quốc Việt Nam. Tiến độ cập nhật ngay bên dưới.', btn: 'Vào nhóm Zalo', href: so.zalo || 'https://zalo.me/g/ma-nhom-cua-ban', pledge: true }],
+  ['Ủng hộ từ thiện', { tone: 'gold', icon: 'zalo', freq: 'day', title: 'Cùng MetaCoVN gửi chút ấm áp', text: 'Tháng này, mỗi bạn bấm vào nhóm Zalo là MetaCoVN góp thêm một phần ủng hộ Mặt trận Tổ quốc Việt Nam. Cảm ơn bạn đã cùng chung tay!', btn: 'Vào nhóm Zalo', href: so.zalo || 'https://zalo.me/g/ma-nhom-cua-ban', pledge: true }],
   ['Bảo trì web', { tone: 'red', icon: 'tool', freq: 'day', title: 'Web đang cập nhật số liệu', text: 'Từ 23:00 đến 23:30 tối nay, số liệu có thể hiện chưa đủ trong lúc web lấy trận mới. Bạn vẫn xem đội hình bình thường.', btn: '', href: '' }],
 ];
 const N_PL_SRC = { auto: ['Tự đếm lượt bấm nút', 'Mỗi người bấm nút chính tính 1 lần, máy admin không tính'], manual: ['Nhập tay số thật', 'Bạn tự xem số người theo dõi / vào nhóm rồi nhập vào'] };
 const lastDay = () => { const d = new Date(); const e = new Date(d.getFullYear(), d.getMonth() + 1, 0); return `${e.getFullYear()}-${String(e.getMonth() + 1).padStart(2, '0')}-${String(e.getDate()).padStart(2, '0')}`; };
 const vnd = x => `${Math.round(x || 0).toLocaleString('vi-VN')}đ`;
 const plLine = (n, counts) => { const p = n.pledge; if (!p) return ''; const c = p.source === 'manual' ? p.manual : counts?.[n.id]; const k = Math.min(c || 0, p.goal);
-  return `<span class="nt-mini pl">♥ ${c == null ? '…' : c.toLocaleString('vi-VN')}/${p.goal.toLocaleString('vi-VN')} ${p.source === 'manual' ? esc(p.unit) : 'lượt bấm'} · <em>${vnd(k * p.per)}</em> · chuyển ${p.pay.split('-').reverse().join('/')}</span>`; };
+  return `<span class="nt-mini pl">♥ ${c == null ? '…' : c.toLocaleString('vi-VN')}/${p.goal.toLocaleString('vi-VN')} ${p.source === 'manual' ? esc(p.unit) : 'lượt bấm'} · <em>${vnd(k * p.per)}</em> · chuyển ${p.pay.split('-').reverse().join('/')}${p.imgs?.length ? ` · ${p.imgs.length} ảnh chứng từ` : ''}</span>`; };
 const N_FREQ = { once: ['Một lần', 'Mỗi máy chỉ thấy một lần'], day: ['Mỗi ngày', 'Mỗi ngày hiện lại một lần'], visit: ['Mỗi lần mở web', 'Tới khi người xem tick “Không hiện lại”'] };
 const N_TONE = { gold: ['Vàng', '#f0b23e'], blue: ['Xanh', '#6cc7ff'], green: ['Lục', '#5ee39a'], red: ['Đỏ', '#C1272C'] };
 const N_PAGES = { home: 'Trang chủ', comps: 'Đội hình', units: 'Tướng', items: 'Trang bị', augments: 'Lõi', traits: 'Tộc hệ', posts: 'Bài viết', tools: 'Công cụ' };
@@ -353,6 +353,7 @@ async function notice(el) {
   try { st.ev = (await api('stats/notices')).stats || {}; } catch { st.ev = {}; }
   const draw = () => {
     const ed = { title: '', img: '', freq: 'once', ...(S.nEdit || { kind: 'bar', tone: 'gold', text: '', btn: '', href: '', start: null, end: null, pages: [], closable: true }) };
+    let plImgs = [...(ed.pledge?.imgs || [])];
     const pl = { per: 1000, goal: 1000, cause: 'Mặt trận Tổ quốc Việt Nam', pay: lastDay(), source: 'auto', unit: '', manual: 0, proof: '', ...(ed.pledge || {}) };
     const legacy = S.site.announcement;
     el.innerHTML = `<div class="nt-grid">
@@ -376,7 +377,11 @@ async function notice(el) {
                   <label class="field"><span>Mục tiêu (số lượt)</span><input class="input" type="number" inputmode="numeric" name="plGoal" min="1" value="${pl.goal}"><small id="nt-pl-sum"></small></label></div>
                 <label class="field"><span>Ủng hộ cho</span><input class="input" name="plCause" maxlength="120" value="${esc(pl.cause)}"></label>
                 <div class="row2"><label class="field"><span>Ngày chuyển tiền</span><input class="input" type="date" name="plPay" value="${esc(pl.pay)}"><small>Mặc định: ngày cuối tháng này</small></label>
-                  <label class="field"><span>Link chứng từ (sau khi chuyển)</span><input class="input" name="plProof" maxlength="300" value="${esc(pl.proof)}" placeholder="https://… ảnh sao kê, bài đăng"><small>Không bắt buộc. Có link thì người xem bấm được.</small></label></div>
+                  <label class="field"><span>Link bài đăng chứng từ (không bắt buộc)</span><input class="input" name="plProof" maxlength="300" value="${esc(pl.proof)}" placeholder="https://facebook.com/… bài đăng sao kê"><small>Ví dụ bài đăng trên fanpage. Có thể bỏ trống.</small></label></div>
+                <div class="field"><span>Ảnh chứng từ chuyển khoản</span>
+                  <div class="nt-plimgs" id="nt-plimgs"></div>
+                  <div class="cover-acts"><label class="btn" id="nt-plimg-pick">+ Thêm ảnh chứng từ<input type="file" id="nt-plimg-file" accept="image/png,image/jpeg,image/webp" multiple hidden></label></div>
+                  <small>Chụp màn hình giao dịch trong app ngân hàng rồi tải lên, chọn được nhiều ảnh một lúc (tối đa 12). Nhớ che số tài khoản, số dư của bạn trước khi tải. Có ảnh thì người xem thấy nút “Xem chứng từ chuyển khoản”.</small></div>
                 <div class="field"><span>Đếm theo</span><div class="nt-kinds two">${Object.entries(N_PL_SRC).map(([k, [t, d]]) => `<label class="nt-kind"><input type="radio" name="plSrc" value="${k}" ${pl.source === k ? 'checked' : ''}><b>${t}</b><small>${d}</small></label>`).join('')}</div></div>
                 <div class="row2" id="nt-pl-man" ${pl.source === 'manual' ? '' : 'hidden'}><label class="field"><span>Đếm cái gì</span><input class="input" name="plUnit" maxlength="40" value="${esc(pl.unit)}" placeholder="người vào nhóm Zalo"></label>
                   <label class="field"><span>Số hiện tại</span><input class="input" type="number" inputmode="numeric" name="plMan" min="0" value="${pl.manual || 0}"><small>Sửa số này mỗi khi bạn xem lại Zalo / Facebook</small></label></div>
@@ -415,12 +420,12 @@ async function notice(el) {
       start: f.start.value ? new Date(f.start.value).toISOString() : null, end: endMode === 'at' && f.end.value ? new Date(f.end.value).toISOString() : null,
       pages: f.allp.checked ? [] : $$('input[name=pg]:checked', f).map(x => x.value), closable: f.kind.value === 'popup' ? true : f.closable.checked,
       title: f.title.value.trim(), img: f.img.value, freq: f.freq.value || 'once', icon: f.icon.value || '',
-      pledge: f.kind.value === 'popup' && f.plOn.checked ? { on: true, per: +f.plPer.value, goal: +f.plGoal.value, cause: f.plCause.value.trim(), pay: f.plPay.value, source: f.plSrc.value || 'auto', unit: f.plUnit.value.trim(), manual: +f.plMan.value || 0, proof: f.plProof.value.trim() } : null,
+      pledge: f.kind.value === 'popup' && f.plOn.checked ? { on: true, per: +f.plPer.value, goal: +f.plGoal.value, cause: f.plCause.value.trim(), pay: f.plPay.value, source: f.plSrc.value || 'auto', unit: f.plUnit.value.trim(), manual: +f.plMan.value || 0, proof: f.plProof.value.trim(), imgs: plImgs } : null,
     });
     // tiến độ hiện tại để xem trước: số thật nếu đang sửa thông báo đã có
     const plNow = v => v.pledge.source === 'manual' ? v.pledge.manual : (ed.pledge?.source === 'auto' ? st.counts?.[ed.id] || 0 : 0);
     const plBox = v => { const p = v.pledge; if (!p) return ''; const c = plNow(v), g = Math.max(1, p.goal || 1), k = Math.min(c, g), auto = p.source !== 'manual';
-      return `<div class="pl"><div class="pl-h">♥ ${auto ? `Mỗi lượt bấm “${esc(v.btn || 'nút chính')}”` : `Mỗi ${esc(p.unit || '…')}`}, MetaCoVN ủng hộ <b>${vnd(p.per)}</b> cho <b>${esc(p.cause || '…')}</b></div><div class="pl-bar"><i style="width:${Math.min(100, c * 100 / g)}%"></i></div><div class="pl-n"><span><b>${c.toLocaleString('vi-VN')}</b> / ${g.toLocaleString('vi-VN')} ${auto ? 'lượt bấm' : esc(p.unit)}</span><span><b>${vnd(k * p.per)}</b> / ${vnd(g * p.per)}</span></div><small>Tiền do MetaCoVN tự bỏ ra, chuyển vào ngày ${(p.pay || '').split('-').reverse().join('/')}.${auto ? ' Mỗi người chỉ tính 1 lần.' : ''}</small></div>`; };
+      return `<div class="pl"><div class="pl-h">♥ ${auto ? `Mỗi lượt bấm “${esc(v.btn || 'nút chính')}”` : `Mỗi ${esc(p.unit || '…')}`}, MetaCoVN ủng hộ <b>${vnd(p.per)}</b> cho <b>${esc(p.cause || '…')}</b></div><div class="pl-bar"><i style="width:${Math.min(100, c * 100 / g)}%"></i></div><div class="pl-n"><span><b>${c.toLocaleString('vi-VN')}</b> / ${g.toLocaleString('vi-VN')} ${auto ? 'lượt bấm' : esc(p.unit)}</span><span><b>${vnd(k * p.per)}</b> / ${vnd(g * p.per)}</span></div><small>Tiền do MetaCoVN tự bỏ ra, chuyển vào ngày ${(p.pay || '').split('-').reverse().join('/')}.${auto ? ' Mỗi người chỉ tính 1 lần.' : ''}</small>${p.imgs?.length || p.proof ? `<div class="pl-proof">🧾 Xem chứng từ chuyển khoản${p.imgs?.length ? ` · ${p.imgs.length} ảnh` : ''}</div>` : ''}</div>`; };
     const plForm = v => {
       $('#nt-pl-f').hidden = !f.plOn.checked;
       const src = f.plSrc.value || 'auto'; $('#nt-pl-man').hidden = src !== 'manual';
@@ -438,6 +443,16 @@ async function notice(el) {
       $('#nt-pv').innerHTML = big ? `<div class="nt-pv-stage"><div class="nt-pv-big" style="--c:${c}"><em class="x">✕</em>${v.img ? `<img src="${esc(v.img)}" alt="">` : NT_ICON[v.icon] ? `<div class="hero${NT_BRAND.has(v.icon) ? ' brand' : ''}"><span>${NT_ICON[v.icon]}</span></div>` : ''}<div class="b"><span class="tag">Thông báo</span><b>${esc(v.title || 'Thông báo từ MetaCoVN')}</b><p>${esc(v.text || 'Nội dung thông báo')}</p>${plBox(v)}<div class="acts">${v.btn && v.href ? `<a>${esc(v.btn)}</a>` : ''}<span>${v.btn && v.href ? 'Để sau' : 'Đã hiểu'}</span></div>${v.freq === 'once' ? '' : '<small>☐ Không hiện lại thông báo này</small>'}</div></div></div>`
         : `<div class="nt-pv ${v.kind}" style="--c:${c}"><i>!</i><span>${esc(v.text || 'Nội dung thông báo')}</span>${v.btn && v.href ? `<a>${esc(v.btn)} →</a>` : ''}${v.closable ? '<em>✕</em>' : ''}</div>`;
     };
+    const plImgDraw = () => {
+      $('#nt-plimgs').innerHTML = plImgs.length ? plImgs.map((u, i) => `<figure><img src="${esc(u)}" alt="Chứng từ ${i + 1}"><button type="button" data-plx="${i}" aria-label="Bỏ ảnh ${i + 1}">✕</button><figcaption>${i + 1}</figcaption></figure>`).join('') : '<em>Chưa có ảnh chứng từ</em>';
+      $$('[data-plx]').forEach(b => b.onclick = () => { plImgs.splice(+b.dataset.plx, 1); plImgDraw(); pv(); });
+      $('#nt-plimg-pick').hidden = plImgs.length >= 12;
+    };
+    $('#nt-plimg-file').onchange = async e => { const files = [...e.target.files].slice(0, 12 - plImgs.length); e.target.value = ''; if (!files.length) return;
+      const pick = $('#nt-plimg-pick'); pick.classList.add('busy'); let ok = 0;
+      for (const file of files) { try { const r = await uploadImage(file, { maxW: 1000 }); plImgs.push(r.url); ok++; plImgDraw(); } catch (err) { toast(err.message, true); } }
+      pick.classList.remove('busy'); pv(); if (ok) toast(`Đã tải ${ok} ảnh chứng từ. Bấm Lưu để người xem thấy.`); };
+    plImgDraw();
     const imgPv = () => { $('#nt-img-pv').innerHTML = f.img.value ? `<img src="${esc(f.img.value)}" alt="">` : '<em>Chưa có ảnh</em>'; $('#nt-img-clear').hidden = !f.img.value; pv(); };
     $('#nt-img-file').onchange = async e => { const file = e.target.files[0]; e.target.value = ''; if (!file) return; const pick = $('#nt-img-pick'); pick.classList.add('busy');
       try { const r = await uploadImage(file, { crop: [1120, 560] }); f.img.value = r.url; imgPv(); toast(`Đã tải ảnh (${r.kb} KB)`); } catch (err) { toast(err.message, true); } finally { pick.classList.remove('busy'); } };

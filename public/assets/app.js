@@ -2093,7 +2093,27 @@ function ntEv(n, e) {
 // Cam kết ủng hộ từ thiện theo lượt: hiện tiến độ thật (lượt bấm nút hoặc số chủ web nhập tay)
 const vnd = x => `${Math.round(x || 0).toLocaleString('vi-VN')}đ`;
 const ymdVN = s => String(s || '').split('-').reverse().join('/');
-const NT_HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.1C.9 8.6 2.9 4.5 6.8 4.5c2.2 0 3.7 1.2 5.2 3 1.5-1.8 3-3 5.2-3 3.9 0 5.9 4.1 4.4 7.4C19.5 16.4 12 21 12 21z"/></svg>';
+const NT_HEART = '<svg viewBox="0 0 24 24" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5"/></svg>';
+const NT_RECEIPT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/></svg>';
+// Khung xem ảnh chứng từ: bấm / vuốt qua lại, Esc để đóng (không đóng cửa sổ thông báo phía sau)
+function ntGallery(imgs, at = 0) {
+  const g = document.createElement('div'), last = document.activeElement;
+  g.className = 'nt-gal'; g.setAttribute('role', 'dialog'); g.setAttribute('aria-modal', 'true'); g.setAttribute('aria-label', 'Ảnh chứng từ chuyển khoản');
+  const many = imgs.length > 1;
+  g.innerHTML = `<div class="nt-gal-top"><span class="nt-gal-n"></span><button type="button" class="nt-gal-x" aria-label="Đóng ảnh">✕</button></div>
+    <div class="nt-gal-stage"><img alt="Ảnh chứng từ chuyển khoản"></div>
+    ${many ? '<button type="button" class="nt-gal-nav prev" aria-label="Ảnh trước">‹</button><button type="button" class="nt-gal-nav next" aria-label="Ảnh sau">›</button>' : ''}
+    ${many ? `<div class="nt-gal-dots">${imgs.map((_, i) => `<i data-i="${i}"></i>`).join('')}</div>` : ''}`;
+  const img = $('img', g);
+  const show = i => { at = (i + imgs.length) % imgs.length; img.src = imgs[at]; $('.nt-gal-n', g).textContent = `Chứng từ ${at + 1}/${imgs.length}`; g.querySelectorAll('.nt-gal-dots i').forEach((d, k) => d.classList.toggle('on', k === at)); };
+  const close = () => { g.remove(); window.removeEventListener('keydown', key, true); last?.focus?.(); };
+  const key = e => { if (e.key === 'Escape') { e.stopImmediatePropagation(); close(); } else if (many && e.key === 'ArrowRight') show(at + 1); else if (many && e.key === 'ArrowLeft') show(at - 1); };
+  window.addEventListener('keydown', key, true);
+  g.onclick = e => { e.stopPropagation(); const t = e.target; if (t.closest('.nt-gal-x') || t.classList.contains('nt-gal-stage')) close(); else if (t.closest('.prev')) show(at - 1); else if (t.closest('.next')) show(at + 1); else if (t.dataset.i) show(+t.dataset.i); };
+  let x0 = null; g.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+  g.addEventListener('touchend', e => { if (x0 == null || !many) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 45) show(at + (dx < 0 ? 1 : -1)); });
+  document.body.append(g); show(at); $('.nt-gal-x', g).focus({ preventScroll: true });
+}
 function ntPledgeNums(n) {
   const p = n.pledge, auto = p.source !== 'manual', c = p.count == null ? null : Math.max(0, p.count);
   return { p, auto, c, unit: auto ? 'lượt bấm' : p.unit, done: Math.min(c || 0, p.goal), pct: Math.min(100, (c || 0) * 100 / p.goal) };
@@ -2105,7 +2125,8 @@ function ntPledgeBox(n) {
     <div class="nt-pl-h">${NT_HEART}<span>${auto ? `Mỗi lượt bấm “${esc(n.btn)}”` : `Mỗi ${esc(p.unit)}`}, MetaCoVN ủng hộ <b>${vnd(p.per)}</b> cho <b>${esc(p.cause)}</b></span></div>
     <div class="nt-pl-bar" role="progressbar" aria-label="Tiến độ ủng hộ" aria-valuemin="0" aria-valuemax="${p.goal}" aria-valuenow="${done}"><i style="width:${pct}%"></i></div>
     <div class="nt-pl-n"><span><b>${c == null ? '…' : num(c)}</b> / ${num(p.goal)} ${esc(unit)}</span><span><b>${vnd(done * p.per)}</b> / ${vnd(p.goal * p.per)}</span></div>
-    <small>${c != null && c >= p.goal ? '<b>Đã đạt mục tiêu, cảm ơn bạn!</b> ' : ''}Tiền do MetaCoVN tự bỏ ra, chuyển vào ngày ${ymdVN(p.pay)}. ${auto ? 'Mỗi người chỉ tính 1 lần.' : p.at ? `Số liệu cập nhật ngày ${new Date(p.at).toLocaleDateString('vi-VN')}.` : ''}${p.proof ? ` <a href="${esc(p.proof)}" target="_blank" rel="noopener">Xem chứng từ chuyển khoản</a>` : ''}</small>
+    <small>${c != null && c >= p.goal ? '<b>Đã đạt mục tiêu, cảm ơn bạn!</b> ' : ''}Tiền do MetaCoVN tự bỏ ra, chuyển vào ngày ${ymdVN(p.pay)}. ${auto ? 'Mỗi người chỉ tính 1 lần.' : p.at ? `Số liệu cập nhật ngày ${new Date(p.at).toLocaleDateString('vi-VN')}.` : ''}</small>
+    ${p.imgs?.length || p.proof ? `<div class="nt-pl-proof">${p.imgs?.length ? `<button type="button" class="nt-pl-gal">${NT_RECEIPT}Xem chứng từ chuyển khoản <em>${p.imgs.length} ảnh</em></button>` : ''}${p.proof ? `<a href="${esc(p.proof)}" target="_blank" rel="noopener">${p.imgs?.length ? 'Bài đăng chứng từ ↗' : `${NT_RECEIPT}Xem chứng từ chuyển khoản ↗`}</a>` : ''}</div>` : ''}
   </div>`;
 }
 function ntPledgeLine(n) {
@@ -2136,7 +2157,7 @@ function ntPopShow(n) {
   const close = how => { ntEv(n, how); if ($('.nt-pop-never input', el)?.checked) { remember(); ntEv(n, 'never'); } el.remove(); document.documentElement.classList.remove('nt-lock'); document.removeEventListener('keydown', key); last?.focus?.(); };
   const key = e => { if (e.key === 'Escape') close('out'); };
   document.addEventListener('keydown', key);
-  el.onclick = e => { const t = e.target; if (t.closest('.nt-pl a')) return; if (t === el) close('out'); else if (t.closest('.nt-pop-x')) close('x'); else if (t.closest('.nt-pop-close')) close('later'); else if (t.closest('.nt-pop-go')) close('go'); };
+  el.onclick = e => { const t = e.target; if (t.closest('.nt-pl a')) return; if (t.closest('.nt-pl-gal')) { ntGallery(n.pledge.imgs); return; } if (t === el) close('out'); else if (t.closest('.nt-pop-x')) close('x'); else if (t.closest('.nt-pop-close')) close('later'); else if (t.closest('.nt-pop-go')) close('go'); };
   $('.nt-pop-card', el).focus({ preventScroll: true });
 }
 function bellItems() {
