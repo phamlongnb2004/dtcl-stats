@@ -18,7 +18,7 @@ export B2_BUCKET="${B2_BUCKET:-metacovn-saoluu}"
 if [ -z "${B2_KEY_ID:-}" ] || [ -z "${B2_APP_KEY:-}" ]; then
   echo "Thiếu B2_KEY_ID / B2_APP_KEY trong Cloudflare › Settings › Build › Variables and secrets" >&2; exit 1
 fi
-node scripts/restore.js
+node scripts/restore.js || { echo 'Tải bản sao lưu lỗi, thử lại sau 15 giây…'; sleep 15; node scripts/restore.js; }
 # Key Riot: ưu tiên key dán trong trang admin (Tự động cập nhật), không có thì dùng biến RIOT_API_KEY của build
 KV_KEY="$(node scripts/cf-kv.js riot-key 2>/tmp/kv.err || true)"
 if [ -n "$KV_KEY" ]; then export RIOT_API_KEY="$KV_KEY"; echo "Dùng key Riot dán trong trang admin"; else echo "Không lấy key từ admin: $(cat /tmp/kv.err 2>/dev/null)"; fi
