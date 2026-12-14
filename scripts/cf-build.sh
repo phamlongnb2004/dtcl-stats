@@ -19,12 +19,18 @@ if [ -z "${B2_KEY_ID:-}" ] || [ -z "${B2_APP_KEY:-}" ]; then
   echo "Thiếu B2_KEY_ID / B2_APP_KEY trong Cloudflare › Settings › Build › Variables and secrets" >&2; exit 1
 fi
 node scripts/restore.js
+# Key Riot: ưu tiên key dán trong trang admin (Tự động cập nhật), không có thì dùng biến RIOT_API_KEY của build
+KV_KEY="$(node scripts/cf-kv.js riot-key 2>/tmp/kv.err || true)"
+if [ -n "$KV_KEY" ]; then export RIOT_API_KEY="$KV_KEY"; echo "Dùng key Riot dán trong trang admin"; else echo "Không lấy key từ admin: $(cat /tmp/kv.err 2>/dev/null)"; fi
+unset KV_KEY
 if [ -n "${RIOT_API_KEY:-}" ]; then
   export MAX_PLAYERS="${MAX_PLAYERS:-900}" MATCHES_PER_PLAYER="${MATCHES_PER_PLAYER:-20}" COMPARE_MAX_PLAYERS="${COMPARE_MAX_PLAYERS:-100}" COMPARE_MATCHES_PER_PLAYER="${COMPARE_MATCHES_PER_PLAYER:-10}"
   export CRAWL_MINUTES="${CRAWL_MINUTES:-11}" CRAWL_SLICE="${CRAWL_SLICE:-300}"
   echo "=== Lấy trận mới (tối đa ${CRAWL_MINUTES} phút, ${CRAWL_SLICE} người/lần) ==="
   node scripts/crawl.js || echo "! Lấy trận lỗi (key Riot hết hạn?) → dùng trận đã có"
   node scripts/backup.js || true
+  # báo kết quả lấy trận cho trang admin
+  [ -f data/crawl-last.json ] && node scripts/cf-kv.js put auto:crawl data/crawl-last.json || true
 else
   echo "Chưa có RIOT_API_KEY → bỏ qua bước lấy trận, dùng trận trên B2"
 fi

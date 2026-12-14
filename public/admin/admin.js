@@ -113,13 +113,13 @@ const NAV = [
   ['Người xem', [['thong-ke', 'Thống kê truy cập', 'chart'], ['gop-y', 'Góp ý & báo cáo', 'inbox']]],
   ['Biên tập đội hình', [['tu-soan', 'Đội hình tự soạn', 'plus'], ['huong-dan', 'Hướng dẫn & lối chơi', 'doc'], ['vi-tri', 'Xếp vị trí', 'hex'], ['goi-y-loi', 'Gợi ý đội hình cho lõi', 'aug']]],
   ['Nội dung', [['thong-bao', 'Thông báo', 'bell'], ['chan-trang', 'Chân trang & mùa', 'globe'], ['bai-viet', 'Bài viết & trang', 'doc']]],
-  ['Số liệu', [['doi-hinh', 'Ghim / ẩn đội hình', 'grid'], ['ti-le', 'Tỉ lệ cửa hàng', 'dice']]],
+  ['Số liệu', [['tu-dong', 'Tự động cập nhật', 'chart'], ['doi-hinh', 'Ghim / ẩn đội hình', 'grid'], ['ti-le', 'Tỉ lệ cửa hàng', 'dice']]],
   ['Tài khoản', [['tai-khoan', 'Tài khoản của tôi', 'user'], ['bien-tap-vien', 'Biên tập viên', 'users'], ['nhat-ky', 'Nhật ký thao tác', 'list']]],
 ];
 // mục nào cần quyền gì (chủ web có tất cả)
 // Thanh mục chính dưới đáy màn hình điện thoại
 const TABBAR = [['tong-quan', 'Tổng quan', 'home'], ['huong-dan', 'Hướng dẫn', 'doc'], ['bai-viet', 'Bài viết', 'list'], ['thong-ke', 'Thống kê', 'chart'], ['gop-y', 'Góp ý', 'inbox']];
-const NEED = { 'chan-trang': 'site', 'tu-soan': 'comps', 'huong-dan': 'comps', 'vi-tri': 'comps', 'goi-y-loi': 'comps', 'thong-bao': 'site', 'bai-viet': 'posts', 'doi-hinh': 'site', 'ti-le': 'site', 'bien-tap-vien': 'users', 'nhat-ky': 'audit', 'thong-ke': 'stats', 'gop-y': 'feedback' };
+const NEED = { 'tu-dong': 'site', 'chan-trang': 'site', 'tu-soan': 'comps', 'huong-dan': 'comps', 'vi-tri': 'comps', 'goi-y-loi': 'comps', 'thong-bao': 'site', 'bai-viet': 'posts', 'doi-hinh': 'site', 'ti-le': 'site', 'bien-tap-vien': 'users', 'nhat-ky': 'audit', 'thong-ke': 'stats', 'gop-y': 'feedback' };
 const allowed = k => !NEED[k] || (S.me?.perms || []).includes(NEED[k]);
 const VIEWS = {
   'tong-quan': ['Tổng quan', 'Tình trạng số liệu đang hiện trên web.', overview],
@@ -136,6 +136,7 @@ const VIEWS = {
   'tai-khoan': ['Tài khoản của tôi', 'Đổi mật khẩu và bật mã xác thực 2 lớp để bảo vệ tài khoản.', myAccount],
   'bien-tap-vien': ['Biên tập viên', 'Tạo tài khoản cho người viết hướng dẫn đội hình, bài viết… và chọn họ được làm gì.', usersView],
   'nhat-ky': ['Nhật ký thao tác', '300 thao tác gần nhất: ai làm gì, lúc nào, từ IP nào.', auditView],
+  'tu-dong': ['Tự động cập nhật', 'Dán key Riot mới mỗi ngày (key dev hết hạn sau 24 giờ). Cloudflare tự lấy trận, sao lưu và cập nhật web mỗi 6 giờ, không cần mở máy tính.', autoView],
   'ti-le': ['Tỉ lệ cửa hàng', 'Dùng cho trang Máy Tính Roll (tỉ lệ ra tướng và vàng lên cấp).', odds],
 };
 function counts() {
@@ -248,6 +249,52 @@ function footerView(el) {
     if (bad) return toast(`Link ${bad} phải bắt đầu bằng https://`, true);
     try { await saveSite({ social, seasonName: f.seasonName.value.trim() || null }); const dropped = Object.keys(social).filter(k => !(S.site.social || {})[k]); if (dropped.length) toast(`Link ${dropped.join(', ')} không đúng địa chỉ của mạng đó nên chưa lưu`, true); } catch (err) { toast(err.message, true); }
   }); };
+}
+
+
+// ---------- tự động cập nhật (key Riot + Deploy Hook lưu trên Cloudflare, không hiện lại)
+async function autoView(el) {
+  el.innerHTML = '<div class="card"><div class="card-b muted">Đang tải…</div></div>';
+  let st;
+  try { st = await api('auto'); } catch (e) { el.innerHTML = `<div class="alert bad">${esc(e.message)}</div>`; return; }
+  const when = ts => ts ? new Date(ts).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '–';
+  const left = st.keyExpiresAt ? Math.max(0, st.keyExpiresAt - Date.now()) : 0;
+  const keyState = !st.hasKey ? ['bad', 'Chưa có key'] : st.keyFresh ? ['ok', `Còn khoảng ${Math.floor(left / 3600e3)} giờ ${Math.round(left % 3600e3 / 60000)} phút`] : ['bad', 'Đã hết hạn, dán key mới'];
+  const c = st.crawl, cs = c?.servers || {};
+  const crawlTxt = !c ? 'Chưa có lần lấy trận nào trên Cloudflare.'
+    : c.ok === false ? `Lỗi lúc ${when(c.at)}: ${esc(c.error || '')}`
+    : `${when(c.at)} · VN: +${nf(cs.vn2?.saved || 0)} trận (quét ${nf(cs.vn2?.scanned || 0)}/${nf(cs.vn2?.players || 0)} người${cs.vn2?.left ? `, còn ${nf(cs.vn2.left)} trận chờ tải` : ''})${cs.kr ? ` · Hàn: +${nf(cs.kr.saved)} trận` : ''} · đang giữ ${nf(c.total || 0)} trận`;
+  el.innerHTML = `
+    <section class="card"><div class="card-h"><h2>Tình trạng</h2></div><div class="card-b">
+      <div class="auto-grid">
+        <div><small class="muted">Key Riot</small><b class="${keyState[0] === 'ok' ? 'txt-ok' : 'txt-bad'}">${keyState[1]}</b>${st.hasKey ? `<small class="muted">đuôi …${esc(st.keyTail || '')} · dán lúc ${when(st.keySavedAt)}</small>` : ''}</div>
+        <div><small class="muted">Link Deploy Hook</small><b class="${st.hasHook ? 'txt-ok' : 'txt-bad'}">${st.hasHook ? 'Đã cài' : 'Chưa cài'}</b></div>
+        <div><small class="muted">Lần báo build gần nhất</small><b>${st.last ? when(st.last.at) : '–'}</b>${st.last ? `<small class="${st.last.ok ? 'muted' : 'txt-bad'}">${esc(st.last.msg)} (${esc(st.last.by || '')})</small>` : ''}</div>
+        <div><small class="muted">Lần lấy trận gần nhất</small><small>${crawlTxt}</small></div>
+      </div>
+      <p class="muted" style="margin:12px 0 0">Lịch tự động: 7h, 13h, 19h và 1h (giờ Việt Nam). Mỗi lần Cloudflare lấy thêm trận khoảng 11 phút, sao lưu B2 rồi cập nhật web. Hết hạn key thì lịch tự bỏ qua, web vẫn chạy với số liệu cũ.</p>
+    </div></section>
+    <form class="card" id="f-key"><div class="card-h"><h2>Key Riot hằng ngày</h2></div><div class="card-b form">
+      <label class="field"><span>Key mới</span><input class="input" name="riotKey" autocomplete="off" spellcheck="false" placeholder="RGAPI-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
+      <small>Lấy ở <a href="https://developer.riotgames.com" target="_blank" rel="noopener">developer.riotgames.com</a> (bấm Regenerate API Key). Web thử key với Riot trước khi lưu. Key lưu kín trên Cloudflare, trang này không bao giờ hiện lại.</small></label>
+      <label class="check"><input type="checkbox" name="runNow" checked> Cập nhật số liệu ngay sau khi lưu</label>
+    </div><div class="card-f"><button class="btn primary">Lưu key</button></div></form>
+    <form class="card" id="f-hook"><div class="card-h"><h2>Link Deploy Hook (cài một lần)</h2></div><div class="card-b form">
+      <label class="field"><span>${st.hasHook ? 'Thay link mới' : 'Link'}</span><input class="input" name="deployHook" autocomplete="off" spellcheck="false" placeholder="https://api.cloudflare.com/client/v4/workers/builds/deploy_hooks/…">
+      <small>Cloudflare › Workers & Pages › metacovn › Settings › Build › Deploy Hooks. ${st.hasHook ? 'Đã cài rồi, chỉ dán lại khi tạo link mới.' : ''}</small></label>
+    </div><div class="card-f"><button class="btn">Lưu link</button><button class="btn primary" type="button" id="run-now" ${st.hasHook ? '' : 'disabled'}>Cập nhật ngay</button></div></form>`;
+  const save = async (form, body) => busy($('button', form), async () => {
+    try {
+      const r = await api('auto', { method: 'PUT', body });
+      toast(r.run ? r.run.msg : 'Đã lưu', r.run ? !r.run.ok : false);
+      autoView(el);
+    } catch (e) { toast(e.message, true); }
+  });
+  $('#f-key').onsubmit = e => { e.preventDefault(); const f = e.target; const k = f.riotKey.value.trim(); if (!k) return toast('Dán key vào trước', true); save(f, { riotKey: k, runNow: f.runNow.checked }); };
+  $('#f-hook').onsubmit = e => { e.preventDefault(); const f = e.target; const h = f.deployHook.value.trim(); if (!h) return toast('Dán link vào trước', true); save(f, { deployHook: h }); };
+  $('#run-now').onclick = e => busy(e.target, async () => {
+    try { const r = await api('auto/run', { method: 'POST' }); toast(r.run.msg, !r.run.ok); autoView(el); } catch (err) { toast(err.message, true); }
+  });
 }
 
 // ---------- ghim / ẩn đội hình

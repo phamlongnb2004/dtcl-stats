@@ -37,3 +37,8 @@ class_name = "SiteData"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["SiteData"]
+
+# Tự động cập nhật số liệu: 0h, 6h, 12h, 18h giờ UTC (7h, 13h, 19h, 1h giờ Việt Nam).
+# Worker chỉ báo Cloudflare build lại khi key Riot dán trong admin còn hạn (xem lib/admin-core.js › triggerBuild).
+[triggers]
+crons = ["0 */6 * * *"]

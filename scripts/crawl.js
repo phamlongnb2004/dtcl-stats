@@ -14,6 +14,8 @@ try {
 
 const RANKED_QUEUES = new Set([1100]); // 1100 = Xếp hạng TFT
 const T0 = Date.now();
+const RESULT = { at: T0, servers: {} };
+const writeResult = extra => { try { fs.writeFileSync(paths.data + '/crawl-last.json', JSON.stringify({ ...RESULT, ...extra, ms: Date.now() - T0 })); } catch { /* bỏ qua */ } };
 const DEADLINE = config.crawlMinutes > 0 ? T0 + config.crawlMinutes * 60e3 : Infinity;
 const readCursor = () => { try { return JSON.parse(fs.readFileSync(paths.crawlCursor, 'utf8')); } catch { return {}; } };
 const writeCursor = c => fs.writeFileSync(paths.crawlCursor, JSON.stringify(c));
@@ -111,6 +113,7 @@ async function crawlServer({ pf, rg, max, perPlayer, label, savePlayers }) {
     if (n % 50 === 0) console.log(`  ${n}/${queue.size} (lưu ${saved}, bỏ ${skipped})`);
   }
   console.log(`${label}: lưu thêm ${saved} trận, bỏ ${skipped}`);
+  RESULT.servers[pf] = { saved, scanned: i, players: n0, left: Math.max(0, queue.size - n) };
   if (DEADLINE !== Infinity) {
     const left = [...queue].slice(n).slice(0, 5000);
     const c = readCursor(); c._pending = { ...(c._pending || {}), [pf]: left };
@@ -134,6 +137,7 @@ async function main() {
   else { await mainRun(); await cmpRun(); }
   const total = await prune(Math.max(config.days, 14));
   console.log(`Xong. Tổng đang giữ: ${total} trận`);
+  writeResult({ ok: true, total });
 }
 
-main().catch(e => { console.error('Lỗi:', e.message); process.exit(1); });
+main().catch(e => { console.error('Lỗi:', e.message); writeResult({ ok: false, error: e.message }); process.exit(1); });
