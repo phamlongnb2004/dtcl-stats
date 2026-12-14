@@ -27,6 +27,4 @@ Emo là tộc riêng của **Amumu** (3 vàng). Như tên gọi, Amumu mạnh h�
 
 [[doi-hinh-toc:amumuuniquetrait]]
 
-Xem thêm: [trang tộc hệ Emo](/traits/emo/) có số liệu từng mốc cập nhật theo trận mới, và [danh sách tất cả đội hình](/comps/).
-
-> Số trong bài lấy theo mô tả trong game bản 19.1C. Riot có thể chỉnh qua bản vá. Nếu thấy khác, hãy tin con số trong game.
+Số liệu Emo theo từng mốc, cập nhật mỗi ngày: [Emo trên bảng tộc hệ](/traits/emo/).

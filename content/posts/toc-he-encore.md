@@ -35,7 +35,7 @@ Encore là hệ **"diễn lại"**: kỹ năng có bắn đạn sẽ được **
 
 ## Nên chơi mốc nào?
 
-Số liệu lúc viết bài, từ 3.561 trận Cao Thủ trở lên bản 19.1C (vị trí TB càng thấp càng tốt):
+Vị trí trung bình của Encore theo mốc (càng thấp càng tốt):
 
 | Mốc | Vị trí TB | Top 4 | Số đội |
 |---|---|---|---|
@@ -58,6 +58,4 @@ Jhin: Chùy Đoản Côn, Thịnh Nộ Thủy Quái, Găng Đạo Tặc. Taliyah
 
 [[doi-hinh-toc:encore]]
 
-Xem thêm: [trang tộc hệ Encore](/traits/encore/) có số liệu từng mốc cập nhật theo trận mới, và [danh sách tất cả đội hình](/comps/).
-
-> Số trong bài lấy theo mô tả trong game bản 19.1C. Riot có thể chỉnh qua bản vá. Nếu thấy khác, hãy tin con số trong game.
+Số liệu Encore theo từng mốc, cập nhật mỗi ngày: [Encore trên bảng tộc hệ](/traits/encore/).

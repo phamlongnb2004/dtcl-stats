@@ -40,7 +40,7 @@ Hát Chính (Frontman) là hệ **máu trâu** với **11 tướng**. Tộc cho 
 
 ## Nên chơi mốc nào?
 
-Số liệu lúc viết bài, từ 3.561 trận Cao Thủ trở lên bản 19.1C (vị trí TB càng thấp càng tốt):
+Vị trí trung bình của Hát Chính theo mốc (càng thấp càng tốt):
 
 | Mốc | Vị trí TB | Top 4 | Số đội |
 |---|---|---|---|
@@ -64,6 +64,4 @@ Galio, Swain: Vương Miện Chiến Thuật, Giáp Vai Nguyệt Thần, Áo Cho
 
 [[doi-hinh-toc:frontman]]
 
-Xem thêm: [trang tộc hệ Hát Chính](/traits/hat-chinh/) có số liệu từng mốc cập nhật theo trận mới, và [danh sách tất cả đội hình](/comps/).
-
-> Số trong bài lấy theo mô tả trong game bản 19.1C. Riot có thể chỉnh qua bản vá. Nếu thấy khác, hãy tin con số trong game.
+Số liệu Hát Chính theo từng mốc, cập nhật mỗi ngày: [Hát Chính trên bảng tộc hệ](/traits/hat-chinh/).

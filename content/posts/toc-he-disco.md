@@ -31,6 +31,4 @@ Disco là tộc riêng của **Nunu & Willump** (5 vàng). Tộc này biến c�
 
 [[doi-hinh-toc:nunuuniquetrait]]
 
-Xem thêm: [trang tộc hệ Disco](/traits/disco/) có số liệu từng mốc cập nhật theo trận mới, và [danh sách tất cả đội hình](/comps/).
-
-> Số trong bài lấy theo mô tả trong game bản 19.1C. Riot có thể chỉnh qua bản vá. Nếu thấy khác, hãy tin con số trong game.
+Số liệu Disco theo từng mốc, cập nhật mỗi ngày: [Disco trên bảng tộc hệ](/traits/disco/).

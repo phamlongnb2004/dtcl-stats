@@ -38,7 +38,7 @@ Beach Pop là tộc **"nhạc cụ trên bãi biển"**: mỗi tướng Beach Po
 
 ## Nên chơi mốc nào?
 
-Số liệu lúc viết bài, từ 3.561 trận Cao Thủ trở lên bản 19.1C (vị trí TB càng thấp càng tốt):
+Vị trí trung bình của Beach Pop theo mốc (càng thấp càng tốt):
 
 | Mốc | Vị trí TB | Top 4 | Số đội |
 |---|---|---|---|
@@ -63,6 +63,4 @@ Graves: Chùy Đoản Côn, Găng Đạo Tặc. Ashe: Kiếm Tử Thần, Thịn
 
 [[doi-hinh-toc:oceansong]]
 
-Xem thêm: [trang tộc hệ Beach Pop](/traits/beach-pop/) có số liệu từng mốc cập nhật theo trận mới, và [danh sách tất cả đội hình](/comps/).
-
-> Số trong bài lấy theo mô tả trong game bản 19.1C. Riot có thể chỉnh qua bản vá. Nếu thấy khác, hãy tin con số trong game.
+Số liệu Beach Pop theo từng mốc, cập nhật mỗi ngày: [Beach Pop trên bảng tộc hệ](/traits/beach-pop/).

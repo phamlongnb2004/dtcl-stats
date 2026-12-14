@@ -32,6 +32,4 @@ Vết Thương rất quan trọng khi gặp đội hồi máu nhiều như Đồ
 
 [[doi-hinh-toc:twistedfateuniquetrait]]
 
-Xem thêm: [trang tộc hệ Tango](/traits/tango/) có số liệu từng mốc cập nhật theo trận mới, và [danh sách tất cả đội hình](/comps/).
-
-> Số trong bài lấy theo mô tả trong game bản 19.1C. Riot có thể chỉnh qua bản vá. Nếu thấy khác, hãy tin con số trong game.
+Số liệu Tango theo từng mốc, cập nhật mỗi ngày: [Tango trên bảng tộc hệ](/traits/tango/).

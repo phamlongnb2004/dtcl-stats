@@ -36,7 +36,7 @@ Vệ Sĩ (Bodyguard) vừa làm **tướng Vệ Sĩ cực trâu**, vừa cho **c
 
 ## Nên chơi mốc nào?
 
-Số liệu lúc viết bài, từ 3.561 trận Cao Thủ trở lên bản 19.1C (vị trí TB càng thấp càng tốt):
+Vị trí trung bình của Vệ Sĩ theo mốc (càng thấp càng tốt):
 
 | Mốc | Vị trí TB | Top 4 | Số đội |
 |---|---|---|---|
@@ -61,6 +61,4 @@ Vệ Sĩ đứng trước: Lời Thề Hộ Vệ, Trái Tim Kiên Định, Giáp
 
 [[doi-hinh-toc:bodyguard]]
 
-Xem thêm: [trang tộc hệ Vệ Sĩ](/traits/ve-si/) có số liệu từng mốc cập nhật theo trận mới, và [danh sách tất cả đội hình](/comps/).
-
-> Số trong bài lấy theo mô tả trong game bản 19.1C. Riot có thể chỉnh qua bản vá. Nếu thấy khác, hãy tin con số trong game.
+Số liệu Vệ Sĩ theo từng mốc, cập nhật mỗi ngày: [Vệ Sĩ trên bảng tộc hệ](/traits/ve-si/).

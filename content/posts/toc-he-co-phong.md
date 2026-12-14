@@ -33,7 +33,7 @@ Cổ Phong (Gu Feng) là tộc **mạnh dần theo cấp của bạn**. Cấp c�
 
 ## Nên chơi mốc nào?
 
-Số liệu lúc viết bài, từ 3.561 trận Cao Thủ trở lên bản 19.1C (vị trí TB càng thấp càng tốt):
+Vị trí trung bình của Cổ Phong theo mốc (càng thấp càng tốt):
 
 | Mốc | Vị trí TB | Top 4 | Số đội |
 |---|---|---|---|
@@ -57,6 +57,4 @@ Xayah: Chùy Đoản Côn, Diệt Khổng Lồ. Ngộ Không: Giáp Tâm Linh, G
 
 [[doi-hinh-toc:heavenscale]]
 
-Xem thêm: [trang tộc hệ Cổ Phong](/traits/co-phong/) có số liệu từng mốc cập nhật theo trận mới, và [danh sách tất cả đội hình](/comps/).
-
-> Số trong bài lấy theo mô tả trong game bản 19.1C. Riot có thể chỉnh qua bản vá. Nếu thấy khác, hãy tin con số trong game.
+Số liệu Cổ Phong theo từng mốc, cập nhật mỗi ngày: [Cổ Phong trên bảng tộc hệ](/traits/co-phong/).

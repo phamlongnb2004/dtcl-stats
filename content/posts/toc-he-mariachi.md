@@ -29,6 +29,4 @@ Mariachi là tộc riêng của **Nidalee** (5 vàng). Tộc này đổi kỹ n�
 
 [[doi-hinh-toc:nidaleeuniquetrait]]
 
-Xem thêm: [trang tộc hệ Mariachi](/traits/mariachi/) có số liệu từng mốc cập nhật theo trận mới, và [danh sách tất cả đội hình](/comps/).
-
-> Số trong bài lấy theo mô tả trong game bản 19.1C. Riot có thể chỉnh qua bản vá. Nếu thấy khác, hãy tin con số trong game.
+Số liệu Mariachi theo từng mốc, cập nhật mỗi ngày: [Mariachi trên bảng tộc hệ](/traits/mariachi/).

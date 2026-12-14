@@ -54,6 +54,4 @@ Evelynn: Mũ Phù Thủy Rabadon, Bàn Tay Công Lý, Ngọn Giáo Shojin. Kai'S
 
 [[doi-hinh-toc:kda]]
 
-Xem thêm: [trang tộc hệ K/DA](/traits/k-da/) có số liệu từng mốc cập nhật theo trận mới, và [danh sách tất cả đội hình](/comps/).
-
-> Số trong bài lấy theo mô tả trong game bản 19.1C. Riot có thể chỉnh qua bản vá. Nếu thấy khác, hãy tin con số trong game.
+Số liệu K/DA theo từng mốc, cập nhật mỗi ngày: [K/DA trên bảng tộc hệ](/traits/k-da/).

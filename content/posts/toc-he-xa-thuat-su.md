@@ -35,7 +35,7 @@ Xạ Thuật Sư (Trickshot) làm **đòn đánh và kỹ năng nảy** sang đ�
 
 ## Nên chơi mốc nào?
 
-Số liệu lúc viết bài, từ 3.561 trận Cao Thủ trở lên bản 19.1C (vị trí TB càng thấp càng tốt):
+Vị trí trung bình của Xạ Thuật Sư theo mốc (càng thấp càng tốt):
 
 | Mốc | Vị trí TB | Top 4 | Số đội |
 |---|---|---|---|
@@ -60,6 +60,4 @@ Vayne: Chùy Đoản Côn, Găng Đạo Tặc, Áo Choàng Thủy Ngân. Draven:
 
 [[doi-hinh-toc:trickshot]]
 
-Xem thêm: [trang tộc hệ Xạ Thuật Sư](/traits/xa-thuat-su/) có số liệu từng mốc cập nhật theo trận mới, và [danh sách tất cả đội hình](/comps/).
-
-> Số trong bài lấy theo mô tả trong game bản 19.1C. Riot có thể chỉnh qua bản vá. Nếu thấy khác, hãy tin con số trong game.
+Số liệu Xạ Thuật Sư theo từng mốc, cập nhật mỗi ngày: [Xạ Thuật Sư trên bảng tộc hệ](/traits/xa-thuat-su/).

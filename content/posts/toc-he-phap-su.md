@@ -38,7 +38,7 @@ SMPT làm kỹ năng gây nhiều sát thương hơn, hồi máu nhiều hơn, k
 
 ## Nên chơi mốc nào?
 
-Số liệu lúc viết bài, từ 3.561 trận Cao Thủ trở lên bản 19.1C (vị trí TB càng thấp càng tốt):
+Vị trí trung bình của Pháp Sư theo mốc (càng thấp càng tốt):
 
 | Mốc | Vị trí TB | Top 4 | Số đội |
 |---|---|---|---|
@@ -61,6 +61,4 @@ Chủ lực phép: Mũ Phù Thủy Rabadon, Găng Bảo Thạch, Ngọn Giáo Sh
 
 [[doi-hinh-toc:arcanist]]
 
-Xem thêm: [trang tộc hệ Pháp Sư](/traits/phap-su/) có số liệu từng mốc cập nhật theo trận mới, và [danh sách tất cả đội hình](/comps/).
-
-> Số trong bài lấy theo mô tả trong game bản 19.1C. Riot có thể chỉnh qua bản vá. Nếu thấy khác, hãy tin con số trong game.
+Số liệu Pháp Sư theo từng mốc, cập nhật mỗi ngày: [Pháp Sư trên bảng tộc hệ](/traits/phap-su/).

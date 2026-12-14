@@ -28,6 +28,4 @@ Nhà Sản Xuất là tộc riêng của **Sona**. Sona có thể **"gia nhập"
 
 [[doi-hinh-toc:sonauniquetrait]]
 
-Xem thêm: [trang tộc hệ Nhà Sản Xuất](/traits/nha-san-xuat/) có số liệu từng mốc cập nhật theo trận mới, và [danh sách tất cả đội hình](/comps/).
-
-> Số trong bài lấy theo mô tả trong game bản 19.1C. Riot có thể chỉnh qua bản vá. Nếu thấy khác, hãy tin con số trong game.
+Số liệu Nhà Sản Xuất theo từng mốc, cập nhật mỗi ngày: [Nhà Sản Xuất trên bảng tộc hệ](/traits/nha-san-xuat/).

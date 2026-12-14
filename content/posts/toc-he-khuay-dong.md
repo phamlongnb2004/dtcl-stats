@@ -27,6 +27,4 @@ Mỗi lần một tướng **Hyperpop** của bạn **gây ra 2.500 sát thươn
 
 [[doi-hinh-toc:teemouniquetrait]]
 
-Xem thêm: [trang tộc hệ Khuấy Động](/traits/khuay-dong/) có số liệu từng mốc cập nhật theo trận mới, và [danh sách tất cả đội hình](/comps/).
-
-> Số trong bài lấy theo mô tả trong game bản 19.1C. Riot có thể chỉnh qua bản vá. Nếu thấy khác, hãy tin con số trong game.
+Số liệu Khuấy Động theo từng mốc, cập nhật mỗi ngày: [Khuấy Động trên bảng tộc hệ](/traits/khuay-dong/).

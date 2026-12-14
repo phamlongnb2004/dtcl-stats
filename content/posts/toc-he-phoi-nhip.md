@@ -29,6 +29,4 @@ Phối Nhịp (Beat Master) là tộc riêng của **Rell** (5 vàng), tướng 
 
 [[doi-hinh-toc:relluniquetrait]]
 
-Xem thêm: [trang tộc hệ Phối Nhịp](/traits/phoi-nhip/) có số liệu từng mốc cập nhật theo trận mới, và [danh sách tất cả đội hình](/comps/).
-
-> Số trong bài lấy theo mô tả trong game bản 19.1C. Riot có thể chỉnh qua bản vá. Nếu thấy khác, hãy tin con số trong game.
+Số liệu Phối Nhịp theo từng mốc, cập nhật mỗi ngày: [Phối Nhịp trên bảng tộc hệ](/traits/phoi-nhip/).

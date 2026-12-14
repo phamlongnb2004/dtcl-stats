@@ -26,6 +26,4 @@ Tướng ngẫu nhiên mỗi vòng giúp bạn có thêm bản sao để lên sa
 
 [[doi-hinh-toc:seraphineindietrait]]
 
-Xem thêm: [trang tộc hệ Seraphine (Indie, Tân Binh, Siêu Sao)](/traits/indie/) có số liệu từng mốc cập nhật theo trận mới, và [danh sách tất cả đội hình](/comps/).
-
-> Số trong bài lấy theo mô tả trong game bản 19.1C. Riot có thể chỉnh qua bản vá. Nếu thấy khác, hãy tin con số trong game.
+Số liệu Seraphine (Indie, Tân Binh, Siêu Sao) theo từng mốc, cập nhật mỗi ngày: [Seraphine (Indie, Tân Binh, Siêu Sao) trên bảng tộc hệ](/traits/indie/).

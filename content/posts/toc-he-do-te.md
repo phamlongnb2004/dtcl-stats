@@ -36,7 +36,7 @@ excerpt: Đồ Tể cho tướng Tốc độ đánh và Hút máu toàn phần, 
 
 ## Nên chơi mốc nào?
 
-Số liệu lúc viết bài, từ 3.561 trận Cao Thủ trở lên bản 19.1C (vị trí TB càng thấp càng tốt):
+Vị trí trung bình của Đồ Tể theo mốc (càng thấp càng tốt):
 
 | Mốc | Vị trí TB | Top 4 | Số đội |
 |---|---|---|---|
@@ -61,6 +61,4 @@ Smeech: Móng Vuốt Sterak, Huyết Kiếm, Áo Choàng Bóng Tối, Diệt Kh�
 
 [[doi-hinh-toc:mosher]]
 
-Xem thêm: [trang tộc hệ Đồ Tể](/traits/do-te/) có số liệu từng mốc cập nhật theo trận mới, và [danh sách tất cả đội hình](/comps/).
-
-> Số trong bài lấy theo mô tả trong game bản 19.1C. Riot có thể chỉnh qua bản vá. Nếu thấy khác, hãy tin con số trong game.
+Số liệu Đồ Tể theo từng mốc, cập nhật mỗi ngày: [Đồ Tể trên bảng tộc hệ](/traits/do-te/).

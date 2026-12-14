@@ -30,6 +30,4 @@ Vì vậy Garen càng được hồi máu và che chắn nhiều (ví dụ từ 
 
 [[doi-hinh-toc:garenuniquetrait]]
 
-Xem thêm: [trang tộc hệ Synthwave](/traits/synthwave/) có số liệu từng mốc cập nhật theo trận mới, và [danh sách tất cả đội hình](/comps/).
-
-> Số trong bài lấy theo mô tả trong game bản 19.1C. Riot có thể chỉnh qua bản vá. Nếu thấy khác, hãy tin con số trong game.
+Số liệu Synthwave theo từng mốc, cập nhật mỗi ngày: [Synthwave trên bảng tộc hệ](/traits/synthwave/).

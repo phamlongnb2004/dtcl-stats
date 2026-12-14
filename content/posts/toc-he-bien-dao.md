@@ -38,7 +38,7 @@ Biên Đạo (Choreographer) chia đội thành **hai nhóm theo vị trí**: h�
 
 ## Nên chơi mốc nào?
 
-Số liệu lúc viết bài, từ 3.561 trận Cao Thủ trở lên bản 19.1C (vị trí TB càng thấp càng tốt):
+Vị trí trung bình của Biên Đạo theo mốc (càng thấp càng tốt):
 
 | Mốc | Vị trí TB | Top 4 | Số đội |
 |---|---|---|---|
@@ -63,6 +63,4 @@ Nidalee: Găng Bảo Thạch, Mũ Phù Thủy Rabadon, Diệt Khổng Lồ. Gare
 
 [[doi-hinh-toc:choreographer]]
 
-Xem thêm: [trang tộc hệ Biên Đạo](/traits/bien-dao/) có số liệu từng mốc cập nhật theo trận mới, và [danh sách tất cả đội hình](/comps/).
-
-> Số trong bài lấy theo mô tả trong game bản 19.1C. Riot có thể chỉnh qua bản vá. Nếu thấy khác, hãy tin con số trong game.
+Số liệu Biên Đạo theo từng mốc, cập nhật mỗi ngày: [Biên Đạo trên bảng tộc hệ](/traits/bien-dao/).

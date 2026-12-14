@@ -31,6 +31,4 @@ Freestyle tự bật khi Akali ở trên sân, không cần thêm tướng nào.
 
 [[doi-hinh-toc:akalitruedamageuniquetrait]]
 
-Xem thêm: [trang tộc hệ Freestyle](/traits/freestyle/) có số liệu từng mốc cập nhật theo trận mới, và [danh sách tất cả đội hình](/comps/).
-
-> Số trong bài lấy theo mô tả trong game bản 19.1C. Riot có thể chỉnh qua bản vá. Nếu thấy khác, hãy tin con số trong game.
+Số liệu Freestyle theo từng mốc, cập nhật mỗi ngày: [Freestyle trên bảng tộc hệ](/traits/freestyle/).

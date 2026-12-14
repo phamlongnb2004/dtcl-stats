@@ -34,7 +34,7 @@ Hitmaker là hệ **xạ thủ ngôi sao**: tướng nào cầm nhiều đồ nh
 
 ## Nên chơi mốc nào?
 
-Số liệu lúc viết bài, từ 3.561 trận Cao Thủ trở lên bản 19.1C (vị trí TB càng thấp càng tốt):
+Vị trí trung bình của Hitmaker theo mốc (càng thấp càng tốt):
 
 | Mốc | Vị trí TB | Top 4 | Số đội |
 |---|---|---|---|
@@ -57,6 +57,4 @@ Xayah: Chùy Đoản Côn, Diệt Khổng Lồ. Miss Fortune: Cung Xanh, Diệt 
 
 [[doi-hinh-toc:hitmaker]]
 
-Xem thêm: [trang tộc hệ Hitmaker](/traits/hitmaker/) có số liệu từng mốc cập nhật theo trận mới, và [danh sách tất cả đội hình](/comps/).
-
-> Số trong bài lấy theo mô tả trong game bản 19.1C. Riot có thể chỉnh qua bản vá. Nếu thấy khác, hãy tin con số trong game.
+Số liệu Hitmaker theo từng mốc, cập nhật mỗi ngày: [Hitmaker trên bảng tộc hệ](/traits/hitmaker/).

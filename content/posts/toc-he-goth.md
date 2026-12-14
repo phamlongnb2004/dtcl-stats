@@ -30,6 +30,4 @@ Goth là tộc riêng của **Zeri** (5 vàng), xạ thủ Tốc Kích.
 
 [[doi-hinh-toc:zeriuniquetrait]]
 
-Xem thêm: [trang tộc hệ Goth](/traits/goth/) có số liệu từng mốc cập nhật theo trận mới, và [danh sách tất cả đội hình](/comps/).
-
-> Số trong bài lấy theo mô tả trong game bản 19.1C. Riot có thể chỉnh qua bản vá. Nếu thấy khác, hãy tin con số trong game.
+Số liệu Goth theo từng mốc, cập nhật mỗi ngày: [Goth trên bảng tộc hệ](/traits/goth/).

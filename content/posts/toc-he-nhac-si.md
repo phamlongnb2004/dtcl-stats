@@ -30,6 +30,4 @@ Nhạc Sĩ (Composer) là tộc riêng của **Malzahar** (3 vàng). Đây là c
 
 [[doi-hinh-toc:malzaharuniquetrait]]
 
-Xem thêm: [trang tộc hệ Nhạc Sĩ](/traits/nhac-si/) có số liệu từng mốc cập nhật theo trận mới, và [danh sách tất cả đội hình](/comps/).
-
-> Số trong bài lấy theo mô tả trong game bản 19.1C. Riot có thể chỉnh qua bản vá. Nếu thấy khác, hãy tin con số trong game.
+Số liệu Nhạc Sĩ theo từng mốc, cập nhật mỗi ngày: [Nhạc Sĩ trên bảng tộc hệ](/traits/nhac-si/).

@@ -29,6 +29,4 @@ excerpt: Ân Phong là tộc riêng của Janna: đầu trận, Janna thả mộ
 
 [[doi-hinh-toc:jannauniquetrait]]
 
-Xem thêm: [trang tộc hệ Ân Phong](/traits/an-phong/) có số liệu từng mốc cập nhật theo trận mới, và [danh sách tất cả đội hình](/comps/).
-
-> Số trong bài lấy theo mô tả trong game bản 19.1C. Riot có thể chỉnh qua bản vá. Nếu thấy khác, hãy tin con số trong game.
+Số liệu Ân Phong theo từng mốc, cập nhật mỗi ngày: [Ân Phong trên bảng tộc hệ](/traits/an-phong/).

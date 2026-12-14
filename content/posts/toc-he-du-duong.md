@@ -29,6 +29,4 @@ Du Dương (Melodic Heart) là tộc riêng của **Gwen** (5 vàng), chủ lự
 
 [[doi-hinh-toc:gwenuniquetrait]]
 
-Xem thêm: [trang tộc hệ Du Dương](/traits/du-duong/) có số liệu từng mốc cập nhật theo trận mới, và [danh sách tất cả đội hình](/comps/).
-
-> Số trong bài lấy theo mô tả trong game bản 19.1C. Riot có thể chỉnh qua bản vá. Nếu thấy khác, hãy tin con số trong game.
+Số liệu Du Dương theo từng mốc, cập nhật mỗi ngày: [Du Dương trên bảng tộc hệ](/traits/du-duong/).

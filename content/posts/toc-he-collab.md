@@ -37,6 +37,4 @@ Collab là tộc **thay đổi theo từng ván**: game chọn ngẫu nhiên m�
 
 [[doi-hinh-toc:collab]]
 
-Xem thêm: [trang tộc hệ Collab](/traits/collab/) có số liệu từng mốc cập nhật theo trận mới, và [danh sách tất cả đội hình](/comps/).
-
-> Số trong bài lấy theo mô tả trong game bản 19.1C. Riot có thể chỉnh qua bản vá. Nếu thấy khác, hãy tin con số trong game.
+Số liệu Collab theo từng mốc, cập nhật mỗi ngày: [Collab trên bảng tộc hệ](/traits/collab/).

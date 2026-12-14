@@ -34,7 +34,7 @@ Quản Lý (Manager) cho bạn một **ô đặc biệt** trên bàn cờ: **Án
 
 ## Nên chơi mốc nào?
 
-Số liệu lúc viết bài, từ 3.561 trận Cao Thủ trở lên bản 19.1C (vị trí TB càng thấp càng tốt):
+Vị trí trung bình của Quản Lý theo mốc (càng thấp càng tốt):
 
 | Mốc | Vị trí TB | Top 4 | Số đội |
 |---|---|---|---|
@@ -58,6 +58,4 @@ Người chơi hay dừng ở mốc **2** nhất. Mốc cho kết quả tốt nh
 
 [[doi-hinh-toc:manager]]
 
-Xem thêm: [trang tộc hệ Quản Lý](/traits/quan-ly/) có số liệu từng mốc cập nhật theo trận mới, và [danh sách tất cả đội hình](/comps/).
-
-> Số trong bài lấy theo mô tả trong game bản 19.1C. Riot có thể chỉnh qua bản vá. Nếu thấy khác, hãy tin con số trong game.
+Số liệu Quản Lý theo từng mốc, cập nhật mỗi ngày: [Quản Lý trên bảng tộc hệ](/traits/quan-ly/).

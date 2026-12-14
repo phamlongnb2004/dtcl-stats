@@ -45,7 +45,7 @@ Khi bật True Damage, bạn chọn một trong hai mặt đĩa:
 
 ## Nên chơi mốc nào?
 
-Số liệu lúc viết bài, từ 3.561 trận Cao Thủ trở lên bản 19.1C (vị trí TB càng thấp càng tốt):
+Vị trí trung bình của True Damage theo mốc (càng thấp càng tốt):
 
 | Mốc | Vị trí TB | Top 4 | Số đội |
 |---|---|---|---|
@@ -70,6 +70,6 @@ Kennen và Ekko đứng trước nên cầm đồ chống chịu (Vuốt Rồng,
 
 [[doi-hinh-toc:truedamage]]
 
-Xem thêm: [trang tộc hệ True Damage](/traits/true-damage/) có số liệu từng mốc cập nhật theo trận mới, và [danh sách tất cả đội hình](/comps/).
+Số liệu True Damage theo từng mốc, cập nhật mỗi ngày: [True Damage trên bảng tộc hệ](/traits/true-damage/).
 
-> Số trong bài lấy theo mô tả trong game bản 19.1C. Riot có thể chỉnh qua bản vá. Nếu thấy khác, hãy tin con số trong game.
+> Lượng Bling khi thua ở Mặt B mỗi nguồn ghi một khác (20 +4 hoặc 14 +6 mỗi trận thua liên tiếp). Hãy xem số trong game.

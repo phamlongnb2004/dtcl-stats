@@ -42,7 +42,7 @@ Lưu ý: hai nguồn tra cứu ghi số Máu và Tốc độ đánh hơi khác n
 
 ## Nên chơi mốc nào?
 
-Số liệu lúc viết bài, từ 3.561 trận Cao Thủ trở lên bản 19.1C (vị trí TB càng thấp càng tốt):
+Vị trí trung bình của Hyperpop theo mốc (càng thấp càng tốt):
 
 | Mốc | Vị trí TB | Top 4 | Số đội |
 |---|---|---|---|
@@ -67,6 +67,6 @@ Ziggs và Lulu là phép thủ: ưu tiên Mũ Phù Thủy Rabadon, Ngọn Giáo 
 
 [[doi-hinh-toc:glitterbomb]]
 
-Xem thêm: [trang tộc hệ Hyperpop](/traits/hyperpop/) có số liệu từng mốc cập nhật theo trận mới, và [danh sách tất cả đội hình](/comps/).
+Số liệu Hyperpop theo từng mốc, cập nhật mỗi ngày: [Hyperpop trên bảng tộc hệ](/traits/hyperpop/).
 
-> Số trong bài lấy theo mô tả trong game bản 19.1C. Riot có thể chỉnh qua bản vá. Nếu thấy khác, hãy tin con số trong game.
+> Số Máu và Tốc độ đánh của Hyperpop có thể đã được chỉnh qua bản vá. Hãy xem số trong game.

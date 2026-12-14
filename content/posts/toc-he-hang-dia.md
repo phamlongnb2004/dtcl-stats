@@ -30,6 +30,4 @@ Hãng Đĩa (Record Mogul) là tộc riêng của **Dr. Mundo** (5 vàng). Mundo
 
 [[doi-hinh-toc:drmundouniquetrait]]
 
-Xem thêm: [trang tộc hệ Hãng Đĩa](/traits/hang-dia/) có số liệu từng mốc cập nhật theo trận mới, và [danh sách tất cả đội hình](/comps/).
-
-> Số trong bài lấy theo mô tả trong game bản 19.1C. Riot có thể chỉnh qua bản vá. Nếu thấy khác, hãy tin con số trong game.
+Số liệu Hãng Đĩa theo từng mốc, cập nhật mỗi ngày: [Hãng Đĩa trên bảng tộc hệ](/traits/hang-dia/).
