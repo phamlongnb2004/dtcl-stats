@@ -223,12 +223,59 @@ const miniDist = arr => (arr?.length ? `<div class="mini-dist" title="Phân bố
 function compCard(c) {
   const carry = by.unit[c.carry] || c.units.find(u => u.carry) || c.units[0] || {};
   const core = c.units.filter(u => u.id !== carry.id).sort((a, b) => (b.cost - a.cost) || ((b.items?.length || 0) - (a.items?.length || 0))).slice(0, 4);
-  return `<a class="comp-card" href="/comps/${c.id}/">
+  return `<a class="comp-card" href="/comps/${c.id}/" data-style="${esc(c.style?.type || '')}" data-diff="${esc(c.difficulty || '')}">
     <span class="lead cost-${carry.cost || 1}">${img(carry.icon, carry.name)}</span>
     <span class="info"><b>${esc(c.name)}</b>${needAug(c) ? `<small class="need-aug">Chỉ khi có lõi ${esc(needAug(c).name)}</small>` : ''}<span class="core">${core.map(u => `<span class="cost-${(by.unit[u.id] || u).cost}" title="${esc(u.name)}">${img((by.unit[u.id] || u).icon, u.name)}</span>`).join('')}</span></span>
-    ${c.editor ? '<span class="num ed"><b>Biên tập</b>Chưa có số liệu</span>' : `<span class="num"><b class="${avgClass(c.avg)}">${fmt(c.avg)}</b>Top4 ${pctf(c.top4)}</span>`}
+    ${c.editor ? '<span class="num ed"><b>Biên tập</b>Chưa có số liệu</span>' : `<span class="num"><b class="${avgClass(c.avg)}">${fmt(c.avg)}</b>Top4 ${pctf(c.top4)}${c.contest ? `<small class="cc-${c.contest.rate >= 35 ? 'hard' : c.contest.rate <= 15 ? 'easy' : 'mid'}" title="${c.contest.rate.toFixed(0)}% số trận có người khác cùng chủ lực">Đụng ${c.contest.rate.toFixed(0)}%</small>` : ''}</span>`}
   </a>`;
 }
+
+// Lọc tier list trang chủ theo lối chơi / độ khó
+function tierFilter() {
+  const bar = $('.tl-filter'); if (!bar) return;
+  const tl = bar.closest('.sec-head').nextElementSibling;
+  bar.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    $$('button', bar).forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    const f = b.dataset.f;
+    $$('.comp-card', tl).forEach(c => { c.hidden = !!f && (f === 'easy' ? c.dataset.diff !== 'Dễ' : c.dataset.style !== f); });
+    $$('.tl-row', tl).forEach(r => { r.hidden = !$$('.comp-card', r).some(c => !c.hidden); });
+  };
+}
+// ---------- Theo dõi đội hình (lưu trên máy người xem): báo trong chuông khi đội đổi hạng
+const follows = () => ntStore.get('follow') || {};
+function followBtn(c) {
+  const on = !!follows()[c.id];
+  return `<button class="btn ghost follow-btn" data-follow="${esc(c.id)}" aria-pressed="${on}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span>${on ? 'Đang theo dõi' : 'Theo dõi'}</span></button>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-follow]'); if (!b) return;
+  const f = follows(), id = b.dataset.follow, c = by.comp[id];
+  if (f[id]) delete f[id]; else if (c) f[id] = c.tier || '';
+  ntStore.set('follow', f);
+  const on = !!f[id];
+  b.setAttribute('aria-pressed', String(on)); $('span', b).textContent = on ? 'Đang theo dõi' : 'Theo dõi';
+  toastMsg(on ? `Đã theo dõi ${c?.name || ''}. Đội đổi hạng sẽ có báo trong chuông.` : 'Đã bỏ theo dõi.');
+});
+function followPanel() {
+  const list = Object.keys(follows()).map(id => by.comp[id]).filter(Boolean);
+  if (!list.length) return '';
+  return `<div class="sec-head"><h2>Đội Đang Theo Dõi</h2><small class="data-note" style="margin:0">Lưu trên trình duyệt này</small></div><div class="tl-items cards follow-list">${list.map(compCard).join('')}</div>`;
+}
+// So hạng đã lưu với hạng hiện tại → mục báo trong chuông, rồi lưu hạng mới
+function followChanges() {
+  const f = follows(), out = [], rank = t => 'SABCD'.indexOf(t);
+  const seen = ntStore.get('follow-log') || [];
+  for (const [id, old] of Object.entries(f)) {
+    const c = by.comp[id]; if (!c || !c.tier || !old || old === c.tier) continue;
+    seen.unshift({ id: `fl-${id}-${old}-${c.tier}-${D.meta.updatedAt || ''}`, at: D.meta.updatedAt || Date.now(), up: rank(c.tier) < rank(old), name: c.name, old, now: c.tier, href: `/comps/${id}/` });
+    f[id] = c.tier;
+  }
+  ntStore.set('follow', f); ntStore.set('follow-log', seen.slice(0, 10));
+  for (const x of seen.slice(0, 10)) out.push({ id: x.id, at: x.at, tone: x.up ? 'green' : 'red', icon: x.up ? '↑' : '↓', title: `${x.name} ${x.up ? 'lên' : 'tụt'} từ ${x.old} ${x.up ? 'lên' : 'xuống'} ${x.now}`, sub: 'Đội bạn đang theo dõi.', href: x.href });
+  return out;
+}
+
 function compTierList(comps) {
   return `<div class="tierlist">${[...tierOrder].map(t => { const list = comps.filter(c => c.tier === t); return list.length ? `<div class="tl-row ${t}"><div class="tl-label">${t}</div><div class="tl-items cards">${list.map(compCard).join('')}</div></div>` : ''; }).join('')}</div>`;
 }
@@ -247,6 +294,7 @@ function legendTilt() {
 }
 function pageHome() {
   setTimeout(legendTilt);
+  setTimeout(tierFilter);
   setSeo(SEO().home());
   const traits = D.traits.filter(t => t.comps > 0);
   const topUnits = D.units.filter(u => u.avg != null && (u.tier === 'S' || u.tier === 'A')).sort((a, b) => a.avg - b.avg).slice(0, 12);
@@ -299,7 +347,8 @@ function pageHome() {
   ${art.length ? `<div class="why-row">${why.map(([t, d, h], i) => { const a = pg(i); return `<a class="why-card" href="${h}"><span class="why-pet"><img src="${esc(a?.img || '')}" alt="${esc(a?.name || '')}" loading="lazy" onerror="this.remove()"></span><b>${t}</b><span>${d}</span></a>`; }).join('')}</div>` : ''}
   ${demoFlag()}${dataNote()}
   ${pinned().length ? `<div class="sec-head"><h2>Đề Cử</h2></div><div class="tl-items cards pinned">${pinned().map(compCard).join('')}</div>` : ''}
-  <div class="sec-head"><h2>Tier List Đội Hình</h2><span class="sec-actions"><button class="btn ghost sm" onclick="__share('tier')"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></svg>Tạo ảnh</button><a href="/comps/">Xem chi tiết ›</a></span></div>
+  ${followPanel()}
+  <div class="sec-head"><h2>Tier List Đội Hình</h2><div class="tl-filter" role="group" aria-label="Lọc đội hình">${[['', 'Tất cả'], ['fast9', 'Lên cấp 9'], ['fast8', 'Lên cấp 8'], ['reroll', 'Reroll'], ['easy', 'Dễ chơi']].map(([k, t], i) => `<button data-f="${k}" aria-pressed="${!i}">${t}</button>`).join('')}</div><span class="sec-actions"><button class="btn ghost sm" onclick="__share('tier')"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></svg>Tạo ảnh</button><a href="/comps/">Xem chi tiết ›</a></span></div>
   ${D.comps.length ? compTierList(D.comps) : '<div class="panel">Chưa có dữ liệu</div>'}
 
   <div class="sec-head"><h2>Chọn Lối Chơi</h2><span class="sec-actions"><small class="data-note" style="margin:0">Tự tính từ cấp cuối trận và số tướng 3 sao</small></span></div>
@@ -329,7 +378,7 @@ function pageHome() {
   <div class="home-bottom">
     <div class="panel"><h3>Tướng Mạnh Nhất</h3><div class="unit-strip">${topUnits.map(u => `<a class="champ" href="/units/${u.slug}/" title="${esc(u.name)}"><span class="img cost-${u.cost}">${img(u.icon, u.name)}</span><span class="name">${esc(u.name)}</span><span class="sub ${avgClass(u.avg)}">${fmt(u.avg)}</span></a>`).join('') || 'Chưa đủ dữ liệu'}</div>
       <p style="margin:12px 0 0"><a href="/units/">Tier list tướng ›</a></p></div>
-    <div class="panel"><h3>Đội Hình Theo Tộc Hệ</h3><div class="trait-list">${traits.map(t => `<a href="/comps/?trait=${t.id}">${img(t.icon, t.name, 'item-ic')}${esc(t.name)}</a>`).join('')}</div></div>
+    <div class="panel"><h3>Đội Hình Theo Tộc Hệ</h3><div class="trait-list">${traits.slice(0, 16).map(t => `<a href="/comps/?trait=${t.id}">${img(t.icon, t.name, 'item-ic')}${esc(t.name)}</a>`).join('')}${traits.length > 16 ? `<a class="tl-more" href="/traits/">+${traits.length - 16} tộc hệ ›</a>` : ''}</div></div>
   </div>`;
 }
 
@@ -442,7 +491,7 @@ function pageComp(id) {
   const carry = c.units.find(u => u.carry);
   const related = (c.related || []).map(r => by.comp[r]).filter(Boolean);
   return `${crumb([['Đội Hình DTCL', '/comps/'], [esc(c.name)]])}
-  ${c.editor ? `<div class="h1-row"><h1>${esc(c.name)}</h1><span class="h1-actions">${copyBtn(c, 'primary')}<a class="btn ghost" href="/team-builder/?comp=${encodeURIComponent(c.id)}">Team Builder</a><button class="btn ghost" onclick="__share('comp','${esc(c.id)}')"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></svg>Tạo ảnh chia sẻ</button></span></div>` : compHero(c, `<span class="h1-actions">${copyBtn(c, 'primary')}<a class="btn ghost" href="/team-builder/?comp=${encodeURIComponent(c.id)}">Team Builder</a><button class="btn ghost" onclick="__share('comp','${esc(c.id)}')"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></svg>Tạo ảnh chia sẻ</button></span>`)}
+  ${c.editor ? `<div class="h1-row"><h1>${esc(c.name)}</h1><span class="h1-actions">${copyBtn(c, 'primary')}<a class="btn ghost" href="/team-builder/?comp=${encodeURIComponent(c.id)}">Team Builder</a><button class="btn ghost" onclick="__share('comp','${esc(c.id)}')"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></svg>Tạo ảnh chia sẻ</button></span></div>` : compHero(c, `<span class="h1-actions">${copyBtn(c, 'primary')}${followBtn(c)}<a class="btn ghost" href="/team-builder/?comp=${encodeURIComponent(c.id)}">Team Builder</a><button class="btn ghost" onclick="__share('comp','${esc(c.id)}')"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></svg>Tạo ảnh chia sẻ</button></span>`)}
   ${c.editor ? `<p class="intro">Cập nhật lần cuối: ${dateVN(D.meta.updatedAt)} · Bản ${esc(pv())}</p>` : ''}
   ${needAugWarn(c)}
   ${c.editor ? editorNote(c) : `${demoFlag()}${dataNote(`Đội hình này: <b>${num(c.games)} trận</b>`)}`}
@@ -2008,6 +2057,7 @@ function bellItems() {
   if (A.posts !== false) for (const p of (typeof newsPosts === 'function' ? newsPosts() : D.posts).slice(0, 3)) {
     const at = Date.parse(p.date); if (Number.isFinite(at)) list.push({ id: `post-${p.slug}`, at, tone: 'green', icon: 'B', title: `Bài mới: ${p.title}`, href: `/${p.slug}/` });
   }
+  list.push(...followChanges());
   return list.filter(x => Date.now() - x.at < 30 * 864e5).sort((a, b) => b.at - a.at).slice(0, 12);
 }
 const agoVN = ts => { const m = Math.max(1, Math.round((Date.now() - ts) / 60000)); return m < 60 ? `${m} phút trước` : m < 1440 ? `${Math.round(m / 60)} giờ trước` : m < 2880 ? 'Hôm qua' : `${Math.round(m / 1440)} ngày trước`; };
