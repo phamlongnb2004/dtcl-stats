@@ -725,7 +725,8 @@ tr.muted td{opacity:.6}
 .nt-ic:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
 .nt-pv-big .hero{height:96px;display:grid;place-items:center;background:radial-gradient(circle at 50% 120%,color-mix(in srgb,var(--c) 45%,transparent) 0,transparent 65%),linear-gradient(180deg,color-mix(in srgb,var(--c) 14%,var(--panel)),var(--panel))}
 .nt-pv-big .hero span{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;color:var(--c);background:color-mix(in srgb,var(--c) 14%,#0d0b08);border:1px solid color-mix(in srgb,var(--c) 55%,transparent);box-shadow:0 0 28px color-mix(in srgb,var(--c) 40%,transparent)}
-.nt-pv-big .hero svg{width:34px;height:34px}
+.nt-pv-big .hero svg{width:30px;height:30px}
+.nt-pv-big .hero.brand span{background:none;border:0}.nt-pv-big .hero.brand svg{width:56px;height:56px;border-radius:14px}
 .nt-pv-big b{color:var(--white);font-size:17px;line-height:1.3}
 .nt-pv-big p{margin:0;color:var(--text);font-size:12.5px;line-height:1.5;white-space:pre-line}
 .nt-pv-big .acts{display:flex;gap:8px;margin-top:8px}
