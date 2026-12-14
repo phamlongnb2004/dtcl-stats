@@ -2083,8 +2083,15 @@ function ntPopDue(n) {
   if (n.freq === 'day') return day[n.id] !== new Date().toDateString();
   return true;
 }
+// ghi lại người xem bấm gì (cùng cách đếm với Thống kê: mã ngẫu nhiên trên máy, không đếm máy admin / Do Not Track)
+function ntEv(n, e) {
+  if (typeof trkOff === 'function' && trkOff()) return;
+  const body = JSON.stringify({ n: n.id, e, v: trkVid() });
+  try { if (!navigator.sendBeacon('/api/hit/nt', new Blob([body], { type: 'text/plain' }))) throw 0; }
+  catch { fetch('/api/hit/nt', { method: 'POST', body, keepalive: true }).catch(() => {}); }
+}
 function ntPopShow(n) {
-  ntPopDone = true;
+  ntPopDone = true; ntEv(n, 'show');
   const never = ntStore.get('nt-pop') || [], remember = () => ntStore.set('nt-pop', [...new Set([...never, n.id])].slice(-80));
   if (n.freq === 'day') { const d = ntStore.get('nt-pop-day') || {}; d[n.id] = new Date().toDateString(); ntStore.set('nt-pop-day', Object.fromEntries(Object.entries(d).slice(-40))); }
   if (!n.freq || n.freq === 'once') remember();
@@ -2102,10 +2109,10 @@ function ntPopShow(n) {
       ${n.freq === 'once' ? '' : '<label class="nt-pop-never"><input type="checkbox"> Không hiện lại thông báo này</label>'}
     </div></div>`;
   document.body.append(el); document.documentElement.classList.add('nt-lock');
-  const close = () => { if ($('.nt-pop-never input', el)?.checked) remember(); el.remove(); document.documentElement.classList.remove('nt-lock'); document.removeEventListener('keydown', key); last?.focus?.(); };
-  const key = e => { if (e.key === 'Escape') close(); };
+  const close = how => { ntEv(n, how); if ($('.nt-pop-never input', el)?.checked) { remember(); ntEv(n, 'never'); } el.remove(); document.documentElement.classList.remove('nt-lock'); document.removeEventListener('keydown', key); last?.focus?.(); };
+  const key = e => { if (e.key === 'Escape') close('out'); };
   document.addEventListener('keydown', key);
-  el.onclick = e => { if (e.target === el || e.target.closest('.nt-pop-x,.nt-pop-close,.nt-pop-go')) close(); };
+  el.onclick = e => { const t = e.target; if (t === el) close('out'); else if (t.closest('.nt-pop-x')) close('x'); else if (t.closest('.nt-pop-close')) close('later'); else if (t.closest('.nt-pop-go')) close('go'); };
   $('.nt-pop-card', el).focus({ preventScroll: true });
 }
 function bellItems() {

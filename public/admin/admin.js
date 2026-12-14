@@ -321,10 +321,30 @@ const N_PAGES = { home: 'Trang chủ', comps: 'Đội hình', units: 'Tướng',
 const nState = n => { const now = Date.now(); if (n.status === 'draft') return ['Nháp', '']; if (n.status === 'off') return ['Đã gỡ', '']; if (n.start && n.start > now) return ['Hẹn giờ', 'blue']; if (n.end != null && n.end <= now) return ['Hết hạn', '']; return [n.kind === 'bar' ? 'Đang ghim' : 'Đang hiện', 'good']; };
 const dtLocal = ts => { if (!ts) return ''; const d = new Date(ts - new Date().getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); };
 const dtShow = ts => ts ? new Date(ts).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '';
+// ---- Thống kê cửa sổ thông báo: người xem bấm gì
+const NT_EVS = [['go', 'Bấm nút chính', 'var(--c)'], ['later', '“Để sau” / “Đã hiểu”', '#8f8778'], ['x', 'Bấm ✕', '#5f5a52'], ['out', 'Bấm ra ngoài / Esc', '#3e3a34']];
+const ntPct = (a, b) => b ? Math.round(a * 100 / b) : 0;
+const ntMini = s => s?.show ? `<span class="nt-mini">Hiện ${s.show.toLocaleString('vi-VN')} lần · <em>${ntPct(s.go || 0, s.show)}%</em> bấm nút chính</span>` : '<span class="nt-mini">Chưa có ai xem</span>';
+function ntStatsCard(pops, ev) {
+  if (!pops.length) return '';
+  const body = pops.map(n => {
+    const s = ev[n.id] || {}, show = s.show || 0, c = N_TONE[n.tone]?.[1] || '#f0b23e';
+    const closed = NT_EVS.reduce((a, [k]) => a + (s[k] || 0), 0), other = Math.max(0, show - closed);
+    return `<div class="nts" style="--c:${c}">
+      <div class="nts-h"><b>${esc(n.title || n.text)}</b><span>${show ? `${show.toLocaleString('vi-VN')} lần hiện · ${(s.people || 0).toLocaleString('vi-VN')} người` : 'Chưa có ai xem'}</span></div>
+      ${show ? `<div class="nts-bar">${NT_EVS.map(([k, , col]) => s[k] ? `<i style="width:${s[k] * 100 / show}%;background:${col}" title="${s[k]}"></i>` : '').join('')}</div>
+      <div class="nts-grid">${NT_EVS.map(([k, t, col]) => `<div><i style="background:${col}"></i><span>${t}</span><b>${(s[k] || 0).toLocaleString('vi-VN')}</b><em>${ntPct(s[k] || 0, show)}%</em></div>`).join('')}
+        ${n.freq === 'once' ? '' : `<div><i class="never"></i><span>Tick “Không hiện lại”</span><b>${(s.never || 0).toLocaleString('vi-VN')}</b><em>${ntPct(s.never || 0, show)}%</em></div>`}
+        ${other ? `<div><i class="other"></i><span>Rời trang, chưa bấm gì</span><b>${other.toLocaleString('vi-VN')}</b><em>${ntPct(other, show)}%</em></div>` : ''}</div>` : ''}
+    </div>`;
+  }).join('');
+  return `<section class="card"><div class="card-h"><h2>Người xem bấm gì</h2><span class="muted">Cửa sổ lớn · máy admin không tính</span></div><div class="card-b nts-wrap">${body}</div></section>`;
+}
 async function notice(el) {
   el.innerHTML = '<div class="card"><div class="card-b muted">Đang tải…</div></div>';
   let st;
   try { st = await api('notices'); } catch (e) { el.innerHTML = `<div class="alert bad">${esc(e.message)}</div>`; return; }
+  try { st.ev = (await api('stats/notices')).stats || {}; } catch { st.ev = {}; }
   const draw = () => {
     const ed = { title: '', img: '', freq: 'once', ...(S.nEdit || { kind: 'bar', tone: 'gold', text: '', btn: '', href: '', start: null, end: null, pages: [], closable: true }) };
     const legacy = S.site.announcement;
@@ -359,9 +379,10 @@ async function notice(el) {
         <section class="card"><div class="card-h"><h2>Danh sách</h2><span class="muted">${st.notices.length} thông báo</span></div>
           ${legacy ? `<div class="nt-row"><i class="nt-dot" style="background:#f0b23e"></i><div class="nt-main"><b>${esc(legacy)}</b><small>Dải thông báo kiểu cũ</small></div><div class="nt-acts"><span class="pill good">Đang ghim</span><button class="btn link" id="nt-legacy">Gỡ</button></div></div>` : ''}
           ${st.notices.length ? st.notices.map(n => { const [lab, cls] = nState(n); return `<div class="nt-row${S.nEdit?.id === n.id ? ' on' : ''}"><i class="nt-dot" style="background:${N_TONE[n.tone]?.[1] || '#f0b23e'}"></i>
-            <div class="nt-main"><b>${esc(n.kind === 'popup' && n.title ? n.title : n.text)}</b><small>${N_KIND[n.kind]?.[0] || ''} · ${n.end == null ? 'không tự gỡ' : `gỡ lúc ${dtShow(n.end)}`}${n.start ? ` · từ ${dtShow(n.start)}` : ''}${n.pages?.length ? ` · ${n.pages.map(x => N_PAGES[x]).join(', ')}` : ''}</small></div>
+            <div class="nt-main"><b>${esc(n.kind === 'popup' && n.title ? n.title : n.text)}</b>${n.kind === 'popup' ? ntMini(st.ev[n.id]) : ''}<small>${N_KIND[n.kind]?.[0] || ''} · ${n.end == null ? 'không tự gỡ' : `gỡ lúc ${dtShow(n.end)}`}${n.start ? ` · từ ${dtShow(n.start)}` : ''}${n.pages?.length ? ` · ${n.pages.map(x => N_PAGES[x]).join(', ')}` : ''}</small></div>
             <div class="nt-acts"><span class="pill ${cls}">${lab}</span><span><button class="btn link" data-ed="${n.id}">Sửa</button>${n.status === 'live' ? `<button class="btn link danger" data-off="${n.id}">${lab === 'Hẹn giờ' ? 'Huỷ hẹn' : 'Gỡ'}</button>` : `<button class="btn link" data-on="${n.id}">Đăng lại</button>`}<button class="btn link danger" data-del="${n.id}" title="Xoá hẳn">Xoá</button></span></div></div>`; }).join('') : (legacy ? '' : '<div class="empty">Chưa có thông báo nào.</div>')}
         </section>
+        ${ntStatsCard(st.notices.filter(n => n.kind === 'popup'), st.ev)}
         <section class="card"><div class="card-h"><h2>Thông báo tự động</h2><span class="muted">Hiện trong chuông</span></div><div class="card-b">
           ${[['data', 'Báo khi số liệu vừa cập nhật', 'Sau mỗi lần web lấy trận mới'], ['posts', 'Báo khi có bài viết mới', 'Bài hướng dẫn tộc hệ không tính']].map(([k, t, d]) => `<div class="nt-auto"><span><b>${t}</b><small>${d}</small></span><label class="switch"><input type="checkbox" data-auto="${k}" ${st.auto[k] ? 'checked' : ''}><i></i></label></div>`).join('')}
         </div></section>

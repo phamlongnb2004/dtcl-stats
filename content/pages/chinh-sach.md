@@ -24,6 +24,7 @@ Cập nhật: 12/12/2026
 - Máy chủ ghi thêm quốc gia và thành phố (ước lượng từ mạng, do Cloudflare cung cấp), loại thiết bị, trình duyệt và hệ điều hành.
 - Để không đếm một người thành nhiều người (ví dụ khi bạn đổi từ wifi sang 4G/5G), trình duyệt của bạn giữ một **mã ngẫu nhiên** và ngày bạn ghé lần đầu trong bộ nhớ trình duyệt (localStorage, **không phải cookie**). Mã này không chứa tên, email hay thông tin gì về bạn; máy chủ chỉ lưu mã băm một chiều của nó. Bạn xoá dữ liệu trình duyệt là mã mất và trang coi bạn là người mới.
 - Địa chỉ IP **không được lưu**. Chỉ khi trình duyệt chặn bộ nhớ, trang mới dùng IP và thông tin trình duyệt trộn với khoá bí mật thành một mã băm một chiều, mã này **đổi mới mỗi ngày**.
+- Khi trang hiện cửa sổ thông báo, trình duyệt gửi thêm bạn đã bấm gì trên cửa sổ đó (nút chính, ✕, "Để sau", bấm ra ngoài, "Không hiện lại"), kèm cùng mã ngẫu nhiên ở trên. Số này chỉ dùng để biết thông báo nào hữu ích.
 - Nếu trình duyệt bật "Do Not Track" hoặc "Global Privacy Control", trang **không đếm** lượt xem của bạn.
 - Số liệu này chỉ người quản lý web xem được: số tổng hợp và danh sách lượt xem gần đây (giờ xem, trang, nguồn, quốc gia/thành phố, thiết bị), mỗi người chỉ hiện bằng một mã ẩn danh. Số liệu tự xoá sau khoảng 13 tháng.
 

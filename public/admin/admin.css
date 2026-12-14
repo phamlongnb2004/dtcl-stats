@@ -714,6 +714,16 @@ tr.muted td{opacity:.6}
 .nt-pv-big .x{position:absolute;top:8px;right:8px;width:26px;height:26px;border-radius:99px;background:rgba(10,9,7,.6);color:#fff;font-style:normal;font-size:11px;display:grid;place-items:center;z-index:3}
 .nt-pv-big .b{padding:16px 16px 14px;display:flex;flex-direction:column;align-items:center;gap:6px}
 .nt-pv-big .tag{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--c);border:1px solid color-mix(in srgb,var(--c) 50%,transparent);padding:2px 8px;border-radius:99px}
+.nt-mini{display:block;font-size:11.5px;color:var(--muted);margin:2px 0}.nt-mini em{font-style:normal;font-weight:700;color:var(--accent)}
+.nts-wrap{display:flex;flex-direction:column;gap:18px}
+.nts{display:flex;flex-direction:column;gap:9px}.nts+.nts{padding-top:16px;border-top:1px solid var(--line)}
+.nts-h{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}.nts-h b{color:var(--white);font-size:13.5px}.nts-h span{color:var(--muted);font-size:12px}
+.nts-bar{display:flex;height:10px;border-radius:99px;overflow:hidden;background:var(--panel2)}.nts-bar i{display:block;height:100%}
+.nts-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}
+.nts-grid div{display:grid;grid-template-columns:10px 1fr auto 38px;align-items:center;gap:7px;font-size:12.5px;color:var(--text)}
+.nts-grid i{width:10px;height:10px;border-radius:3px}.nts-grid i.never{background:none;border:1.5px solid var(--accent)}.nts-grid i.other{background:none;border:1.5px dashed var(--muted)}
+.nts-grid b{color:var(--white);font-variant-numeric:tabular-nums}.nts-grid em{font-style:normal;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:520px){.nts-grid{grid-template-columns:1fr}}
 .nt-tpls{display:flex;flex-wrap:wrap;gap:8px}
 .nt-tpl{display:inline-flex;align-items:center;gap:7px;padding:7px 12px 7px 8px;border-radius:99px;border:1px solid var(--line2);background:var(--panel);color:var(--text);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
 .nt-tpl i{width:22px;height:22px;color:var(--c);display:grid;place-items:center}.nt-tpl svg{width:20px;height:20px}
