@@ -9,7 +9,7 @@ Bản 19.1C đã đủ trận để nhìn rõ thế trận. Bài này chọn ra 
 ## Bản 19.1C chơi theo hướng nào?
 
 - **Lên cấp 8 rồi lên 9 vẫn là hướng chính.** Phần lớn đội hạng S và A dừng ở cấp 9 khi máu còn đủ.
-- **Reroll cấp 7 vẫn rất vững.** Jax, Evelynn và Draven là những bài reroll vào Top 4 đều nhất. Mấy bài này hợp khi bạn có cặp tướng chủ lực từ sớm.
+- **Các bài reroll vẫn rất vững.** Jax, Evelynn (roll cấp 6) và Draven (roll cấp 7) là những bài reroll vào Top 4 đều nhất. Mấy bài này hợp khi bạn có cặp tướng chủ lực từ sớm.
 - **Kayle Tốc Kích mạnh lên rõ và được chơi nhiều.** Ahri Biên Đạo thì tụt hạng sau đợt giảm sức mạnh, không còn là bài nên ép.
 
 Mẹo nhỏ: đừng ép một đội từ đầu trận. Hãy nhìn đồ và tướng ra ở vòng 2 rồi mới chọn đội trong danh sách dưới đây.
@@ -46,7 +46,7 @@ Bài này mở Beach Pop 7 và để Graves làm chủ lực. Taric, Illaoi, Ren
 
 ## Ashe Reroll
 
-Ashe là bài reroll cấp 7 có tỉ lệ Top 4 cao trong nhóm hạng B. Đội đi Beach Pop 3, Pháp Sư và Biên Đạo, với Lulu, Syndra hỗ trợ, Zac, Taric, Yorick giữ trước. Roll ở cấp 7 tới khi Ashe 3 sao rồi mới lên cấp.
+Ashe là bài reroll cấp 6 có tỉ lệ Top 4 cao trong nhóm hạng B. Đội đi Beach Pop 3, Pháp Sư và Biên Đạo, với Lulu, Syndra hỗ trợ, Zac, Taric, Yorick giữ trước. Roll ở cấp 6 tới khi Ashe 3 sao rồi mới lên cấp.
 
 [[doi-hinh:ashe-reroll]]
 
