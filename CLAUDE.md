@@ -27,5 +27,6 @@ Web thống kê meta Đấu Trường Chân Lý (TFT) tiếng Việt, máy chủ
 
 ## Thông báo, theo dõi đội, admin tổng quan (12/2026)
 - Thông báo lưu ở KV `notices` (mảng), bật/tắt tự động ở `notices:auto`. /api/live trả `notices` (chỉ cái đang hiện) + `noticeAuto`. Kiểu: bar (thanh ghim, #notice), bell (chuông ở .header-top), popup (hiện 1 lần, nhớ bằng localStorage `nt-pop`). `end: null` = không tự gỡ.
+- Cửa sổ lớn có thể kèm `pledge` (ủng hộ từ thiện theo lượt: per, goal, cause, pay, source auto|manual, unit, manual, proof, since). auto = số mã người xem khác nhau bấm nút chính từ `since` (SiteData `ntGoCount`), /api/live trả sẵn `pledge.count`. Ghi đúng "lượt bấm", không gọi là lượt theo dõi.
 - Theo dõi đội hình lưu trên trình duyệt (localStorage `follow` {id: hạng}); đổi hạng → mục trong chuông (`follow-log`).
 - Build Cloudflare ghi thêm `auto:crawl-log` (40 lần gần nhất) qua `cf-kv.js push` → biểu đồ ở admin Tổng quan. Admin có bảng lệnh Ctrl K.

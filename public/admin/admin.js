@@ -313,8 +313,14 @@ const N_TPL = (so = {}) => [
   ['Bài viết mới', { tone: 'gold', icon: 'news', freq: 'once', title: 'Bài mới: 5 đội hình leo rank dễ nhất', text: 'Tổng hợp những đội hình dễ chơi, ít tranh tướng và đang có tỉ lệ top 4 cao trên máy chủ VN2.', btn: 'Đọc ngay', href: '/doi-hinh-leo-rank-19-1c/' }],
   ['Sự kiện, quà tặng', { tone: 'green', icon: 'gift', freq: 'visit', title: 'Minigame tuần này: đoán đội hình top 1', text: 'Bình luận đội hình bạn nghĩ sẽ mạnh nhất tuần này. Người đoán đúng sớm nhất nhận quà từ MetaCoVN.', btn: 'Xem thể lệ', href: 'https://facebook.com/ten-fanpage' }],
   ['Giải đấu', { tone: 'gold', icon: 'trophy', freq: 'visit', title: 'Giải DTCL cộng đồng MetaCoVN', text: 'Đăng ký theo nhóm 8 người, đánh vào tối thứ Bảy. Còn ít suất, đăng ký sớm để giữ chỗ.', btn: 'Đăng ký tham gia', href: 'https://forms.gle/ma-form' }],
+  ['Ủng hộ từ thiện', { tone: 'red', icon: 'zalo', freq: 'day', title: 'Vào nhóm Zalo, cùng MetaCoVN làm việc tốt', text: 'Tháng này, mỗi lượt bấm vào nhóm Zalo là MetaCoVN tự bỏ thêm một khoản ủng hộ Mặt trận Tổ quốc Việt Nam. Tiến độ cập nhật ngay bên dưới.', btn: 'Vào nhóm Zalo', href: so.zalo || 'https://zalo.me/g/ma-nhom-cua-ban', pledge: true }],
   ['Bảo trì web', { tone: 'red', icon: 'tool', freq: 'day', title: 'Web đang cập nhật số liệu', text: 'Từ 23:00 đến 23:30 tối nay, số liệu có thể hiện chưa đủ trong lúc web lấy trận mới. Bạn vẫn xem đội hình bình thường.', btn: '', href: '' }],
 ];
+const N_PL_SRC = { auto: ['Tự đếm lượt bấm nút', 'Mỗi người bấm nút chính tính 1 lần, máy admin không tính'], manual: ['Nhập tay số thật', 'Bạn tự xem số người theo dõi / vào nhóm rồi nhập vào'] };
+const lastDay = () => { const d = new Date(); const e = new Date(d.getFullYear(), d.getMonth() + 1, 0); return `${e.getFullYear()}-${String(e.getMonth() + 1).padStart(2, '0')}-${String(e.getDate()).padStart(2, '0')}`; };
+const vnd = x => `${Math.round(x || 0).toLocaleString('vi-VN')}đ`;
+const plLine = (n, counts) => { const p = n.pledge; if (!p) return ''; const c = p.source === 'manual' ? p.manual : counts?.[n.id]; const k = Math.min(c || 0, p.goal);
+  return `<span class="nt-mini pl">♥ ${c == null ? '…' : c.toLocaleString('vi-VN')}/${p.goal.toLocaleString('vi-VN')} ${p.source === 'manual' ? esc(p.unit) : 'lượt bấm'} · <em>${vnd(k * p.per)}</em> · chuyển ${p.pay.split('-').reverse().join('/')}</span>`; };
 const N_FREQ = { once: ['Một lần', 'Mỗi máy chỉ thấy một lần'], day: ['Mỗi ngày', 'Mỗi ngày hiện lại một lần'], visit: ['Mỗi lần mở web', 'Tới khi người xem tick “Không hiện lại”'] };
 const N_TONE = { gold: ['Vàng', '#f0b23e'], blue: ['Xanh', '#6cc7ff'], green: ['Lục', '#5ee39a'], red: ['Đỏ', '#C1272C'] };
 const N_PAGES = { home: 'Trang chủ', comps: 'Đội hình', units: 'Tướng', items: 'Trang bị', augments: 'Lõi', traits: 'Tộc hệ', posts: 'Bài viết', tools: 'Công cụ' };
@@ -347,6 +353,7 @@ async function notice(el) {
   try { st.ev = (await api('stats/notices')).stats || {}; } catch { st.ev = {}; }
   const draw = () => {
     const ed = { title: '', img: '', freq: 'once', ...(S.nEdit || { kind: 'bar', tone: 'gold', text: '', btn: '', href: '', start: null, end: null, pages: [], closable: true }) };
+    const pl = { per: 1000, goal: 1000, cause: 'Mặt trận Tổ quốc Việt Nam', pay: lastDay(), source: 'auto', unit: '', manual: 0, proof: '', ...(ed.pledge || {}) };
     const legacy = S.site.announcement;
     el.innerHTML = `<div class="nt-grid">
       <form class="card" id="f-nt">
@@ -362,6 +369,20 @@ async function notice(el) {
               <small>Ảnh ngang tỉ lệ 2:1 đẹp nhất, web tự cắt cho vừa. Có ảnh bìa thì ảnh hiện thay cho biểu tượng.</small></div><input type="hidden" name="img" value="${esc(ed.img)}"></div>
             <div class="field"><span>Biểu tượng (hiện khi không có ảnh bìa)</span><div class="nt-icons">${Object.entries(N_ICONS).map(([k, t]) => `<label class="nt-ic" title="${t}"><input type="radio" name="icon" value="${k}" ${(ed.icon || '') === k ? 'checked' : ''}>${k ? NT_ICON[k] : '<b>—</b>'}<small>${t}</small></label>`).join('')}</div></div>
             <div class="field"><span>Hiện lại khi nào</span><div class="nt-kinds">${Object.entries(N_FREQ).map(([k, [t, d]]) => `<label class="nt-kind"><input type="radio" name="freq" value="${k}" ${ed.freq === k ? 'checked' : ''}><b>${t}</b><small>${d}</small></label>`).join('')}</div></div>
+            <div class="nt-plf">
+              <div class="nt-auto"><span><b>♥ Ủng hộ từ thiện theo lượt</b><small>Mỗi lượt bấm / người theo dõi = một số tiền bạn tự ủng hộ. Người xem thấy tiến độ ngay trong cửa sổ.</small></span><label class="switch"><input type="checkbox" name="plOn" ${ed.pledge ? 'checked' : ''}><i></i></label></div>
+              <div id="nt-pl-f" ${ed.pledge ? '' : 'hidden'}>
+                <div class="row2"><label class="field"><span>Mỗi lượt ủng hộ (đồng)</span><input class="input" type="number" inputmode="numeric" name="plPer" min="100" step="100" value="${pl.per}"></label>
+                  <label class="field"><span>Mục tiêu (số lượt)</span><input class="input" type="number" inputmode="numeric" name="plGoal" min="1" value="${pl.goal}"><small id="nt-pl-sum"></small></label></div>
+                <label class="field"><span>Ủng hộ cho</span><input class="input" name="plCause" maxlength="120" value="${esc(pl.cause)}"></label>
+                <div class="row2"><label class="field"><span>Ngày chuyển tiền</span><input class="input" type="date" name="plPay" value="${esc(pl.pay)}"><small>Mặc định: ngày cuối tháng này</small></label>
+                  <label class="field"><span>Link chứng từ (sau khi chuyển)</span><input class="input" name="plProof" maxlength="300" value="${esc(pl.proof)}" placeholder="https://… ảnh sao kê, bài đăng"><small>Không bắt buộc. Có link thì người xem bấm được.</small></label></div>
+                <div class="field"><span>Đếm theo</span><div class="nt-kinds two">${Object.entries(N_PL_SRC).map(([k, [t, d]]) => `<label class="nt-kind"><input type="radio" name="plSrc" value="${k}" ${pl.source === k ? 'checked' : ''}><b>${t}</b><small>${d}</small></label>`).join('')}</div></div>
+                <div class="row2" id="nt-pl-man" ${pl.source === 'manual' ? '' : 'hidden'}><label class="field"><span>Đếm cái gì</span><input class="input" name="plUnit" maxlength="40" value="${esc(pl.unit)}" placeholder="người vào nhóm Zalo"></label>
+                  <label class="field"><span>Số hiện tại</span><input class="input" type="number" inputmode="numeric" name="plMan" min="0" value="${pl.manual || 0}"><small>Sửa số này mỗi khi bạn xem lại Zalo / Facebook</small></label></div>
+                <p class="nt-pl-note" id="nt-pl-note"></p>
+              </div>
+            </div>
           </div>
           <label class="field"><span>Nội dung</span><textarea class="textarea" name="text" maxlength="${ed.kind === 'popup' ? 600 : 300}" rows="${ed.kind === 'popup' ? 4 : 3}" placeholder="Ví dụ: Bản 19.2 đã ra! Số liệu đang được làm mới…">${esc(ed.text)}</textarea><small id="nt-cnt"></small></label>
           <div class="row2"><label class="field"><span>Chữ trên nút (không bắt buộc)</span><input class="input" name="btn" maxlength="40" value="${esc(ed.btn)}" placeholder="Xem chi tiết"></label>
@@ -379,7 +400,7 @@ async function notice(el) {
         <section class="card"><div class="card-h"><h2>Danh sách</h2><span class="muted">${st.notices.length} thông báo</span></div>
           ${legacy ? `<div class="nt-row"><i class="nt-dot" style="background:#f0b23e"></i><div class="nt-main"><b>${esc(legacy)}</b><small>Dải thông báo kiểu cũ</small></div><div class="nt-acts"><span class="pill good">Đang ghim</span><button class="btn link" id="nt-legacy">Gỡ</button></div></div>` : ''}
           ${st.notices.length ? st.notices.map(n => { const [lab, cls] = nState(n); return `<div class="nt-row${S.nEdit?.id === n.id ? ' on' : ''}"><i class="nt-dot" style="background:${N_TONE[n.tone]?.[1] || '#f0b23e'}"></i>
-            <div class="nt-main"><b>${esc(n.kind === 'popup' && n.title ? n.title : n.text)}</b>${n.kind === 'popup' ? ntMini(st.ev[n.id]) : ''}<small>${N_KIND[n.kind]?.[0] || ''} · ${n.end == null ? 'không tự gỡ' : `gỡ lúc ${dtShow(n.end)}`}${n.start ? ` · từ ${dtShow(n.start)}` : ''}${n.pages?.length ? ` · ${n.pages.map(x => N_PAGES[x]).join(', ')}` : ''}</small></div>
+            <div class="nt-main"><b>${esc(n.kind === 'popup' && n.title ? n.title : n.text)}</b>${n.kind === 'popup' ? ntMini(st.ev[n.id]) + plLine(n, st.counts) : ''}<small>${N_KIND[n.kind]?.[0] || ''} · ${n.end == null ? 'không tự gỡ' : `gỡ lúc ${dtShow(n.end)}`}${n.start ? ` · từ ${dtShow(n.start)}` : ''}${n.pages?.length ? ` · ${n.pages.map(x => N_PAGES[x]).join(', ')}` : ''}</small></div>
             <div class="nt-acts"><span class="pill ${cls}">${lab}</span><span><button class="btn link" data-ed="${n.id}">Sửa</button>${n.status === 'live' ? `<button class="btn link danger" data-off="${n.id}">${lab === 'Hẹn giờ' ? 'Huỷ hẹn' : 'Gỡ'}</button>` : `<button class="btn link" data-on="${n.id}">Đăng lại</button>`}<button class="btn link danger" data-del="${n.id}" title="Xoá hẳn">Xoá</button></span></div></div>`; }).join('') : (legacy ? '' : '<div class="empty">Chưa có thông báo nào.</div>')}
         </section>
         ${ntStatsCard(st.notices.filter(n => n.kind === 'popup'), st.ev)}
@@ -394,13 +415,27 @@ async function notice(el) {
       start: f.start.value ? new Date(f.start.value).toISOString() : null, end: endMode === 'at' && f.end.value ? new Date(f.end.value).toISOString() : null,
       pages: f.allp.checked ? [] : $$('input[name=pg]:checked', f).map(x => x.value), closable: f.kind.value === 'popup' ? true : f.closable.checked,
       title: f.title.value.trim(), img: f.img.value, freq: f.freq.value || 'once', icon: f.icon.value || '',
+      pledge: f.kind.value === 'popup' && f.plOn.checked ? { on: true, per: +f.plPer.value, goal: +f.plGoal.value, cause: f.plCause.value.trim(), pay: f.plPay.value, source: f.plSrc.value || 'auto', unit: f.plUnit.value.trim(), manual: +f.plMan.value || 0, proof: f.plProof.value.trim() } : null,
     });
+    // tiến độ hiện tại để xem trước: số thật nếu đang sửa thông báo đã có
+    const plNow = v => v.pledge.source === 'manual' ? v.pledge.manual : (ed.pledge?.source === 'auto' ? st.counts?.[ed.id] || 0 : 0);
+    const plBox = v => { const p = v.pledge; if (!p) return ''; const c = plNow(v), g = Math.max(1, p.goal || 1), k = Math.min(c, g), auto = p.source !== 'manual';
+      return `<div class="pl"><div class="pl-h">♥ ${auto ? `Mỗi lượt bấm “${esc(v.btn || 'nút chính')}”` : `Mỗi ${esc(p.unit || '…')}`}, MetaCoVN ủng hộ <b>${vnd(p.per)}</b> cho <b>${esc(p.cause || '…')}</b></div><div class="pl-bar"><i style="width:${Math.min(100, c * 100 / g)}%"></i></div><div class="pl-n"><span><b>${c.toLocaleString('vi-VN')}</b> / ${g.toLocaleString('vi-VN')} ${auto ? 'lượt bấm' : esc(p.unit)}</span><span><b>${vnd(k * p.per)}</b> / ${vnd(g * p.per)}</span></div><small>Tiền do MetaCoVN tự bỏ ra, chuyển vào ngày ${(p.pay || '').split('-').reverse().join('/')}.${auto ? ' Mỗi người chỉ tính 1 lần.' : ''}</small></div>`; };
+    const plForm = v => {
+      $('#nt-pl-f').hidden = !f.plOn.checked;
+      const src = f.plSrc.value || 'auto'; $('#nt-pl-man').hidden = src !== 'manual';
+      $('#nt-pl-sum').textContent = +f.plPer.value > 0 && +f.plGoal.value > 0 ? `Đạt mục tiêu = ${vnd(+f.plPer.value * +f.plGoal.value)}` : '';
+      $('#nt-pl-note').innerHTML = src === 'auto'
+        ? `Web chỉ biết ai <b>bấm nút “${esc(v.btn || 'nút chính')}”</b> trên web, không biết họ có theo dõi / vào nhóm thật không, nên người xem sẽ thấy chữ <b>“lượt bấm”</b>. ${v.btn && v.href ? '' : '<b class="bad">Cần điền “Chữ trên nút” và “Dẫn tới” ở dưới.</b> '}${ed.pledge?.since ? `Đang đếm từ ${dtShow(ed.pledge.since)}.` : 'Chỉ đếm lượt bấm từ lúc bạn đăng.'}`
+        : 'Người xem thấy đúng số bạn nhập kèm ngày cập nhật. Nhớ sửa số thường xuyên cho khớp thực tế.';
+    };
     const pv = () => {
       const v = read('live'), c = N_TONE[v.tone][1];
       const big = v.kind === 'popup';
       $('#nt-big').hidden = !big; $('#nt-closable').hidden = big; f.text.maxLength = big ? 600 : 300;
       $('#nt-cnt').textContent = `${v.text.length}/${big ? 600 : 300}`;
-      $('#nt-pv').innerHTML = big ? `<div class="nt-pv-stage"><div class="nt-pv-big" style="--c:${c}"><em class="x">✕</em>${v.img ? `<img src="${esc(v.img)}" alt="">` : NT_ICON[v.icon] ? `<div class="hero${NT_BRAND.has(v.icon) ? ' brand' : ''}"><span>${NT_ICON[v.icon]}</span></div>` : ''}<div class="b"><span class="tag">Thông báo</span><b>${esc(v.title || 'Thông báo từ MetaCoVN')}</b><p>${esc(v.text || 'Nội dung thông báo')}</p><div class="acts">${v.btn && v.href ? `<a>${esc(v.btn)}</a>` : ''}<span>${v.btn && v.href ? 'Để sau' : 'Đã hiểu'}</span></div>${v.freq === 'once' ? '' : '<small>☐ Không hiện lại thông báo này</small>'}</div></div></div>`
+      plForm(v);
+      $('#nt-pv').innerHTML = big ? `<div class="nt-pv-stage"><div class="nt-pv-big" style="--c:${c}"><em class="x">✕</em>${v.img ? `<img src="${esc(v.img)}" alt="">` : NT_ICON[v.icon] ? `<div class="hero${NT_BRAND.has(v.icon) ? ' brand' : ''}"><span>${NT_ICON[v.icon]}</span></div>` : ''}<div class="b"><span class="tag">Thông báo</span><b>${esc(v.title || 'Thông báo từ MetaCoVN')}</b><p>${esc(v.text || 'Nội dung thông báo')}</p>${plBox(v)}<div class="acts">${v.btn && v.href ? `<a>${esc(v.btn)}</a>` : ''}<span>${v.btn && v.href ? 'Để sau' : 'Đã hiểu'}</span></div>${v.freq === 'once' ? '' : '<small>☐ Không hiện lại thông báo này</small>'}</div></div></div>`
         : `<div class="nt-pv ${v.kind}" style="--c:${c}"><i>!</i><span>${esc(v.text || 'Nội dung thông báo')}</span>${v.btn && v.href ? `<a>${esc(v.btn)} →</a>` : ''}${v.closable ? '<em>✕</em>' : ''}</div>`;
     };
     const imgPv = () => { $('#nt-img-pv').innerHTML = f.img.value ? `<img src="${esc(f.img.value)}" alt="">` : '<em>Chưa có ảnh</em>'; $('#nt-img-clear').hidden = !f.img.value; pv(); };
@@ -411,6 +446,7 @@ async function notice(el) {
       const [, v] = N_TPL(S.site.social || {})[+b.dataset.tpl];
       f.title.value = v.title; f.text.value = v.text; requestAnimationFrame(() => f.text.dispatchEvent(new Event('input', { bubbles: true }))); f.btn.value = v.btn; f.href.value = v.href;
       for (const [name, val] of [['tone', v.tone], ['icon', v.icon], ['freq', v.freq]]) { const r = f.querySelector(`input[name=${name}][value="${val}"]`); if (r) r.checked = true; }
+      f.plOn.checked = !!v.pledge;
       $$('[data-tpl]').forEach(x => x.classList.toggle('on', x === b)); pv();
       if (/ma-nhom|ten-fanpage|ten-kenh|ma-form/.test(v.href)) toast('Nhớ thay link mẫu bằng link thật của bạn ở ô "Dẫn tới"');
     });

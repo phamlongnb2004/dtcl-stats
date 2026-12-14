@@ -1059,9 +1059,9 @@ article.post .cover{border-radius:12px;margin:12px 0;width:100%}
 .nt-btn:hover{text-decoration:underline}
 .nt-x{background:none;border:0;color:var(--text);font-size:14px;cursor:pointer;padding:4px 6px;border-radius:6px;line-height:1}
 .nt-x:hover{color:var(--white);background:var(--panel3)}
-.nt-pop{position:fixed;inset:0;z-index:90;background:rgba(6,5,3,.72);backdrop-filter:blur(3px);display:grid;place-items:center;padding:18px;overflow:auto;animation:ntIn .2s ease}
+.nt-pop{position:fixed;inset:0;z-index:90;background:rgba(6,5,3,.72);backdrop-filter:blur(3px);display:grid;padding:18px;overflow:auto;overscroll-behavior:contain;animation:ntIn .2s ease}
 html.nt-lock{overflow:hidden}
-.nt-pop-card{position:relative;width:min(560px,100%);background:var(--panel);border:1px solid color-mix(in srgb,var(--c) 45%,var(--line2));border-radius:20px;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.4),0 40px 90px rgba(0,0,0,.7),0 0 60px color-mix(in srgb,var(--c) 18%,transparent);animation:ntUp .26s cubic-bezier(.2,.9,.3,1.1)}
+.nt-pop-card{position:relative;margin:auto;width:min(560px,100%);background:var(--panel);border:1px solid color-mix(in srgb,var(--c) 45%,var(--line2));border-radius:20px;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.4),0 40px 90px rgba(0,0,0,.7),0 0 60px color-mix(in srgb,var(--c) 18%,transparent);animation:ntUp .26s cubic-bezier(.2,.9,.3,1.1)}
 .nt-pop-card::before{content:"";position:absolute;inset:0 0 auto;height:4px;background:linear-gradient(90deg,transparent,var(--c),transparent);z-index:2}
 .nt-pop-img{display:block;width:100%;aspect-ratio:16/8;object-fit:cover;background:var(--panel2)}
 .nt-pop-b{padding:26px 28px 24px;text-align:center}
@@ -1080,7 +1080,21 @@ html.nt-lock{overflow:hidden}
 .nt-pop-x:focus:not(:focus-visible),.nt-pop-card:focus{outline:none}
 .nt-pop-never{display:inline-flex;align-items:center;gap:8px;margin-top:16px;font-size:13px;color:var(--text);cursor:pointer}
 .nt-pop-never input{width:16px;height:16px;accent-color:var(--c)}
-@media(max-width:480px){.nt-pop{padding:14px;align-items:center}.nt-pop-b{padding:22px 18px 20px}.nt-pop-acts{flex-direction:column}.nt-pop-go,.nt-pop-close{width:100%}}
+.nt-pl{margin:18px auto 0;max-width:440px;text-align:left;padding:14px 16px;border-radius:14px;background:color-mix(in srgb,var(--c) 8%,var(--panel2));border:1px solid color-mix(in srgb,var(--c) 30%,var(--line2))}
+.nt-pl-h{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.5;color:var(--text2)}
+.nt-pl-h svg{flex:none;width:20px;height:20px;color:#ff6f6f;margin-top:1px}
+.nt-pl-h b{color:var(--white)}
+.nt-pl-bar{display:block;height:10px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin:12px 0 8px}
+.nt-pl-bar i{display:block;height:100%;min-width:6px;border-radius:inherit;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 55%,#fff),var(--c));transition:width .6s ease}
+.nt-pl-n{display:flex;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;font-size:13px;color:var(--text2)}
+.nt-pl-n b{color:var(--white);font-size:15px}
+.nt-pl small{display:block;margin-top:8px;font-size:12.5px;color:var(--text);line-height:1.5}
+.nt-pl small b{color:var(--c)}
+.nt-pl small a{color:var(--c);font-weight:700}
+.nt-item-pl{display:block;font-size:12px;color:var(--text2);margin-top:4px}
+.nt-item-pl .nt-pl-bar{height:6px;margin:4px 0 4px}
+@media(max-width:480px){.nt-pl{padding:12px 13px}.nt-pl-n{font-size:12.5px}}
+@media(max-width:480px){.nt-pop{padding:14px}.nt-pop-b{padding:22px 18px 20px}.nt-pop-acts{flex-direction:column}.nt-pop-go,.nt-pop-close{width:100%}}
 .nt-pop-hero{position:relative;height:150px;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent);display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 50% 120%,color-mix(in srgb,var(--c) 45%,transparent) 0,transparent 65%),linear-gradient(180deg,color-mix(in srgb,var(--c) 14%,var(--panel)),var(--panel))}
 .nt-pop-hero::before,.nt-pop-hero::after{content:"";position:absolute;border:1px solid color-mix(in srgb,var(--c) 35%,transparent);border-radius:50%;width:190px;height:190px;left:50%;top:50%;transform:translate(-50%,-50%)}
 .nt-pop-hero::after{width:290px;height:290px;opacity:.55}

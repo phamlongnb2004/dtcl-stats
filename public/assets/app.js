@@ -2090,6 +2090,29 @@ function ntEv(n, e) {
   try { if (!navigator.sendBeacon('/api/hit/nt', new Blob([body], { type: 'text/plain' }))) throw 0; }
   catch { fetch('/api/hit/nt', { method: 'POST', body, keepalive: true }).catch(() => {}); }
 }
+// Cam kết ủng hộ từ thiện theo lượt: hiện tiến độ thật (lượt bấm nút hoặc số chủ web nhập tay)
+const vnd = x => `${Math.round(x || 0).toLocaleString('vi-VN')}đ`;
+const ymdVN = s => String(s || '').split('-').reverse().join('/');
+const NT_HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.1C.9 8.6 2.9 4.5 6.8 4.5c2.2 0 3.7 1.2 5.2 3 1.5-1.8 3-3 5.2-3 3.9 0 5.9 4.1 4.4 7.4C19.5 16.4 12 21 12 21z"/></svg>';
+function ntPledgeNums(n) {
+  const p = n.pledge, auto = p.source !== 'manual', c = p.count == null ? null : Math.max(0, p.count);
+  return { p, auto, c, unit: auto ? 'lượt bấm' : p.unit, done: Math.min(c || 0, p.goal), pct: Math.min(100, (c || 0) * 100 / p.goal) };
+}
+function ntPledgeBox(n) {
+  if (!n.pledge) return '';
+  const { p, auto, c, unit, done, pct } = ntPledgeNums(n), num = x => x.toLocaleString('vi-VN');
+  return `<div class="nt-pl">
+    <div class="nt-pl-h">${NT_HEART}<span>${auto ? `Mỗi lượt bấm “${esc(n.btn)}”` : `Mỗi ${esc(p.unit)}`}, MetaCoVN ủng hộ <b>${vnd(p.per)}</b> cho <b>${esc(p.cause)}</b></span></div>
+    <div class="nt-pl-bar" role="progressbar" aria-label="Tiến độ ủng hộ" aria-valuemin="0" aria-valuemax="${p.goal}" aria-valuenow="${done}"><i style="width:${pct}%"></i></div>
+    <div class="nt-pl-n"><span><b>${c == null ? '…' : num(c)}</b> / ${num(p.goal)} ${esc(unit)}</span><span><b>${vnd(done * p.per)}</b> / ${vnd(p.goal * p.per)}</span></div>
+    <small>${c != null && c >= p.goal ? '<b>Đã đạt mục tiêu, cảm ơn bạn!</b> ' : ''}Tiền do MetaCoVN tự bỏ ra, chuyển vào ngày ${ymdVN(p.pay)}. ${auto ? 'Mỗi người chỉ tính 1 lần.' : p.at ? `Số liệu cập nhật ngày ${new Date(p.at).toLocaleDateString('vi-VN')}.` : ''}${p.proof ? ` <a href="${esc(p.proof)}" target="_blank" rel="noopener">Xem chứng từ chuyển khoản</a>` : ''}</small>
+  </div>`;
+}
+function ntPledgeLine(n) {
+  if (!n.pledge) return '';
+  const { p, c, unit, done, pct } = ntPledgeNums(n);
+  return `<span class="nt-item-pl"><span class="nt-pl-bar"><i style="width:${pct}%"></i></span>${c == null ? '…' : c.toLocaleString('vi-VN')}/${p.goal.toLocaleString('vi-VN')} ${esc(unit)} · ${vnd(done * p.per)} ủng hộ ${esc(p.cause)}</span>`;
+}
 function ntPopShow(n) {
   ntPopDone = true; ntEv(n, 'show');
   const never = ntStore.get('nt-pop') || [], remember = () => ntStore.set('nt-pop', [...new Set([...never, n.id])].slice(-80));
@@ -2105,6 +2128,7 @@ function ntPopShow(n) {
     <div class="nt-pop-b"><span class="nt-pop-tag">Thông báo</span>
       <h2 id="nt-pop-t">${esc(n.title || 'Thông báo từ MetaCoVN')}</h2>
       <p>${esc(n.text).replace(/\n/g, '<br>')}</p>
+      ${ntPledgeBox(n)}
       <div class="nt-pop-acts">${btn}<button class="nt-pop-close">${btn ? 'Để sau' : 'Đã hiểu'}</button></div>
       ${n.freq === 'once' ? '' : '<label class="nt-pop-never"><input type="checkbox"> Không hiện lại thông báo này</label>'}
     </div></div>`;
@@ -2112,11 +2136,11 @@ function ntPopShow(n) {
   const close = how => { ntEv(n, how); if ($('.nt-pop-never input', el)?.checked) { remember(); ntEv(n, 'never'); } el.remove(); document.documentElement.classList.remove('nt-lock'); document.removeEventListener('keydown', key); last?.focus?.(); };
   const key = e => { if (e.key === 'Escape') close('out'); };
   document.addEventListener('keydown', key);
-  el.onclick = e => { const t = e.target; if (t === el) close('out'); else if (t.closest('.nt-pop-x')) close('x'); else if (t.closest('.nt-pop-close')) close('later'); else if (t.closest('.nt-pop-go')) close('go'); };
+  el.onclick = e => { const t = e.target; if (t.closest('.nt-pl a')) return; if (t === el) close('out'); else if (t.closest('.nt-pop-x')) close('x'); else if (t.closest('.nt-pop-close')) close('later'); else if (t.closest('.nt-pop-go')) close('go'); };
   $('.nt-pop-card', el).focus({ preventScroll: true });
 }
 function bellItems() {
-  const list = (D.notices || []).filter(n => n.kind === 'bell' || n.kind === 'popup').map(n => ({ id: n.id, at: n.at, tone: n.tone, icon: '!', title: n.title || n.text, sub: n.title ? n.text : '', href: n.href, btn: n.btn }));
+  const list = (D.notices || []).filter(n => n.kind === 'bell' || n.kind === 'popup').map(n => ({ id: n.id, at: n.at, tone: n.tone, icon: n.pledge ? '♥' : '!', title: n.title || n.text, sub: n.title ? n.text : '', pl: ntPledgeLine(n), href: n.href, btn: n.btn }));
   const A = D.noticeAuto || {};
   if (A.data !== false && D.meta.updatedAt && !D.meta.demo) list.push({ id: `data-${D.meta.updatedAt}`, at: D.meta.updatedAt, tone: 'gold', icon: '↻', title: 'Số liệu vừa cập nhật', sub: `${num(D.meta.matches)} trận · bản ${pv() || '–'}. Tier list đã tính lại.`, href: '/comps/' });
   if (A.posts !== false) for (const p of (typeof newsPosts === 'function' ? newsPosts() : D.posts).slice(0, 3)) {
@@ -2135,7 +2159,7 @@ function bellInit() {
   const wrap = document.createElement('div');
   wrap.className = 'nt-bell-wrap';
   wrap.innerHTML = `<button id="nt-bell" class="nt-bell" aria-haspopup="true" aria-expanded="false" aria-label="Thông báo${unread ? `, ${unread} mục mới` : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>${unread ? `<b>${unread > 9 ? '9+' : unread}</b>` : ''}</button>
-    <div class="nt-menu" hidden><div class="nt-menu-h"><b>Thông báo</b></div>${items.length ? items.map(x => `<a class="nt-item${x.at > seen ? ' new' : ''}" href="${esc(x.href || '#')}"${/^https:/.test(x.href || '') ? ' target="_blank" rel="noopener"' : ''} style="--c:${NT_TONE[x.tone] || NT_TONE.gold}"><i aria-hidden="true">${x.icon}</i><span><b>${esc(x.title)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}<em>${agoVN(x.at)}</em></span></a>`).join('') : '<p class="nt-empty">Chưa có thông báo nào.</p>'}</div>`;
+    <div class="nt-menu" hidden><div class="nt-menu-h"><b>Thông báo</b></div>${items.length ? items.map(x => `<a class="nt-item${x.at > seen ? ' new' : ''}" href="${esc(x.href || '#')}"${/^https:/.test(x.href || '') ? ' target="_blank" rel="noopener"' : ''} style="--c:${NT_TONE[x.tone] || NT_TONE.gold}"><i aria-hidden="true">${x.icon}</i><span><b>${esc(x.title)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}${x.pl || ''}<em>${agoVN(x.at)}</em></span></a>`).join('') : '<p class="nt-empty">Chưa có thông báo nào.</p>'}</div>`;
   top.append(wrap);
   const btn = $('#nt-bell', wrap), menu = $('.nt-menu', wrap);
   const setOpen = open => { menu.hidden = !open; btn.setAttribute('aria-expanded', String(open)); if (open && items.length) { ntStore.set('nt-seen', Math.max(...items.map(x => x.at))); $('b', btn)?.remove(); } };
