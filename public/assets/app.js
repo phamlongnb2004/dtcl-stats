@@ -2063,6 +2063,16 @@ function noticesFor(a) {
 }
 // Cửa sổ thông báo lớn: hiện giữa màn hình khi mở web.
 // freq: once = mỗi máy một lần · day = mỗi ngày một lần · visit = mỗi lần mở web (tới khi tick "Không hiện lại")
+const NT_ICON = {
+  zalo: '<svg viewBox="0 0 48 48"><path d="M10 9h28a6 6 0 0 1 6 6v15a6 6 0 0 1-6 6H22l-8 6v-6h-4a6 6 0 0 1-6-6V15a6 6 0 0 1 6-6z" fill="currentColor"/><text x="24" y="28.5" text-anchor="middle" font-size="12.5" font-weight="900" font-family="Arial,sans-serif" fill="#0b0a08">Zalo</text></svg>',
+  facebook: '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="currentColor"/><path d="M26.5 39V26.5h4.2l.7-5h-4.9v-3.2c0-1.4.5-2.4 2.5-2.4h2.6v-4.4c-.5-.1-2-.2-3.8-.2-3.8 0-6.3 2.3-6.3 6.5v3.7h-4.2v5h4.2V39z" fill="#0b0a08"/></svg>',
+  tiktok: '<svg viewBox="0 0 48 48"><rect x="4" y="4" width="40" height="40" rx="11" fill="currentColor"/><path d="M27 11h4.6c.4 3.4 2.6 5.6 6 6v4.6c-2.3 0-4.3-.7-6-1.9v8.8a8.4 8.4 0 1 1-8.4-8.4c.5 0 .9 0 1.4.1v4.8a3.7 3.7 0 1 0 2.4 3.5z" fill="#0b0a08"/></svg>',
+  youtube: '<svg viewBox="0 0 48 48"><rect x="4" y="10" width="40" height="28" rx="9" fill="currentColor"/><path d="M20 17.5v13l11-6.5z" fill="#0b0a08"/></svg>',
+  news: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6h18l8 8v28H12z"/><path d="M30 6v8h8M18 22h14M18 28h14M18 34h9"/></svg>',
+  gift: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="17" width="34" height="9" rx="2"/><path d="M10 26v15h28V26M24 17v24M24 17c-2-6-10-9-11-4s8 4 11 4zM24 17c2-6 10-9 11-4s-8 4-11 4z"/></svg>',
+  tool: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M29 8a10 10 0 0 0-9.4 13.4L7 34l7 7 12.6-12.6A10 10 0 0 0 40 19l-6 6-6-1-1-6 6-6c-1.2-.6-2.6-1-4-1z"/></svg>',
+  trophy: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 7h18v12a9 9 0 0 1-18 0zM15 11H8c0 6 3 9 7 9M33 11h7c0 6-3 9-7 9M24 28v7M16 41h16M19 35h10v6H19z"/></svg>',
+};
 let ntPopDone = false;
 function ntPopDue(n) {
   if (ntPopDone) return false; // chỉ một cửa sổ mỗi lần mở web
@@ -2080,9 +2090,9 @@ function ntPopShow(n) {
   el.className = 'nt-pop';
   el.style.setProperty('--c', NT_TONE[n.tone] || NT_TONE.gold);
   const btn = n.btn && n.href ? `<a class="nt-pop-go" href="${esc(n.href)}"${/^https:/.test(n.href) ? ' target="_blank" rel="noopener"' : ''}>${esc(n.btn)}</a>` : '';
-  el.innerHTML = `<div class="nt-pop-card${n.img ? ' has-img' : ''}" role="dialog" aria-modal="true" aria-labelledby="nt-pop-t">
+  el.innerHTML = `<div tabindex="-1" class="nt-pop-card${n.img ? ' has-img' : NT_ICON[n.icon] ? ' has-hero' : ''}" role="dialog" aria-modal="true" aria-labelledby="nt-pop-t">
     <button class="nt-pop-x" aria-label="Đóng thông báo">✕</button>
-    ${n.img ? `<img class="nt-pop-img" src="${esc(n.img)}" alt="">` : ''}
+    ${n.img ? `<img class="nt-pop-img" src="${esc(n.img)}" alt="">` : NT_ICON[n.icon] ? `<div class="nt-pop-hero ic-${esc(n.icon)}" aria-hidden="true"><span>${NT_ICON[n.icon]}</span></div>` : ''}
     <div class="nt-pop-b"><span class="nt-pop-tag">Thông báo</span>
       <h2 id="nt-pop-t">${esc(n.title || 'Thông báo từ MetaCoVN')}</h2>
       <p>${esc(n.text).replace(/\n/g, '<br>')}</p>
@@ -2094,7 +2104,7 @@ function ntPopShow(n) {
   const key = e => { if (e.key === 'Escape') close(); };
   document.addEventListener('keydown', key);
   el.onclick = e => { if (e.target === el || e.target.closest('.nt-pop-x,.nt-pop-close,.nt-pop-go')) close(); };
-  $('.nt-pop-x', el).focus({ preventScroll: true });
+  $('.nt-pop-card', el).focus({ preventScroll: true });
 }
 function bellItems() {
   const list = (D.notices || []).filter(n => n.kind === 'bell' || n.kind === 'popup').map(n => ({ id: n.id, at: n.at, tone: n.tone, icon: '!', title: n.title || n.text, sub: n.title ? n.text : '', href: n.href, btn: n.btn }));

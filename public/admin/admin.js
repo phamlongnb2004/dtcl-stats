@@ -292,6 +292,27 @@ function overview(el) {
 
 // ---------- thông báo: thanh ghim / chuông / hộp nổi
 const N_KIND = { bar: ['Thanh ghim', 'Dải ngang đầu trang'], bell: ['Chuông', 'Vào danh sách thông báo'], popup: ['Cửa sổ lớn', 'Hiện to giữa màn hình khi mở web'] };
+const NT_ICON = {
+  zalo: '<svg viewBox="0 0 48 48"><path d="M10 9h28a6 6 0 0 1 6 6v15a6 6 0 0 1-6 6H22l-8 6v-6h-4a6 6 0 0 1-6-6V15a6 6 0 0 1 6-6z" fill="currentColor"/><text x="24" y="28.5" text-anchor="middle" font-size="12.5" font-weight="900" font-family="Arial,sans-serif" fill="#0b0a08">Zalo</text></svg>',
+  facebook: '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="currentColor"/><path d="M26.5 39V26.5h4.2l.7-5h-4.9v-3.2c0-1.4.5-2.4 2.5-2.4h2.6v-4.4c-.5-.1-2-.2-3.8-.2-3.8 0-6.3 2.3-6.3 6.5v3.7h-4.2v5h4.2V39z" fill="#0b0a08"/></svg>',
+  tiktok: '<svg viewBox="0 0 48 48"><rect x="4" y="4" width="40" height="40" rx="11" fill="currentColor"/><path d="M27 11h4.6c.4 3.4 2.6 5.6 6 6v4.6c-2.3 0-4.3-.7-6-1.9v8.8a8.4 8.4 0 1 1-8.4-8.4c.5 0 .9 0 1.4.1v4.8a3.7 3.7 0 1 0 2.4 3.5z" fill="#0b0a08"/></svg>',
+  youtube: '<svg viewBox="0 0 48 48"><rect x="4" y="10" width="40" height="28" rx="9" fill="currentColor"/><path d="M20 17.5v13l11-6.5z" fill="#0b0a08"/></svg>',
+  news: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6h18l8 8v28H12z"/><path d="M30 6v8h8M18 22h14M18 28h14M18 34h9"/></svg>',
+  gift: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="17" width="34" height="9" rx="2"/><path d="M10 26v15h28V26M24 17v24M24 17c-2-6-10-9-11-4s8 4 11 4zM24 17c2-6 10-9 11-4s-8 4-11 4z"/></svg>',
+  tool: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M29 8a10 10 0 0 0-9.4 13.4L7 34l7 7 12.6-12.6A10 10 0 0 0 40 19l-6 6-6-1-1-6 6-6c-1.2-.6-2.6-1-4-1z"/></svg>',
+  trophy: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 7h18v12a9 9 0 0 1-18 0zM15 11H8c0 6 3 9 7 9M33 11h7c0 6-3 9-7 9M24 28v7M16 41h16M19 35h10v6H19z"/></svg>',
+};
+const N_ICONS = { '': 'Không', zalo: 'Zalo', facebook: 'Facebook', tiktok: 'TikTok', youtube: 'YouTube', news: 'Bài viết', gift: 'Quà', trophy: 'Giải đấu', tool: 'Bảo trì' };
+// Mẫu có sẵn: bấm một cái là điền sẵn, sửa lại chữ và link cho đúng rồi đăng
+const N_TPL = (so = {}) => [
+  ['Nhóm Zalo', { tone: 'blue', icon: 'zalo', freq: 'visit', title: 'Vào nhóm Zalo MetaCoVN', text: 'Nhóm Zalo để hỏi đội hình, khoe top 1 và nhận thông báo khi có bản cập nhật mới. Bấm vào là tham gia, miễn phí.', btn: 'Vào nhóm Zalo', href: so.zalo || 'https://zalo.me/g/ma-nhom-cua-ban' }],
+  ['Fanpage Facebook', { tone: 'blue', icon: 'facebook', freq: 'day', title: 'Theo dõi fanpage MetaCoVN', text: 'Tier list mới, mẹo leo rank và video đội hình được đăng lên fanpage mỗi tuần. Bấm theo dõi để không bỏ lỡ.', btn: 'Theo dõi fanpage', href: so.facebook || 'https://facebook.com/ten-fanpage' }],
+  ['Kênh TikTok', { tone: 'red', icon: 'tiktok', freq: 'day', title: 'Xem mẹo DTCL 1 phút trên TikTok', text: 'Mỗi ngày một video ngắn: đội hình đang mạnh, cách roll, lên đồ cho chủ lực.', btn: 'Mở kênh TikTok', href: so.tiktok || 'https://tiktok.com/@ten-kenh' }],
+  ['Bài viết mới', { tone: 'gold', icon: 'news', freq: 'once', title: 'Bài mới: 5 đội hình leo rank dễ nhất', text: 'Tổng hợp những đội hình dễ chơi, ít tranh tướng và đang có tỉ lệ top 4 cao trên máy chủ VN2.', btn: 'Đọc ngay', href: '/doi-hinh-leo-rank-19-1c/' }],
+  ['Sự kiện, quà tặng', { tone: 'green', icon: 'gift', freq: 'visit', title: 'Minigame tuần này: đoán đội hình top 1', text: 'Bình luận đội hình bạn nghĩ sẽ mạnh nhất tuần này. Người đoán đúng sớm nhất nhận quà từ MetaCoVN.', btn: 'Xem thể lệ', href: 'https://facebook.com/ten-fanpage' }],
+  ['Giải đấu', { tone: 'gold', icon: 'trophy', freq: 'visit', title: 'Giải DTCL cộng đồng MetaCoVN', text: 'Đăng ký theo nhóm 8 người, đánh vào tối thứ Bảy. Còn ít suất, đăng ký sớm để giữ chỗ.', btn: 'Đăng ký tham gia', href: 'https://forms.gle/ma-form' }],
+  ['Bảo trì web', { tone: 'red', icon: 'tool', freq: 'day', title: 'Web đang cập nhật số liệu', text: 'Từ 23:00 đến 23:30 tối nay, số liệu có thể hiện chưa đủ trong lúc web lấy trận mới. Bạn vẫn xem đội hình bình thường.', btn: '', href: '' }],
+];
 const N_FREQ = { once: ['Một lần', 'Mỗi máy chỉ thấy một lần'], day: ['Mỗi ngày', 'Mỗi ngày hiện lại một lần'], visit: ['Mỗi lần mở web', 'Tới khi người xem tick “Không hiện lại”'] };
 const N_TONE = { gold: ['Vàng', '#f0b23e'], blue: ['Xanh', '#6cc7ff'], green: ['Lục', '#5ee39a'], red: ['Đỏ', '#C1272C'] };
 const N_PAGES = { home: 'Trang chủ', comps: 'Đội hình', units: 'Tướng', items: 'Trang bị', augments: 'Lõi', traits: 'Tộc hệ', posts: 'Bài viết', tools: 'Công cụ' };
@@ -312,10 +333,12 @@ async function notice(el) {
           <div class="field"><span>Kiểu hiển thị</span><div class="nt-kinds">${Object.entries(N_KIND).map(([k, [t, d]]) => `<label class="nt-kind"><input type="radio" name="kind" value="${k}" ${ed.kind === k ? 'checked' : ''}><b>${t}</b><small>${d}</small></label>`).join('')}</div></div>
           <div class="field"><span>Màu</span><div class="nt-tones">${Object.entries(N_TONE).map(([k, [t, c]]) => `<label class="nt-tone"><input type="radio" name="tone" value="${k}" ${ed.tone === k ? 'checked' : ''}><i style="background:${c}"></i>${t}</label>`).join('')}</div></div>
           <div class="nt-big" id="nt-big" ${ed.kind === 'popup' ? '' : 'hidden'}>
+            <div class="field"><span>Mẫu có sẵn (bấm để điền nhanh, rồi sửa chữ và link)</span><div class="nt-tpls">${N_TPL().map(([t, v], i) => `<button type="button" class="nt-tpl" data-tpl="${i}" style="--c:${N_TONE[v.tone][1]}"><i>${NT_ICON[v.icon]}</i>${t}</button>`).join('')}</div></div>
             <label class="field"><span>Tiêu đề lớn</span><input class="input" name="title" maxlength="90" value="${esc(ed.title)}" placeholder="Ví dụ: Bản 19.2 đã ra mắt!"></label>
-            <div class="field"><span>Ảnh trên cùng (không bắt buộc)</span><div class="nt-img"><div class="nt-img-pv" id="nt-img-pv">${ed.img ? `<img src="${esc(ed.img)}" alt="">` : '<em>Chưa có ảnh</em>'}</div>
+            <div class="field"><span>Ảnh bìa (không bắt buộc)</span><div class="nt-img"><div class="nt-img-pv" id="nt-img-pv">${ed.img ? `<img src="${esc(ed.img)}" alt="">` : '<em>Chưa có ảnh</em>'}</div>
               <div class="cover-acts"><label class="btn" id="nt-img-pick">Chọn ảnh<input type="file" id="nt-img-file" accept="image/png,image/jpeg,image/webp" hidden></label><button type="button" class="btn link danger" id="nt-img-clear" ${ed.img ? '' : 'hidden'}>Bỏ ảnh</button></div>
-              <small>Ảnh ngang tỉ lệ 2:1 đẹp nhất, web tự cắt cho vừa.</small></div><input type="hidden" name="img" value="${esc(ed.img)}"></div>
+              <small>Ảnh ngang tỉ lệ 2:1 đẹp nhất, web tự cắt cho vừa. Có ảnh bìa thì ảnh hiện thay cho biểu tượng.</small></div><input type="hidden" name="img" value="${esc(ed.img)}"></div>
+            <div class="field"><span>Biểu tượng (hiện khi không có ảnh bìa)</span><div class="nt-icons">${Object.entries(N_ICONS).map(([k, t]) => `<label class="nt-ic" title="${t}"><input type="radio" name="icon" value="${k}" ${(ed.icon || '') === k ? 'checked' : ''}>${k ? NT_ICON[k] : '<b>—</b>'}<small>${t}</small></label>`).join('')}</div></div>
             <div class="field"><span>Hiện lại khi nào</span><div class="nt-kinds">${Object.entries(N_FREQ).map(([k, [t, d]]) => `<label class="nt-kind"><input type="radio" name="freq" value="${k}" ${ed.freq === k ? 'checked' : ''}><b>${t}</b><small>${d}</small></label>`).join('')}</div></div>
           </div>
           <label class="field"><span>Nội dung</span><textarea class="textarea" name="text" maxlength="${ed.kind === 'popup' ? 600 : 300}" rows="${ed.kind === 'popup' ? 4 : 3}" placeholder="Ví dụ: Bản 19.2 đã ra! Số liệu đang được làm mới…">${esc(ed.text)}</textarea><small id="nt-cnt"></small></label>
@@ -347,20 +370,27 @@ async function notice(el) {
       id: ed.id, status, kind: f.kind.value, tone: f.tone.value, text: f.text.value.trim(), btn: f.btn.value.trim(), href: f.href.value.trim(),
       start: f.start.value ? new Date(f.start.value).toISOString() : null, end: endMode === 'at' && f.end.value ? new Date(f.end.value).toISOString() : null,
       pages: f.allp.checked ? [] : $$('input[name=pg]:checked', f).map(x => x.value), closable: f.kind.value === 'popup' ? true : f.closable.checked,
-      title: f.title.value.trim(), img: f.img.value, freq: f.freq.value || 'once',
+      title: f.title.value.trim(), img: f.img.value, freq: f.freq.value || 'once', icon: f.icon.value || '',
     });
     const pv = () => {
       const v = read('live'), c = N_TONE[v.tone][1];
       const big = v.kind === 'popup';
       $('#nt-big').hidden = !big; $('#nt-closable').hidden = big; f.text.maxLength = big ? 600 : 300;
       $('#nt-cnt').textContent = `${v.text.length}/${big ? 600 : 300}`;
-      $('#nt-pv').innerHTML = big ? `<div class="nt-pv-stage"><div class="nt-pv-big" style="--c:${c}"><em class="x">✕</em>${v.img ? `<img src="${esc(v.img)}" alt="">` : ''}<div class="b"><span class="tag">Thông báo</span><b>${esc(v.title || 'Thông báo từ MetaCoVN')}</b><p>${esc(v.text || 'Nội dung thông báo')}</p><div class="acts">${v.btn && v.href ? `<a>${esc(v.btn)}</a>` : ''}<span>${v.btn && v.href ? 'Để sau' : 'Đã hiểu'}</span></div>${v.freq === 'once' ? '' : '<small>☐ Không hiện lại thông báo này</small>'}</div></div></div>`
+      $('#nt-pv').innerHTML = big ? `<div class="nt-pv-stage"><div class="nt-pv-big" style="--c:${c}"><em class="x">✕</em>${v.img ? `<img src="${esc(v.img)}" alt="">` : NT_ICON[v.icon] ? `<div class="hero"><span>${NT_ICON[v.icon]}</span></div>` : ''}<div class="b"><span class="tag">Thông báo</span><b>${esc(v.title || 'Thông báo từ MetaCoVN')}</b><p>${esc(v.text || 'Nội dung thông báo')}</p><div class="acts">${v.btn && v.href ? `<a>${esc(v.btn)}</a>` : ''}<span>${v.btn && v.href ? 'Để sau' : 'Đã hiểu'}</span></div>${v.freq === 'once' ? '' : '<small>☐ Không hiện lại thông báo này</small>'}</div></div></div>`
         : `<div class="nt-pv ${v.kind}" style="--c:${c}"><i>!</i><span>${esc(v.text || 'Nội dung thông báo')}</span>${v.btn && v.href ? `<a>${esc(v.btn)} →</a>` : ''}${v.closable ? '<em>✕</em>' : ''}</div>`;
     };
     const imgPv = () => { $('#nt-img-pv').innerHTML = f.img.value ? `<img src="${esc(f.img.value)}" alt="">` : '<em>Chưa có ảnh</em>'; $('#nt-img-clear').hidden = !f.img.value; pv(); };
     $('#nt-img-file').onchange = async e => { const file = e.target.files[0]; e.target.value = ''; if (!file) return; const pick = $('#nt-img-pick'); pick.classList.add('busy');
       try { const r = await uploadImage(file, { crop: [1120, 560] }); f.img.value = r.url; imgPv(); toast(`Đã tải ảnh (${r.kb} KB)`); } catch (err) { toast(err.message, true); } finally { pick.classList.remove('busy'); } };
     $('#nt-img-clear').onclick = () => { f.img.value = ''; imgPv(); };
+    $$('[data-tpl]').forEach(b => b.onclick = () => {
+      const [, v] = N_TPL(S.site.social || {})[+b.dataset.tpl];
+      f.title.value = v.title; f.text.value = v.text; f.btn.value = v.btn; f.href.value = v.href;
+      for (const [name, val] of [['tone', v.tone], ['icon', v.icon], ['freq', v.freq]]) { const r = f.querySelector(`input[name=${name}][value="${val}"]`); if (r) r.checked = true; }
+      $$('[data-tpl]').forEach(x => x.classList.toggle('on', x === b)); pv();
+      if (/ma-nhom|ten-fanpage|ten-kenh|ma-form/.test(v.href)) toast('Nhớ thay link mẫu bằng link thật của bạn ở ô "Dẫn tới"');
+    });
     f.oninput = pv; f.onchange = pv; pv();
     f.allp.onchange = () => { $$('input[name=pg]', f).forEach(x => { x.disabled = f.allp.checked; if (f.allp.checked) x.checked = false; }); };
     $$('#nt-endmode button').forEach(b => b.onclick = () => { endMode = b.dataset.m; $$('#nt-endmode button').forEach(x => x.classList.toggle('on', x === b)); f.end.hidden = endMode === 'never'; $('#nt-endhint').textContent = endMode === 'never' ? 'Hiện mãi tới khi bạn bấm Gỡ ở danh sách bên phải' : ''; });

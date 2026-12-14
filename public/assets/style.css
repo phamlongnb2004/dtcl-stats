@@ -1077,10 +1077,18 @@ html.nt-lock{overflow:hidden}
 .nt-pop-close:hover{color:var(--white);border-color:var(--text)}
 .nt-pop-x{position:absolute;top:12px;right:12px;z-index:3;width:34px;height:34px;border-radius:99px;border:1px solid rgba(255,255,255,.16);background:rgba(10,9,7,.6);color:#fff;font-size:14px;cursor:pointer;display:grid;place-items:center}
 .nt-pop-x:hover{background:rgba(10,9,7,.85)}
-.nt-pop-x:focus:not(:focus-visible){outline:none}
+.nt-pop-x:focus:not(:focus-visible),.nt-pop-card:focus{outline:none}
 .nt-pop-never{display:inline-flex;align-items:center;gap:8px;margin-top:16px;font-size:13px;color:var(--text);cursor:pointer}
 .nt-pop-never input{width:16px;height:16px;accent-color:var(--c)}
 @media(max-width:480px){.nt-pop{padding:14px;align-items:center}.nt-pop-b{padding:22px 18px 20px}.nt-pop-acts{flex-direction:column}.nt-pop-go,.nt-pop-close{width:100%}}
+.nt-pop-hero{position:relative;height:150px;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent);display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 50% 120%,color-mix(in srgb,var(--c) 45%,transparent) 0,transparent 65%),linear-gradient(180deg,color-mix(in srgb,var(--c) 14%,var(--panel)),var(--panel))}
+.nt-pop-hero::before,.nt-pop-hero::after{content:"";position:absolute;border:1px solid color-mix(in srgb,var(--c) 35%,transparent);border-radius:50%;width:190px;height:190px;left:50%;top:50%;transform:translate(-50%,-50%)}
+.nt-pop-hero::after{width:290px;height:290px;opacity:.55}
+.nt-pop-hero span{position:relative;z-index:1;width:84px;height:84px;border-radius:24px;display:grid;place-items:center;color:var(--c);background:color-mix(in srgb,var(--c) 14%,#0d0b08);border:1px solid color-mix(in srgb,var(--c) 55%,transparent);box-shadow:0 0 40px color-mix(in srgb,var(--c) 40%,transparent);animation:ntFloat 3.2s ease-in-out infinite}
+.nt-pop-hero svg{width:50px;height:50px}
+.has-hero .nt-pop-b{padding-top:6px}
+@keyframes ntFloat{50%{transform:translateY(-5px)}}
+@media(prefers-reduced-motion:reduce){.nt-pop-hero span{animation:none}}
 @keyframes ntUp{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
 @keyframes ntIn{from{opacity:0}to{opacity:1}}
 .nt-bell-wrap{position:relative;flex:none}
