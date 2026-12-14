@@ -2059,21 +2059,45 @@ function noticesFor(a) {
   box.innerHTML = (legacy ? `<div class="nt-bar" style="--c:${NT_TONE.gold}"><i aria-hidden="true">!</i><span>${esc(legacy)}</span></div>` : '')
     + bars.map(n => `<div class="nt-bar" style="--c:${NT_TONE[n.tone] || NT_TONE.gold}" data-nt="${esc(n.id)}"><i aria-hidden="true">!</i><span>${esc(n.text)}</span>${ntLink(n)}${n.closable ? '<button class="nt-x" aria-label="Ẩn thông báo">✕</button>' : ''}</div>`).join('');
   $$('.nt-x', box).forEach(b => b.onclick = () => { const id = b.closest('[data-nt]').dataset.nt; ntStore.set('nt-closed', [...closed, id].slice(-80)); b.closest('.nt-bar').remove(); if (!$('.nt-bar', box)) box.hidden = true; });
-  const seenPop = new Set(ntStore.get('nt-pop') || []);
-  const pop = (D.notices || []).find(n => n.kind === 'popup' && fits(n) && !seenPop.has(n.id));
-  if (pop && !$('.nt-pop')) {
-    ntStore.set('nt-pop', [...seenPop, pop.id].slice(-80));
-    const el = document.createElement('div');
-    el.className = 'nt-pop'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Thông báo');
-    el.style.setProperty('--c', NT_TONE[pop.tone] || NT_TONE.gold);
-    el.innerHTML = `<div class="nt-pop-card"><button class="nt-x" aria-label="Đóng">✕</button><i aria-hidden="true">!</i><p>${esc(pop.text)}</p>${ntLink(pop)}</div>`;
-    document.body.append(el);
-    const close = () => el.remove();
-    el.onclick = e => { if (e.target === el || e.target.closest('.nt-x') || e.target.closest('a')) close(); };
-  }
+  if (!$('.nt-pop')) { const pop = (D.notices || []).find(n => n.kind === 'popup' && fits(n) && ntPopDue(n)); if (pop) ntPopShow(pop); }
+}
+// Cửa sổ thông báo lớn: hiện giữa màn hình khi mở web.
+// freq: once = mỗi máy một lần · day = mỗi ngày một lần · visit = mỗi lần mở web (tới khi tick "Không hiện lại")
+let ntPopDone = false;
+function ntPopDue(n) {
+  if (ntPopDone) return false; // chỉ một cửa sổ mỗi lần mở web
+  const never = new Set(ntStore.get('nt-pop') || []), day = ntStore.get('nt-pop-day') || {};
+  if (never.has(n.id)) return false;
+  if (n.freq === 'day') return day[n.id] !== new Date().toDateString();
+  return true;
+}
+function ntPopShow(n) {
+  ntPopDone = true;
+  const never = ntStore.get('nt-pop') || [], remember = () => ntStore.set('nt-pop', [...new Set([...never, n.id])].slice(-80));
+  if (n.freq === 'day') { const d = ntStore.get('nt-pop-day') || {}; d[n.id] = new Date().toDateString(); ntStore.set('nt-pop-day', Object.fromEntries(Object.entries(d).slice(-40))); }
+  if (!n.freq || n.freq === 'once') remember();
+  const el = document.createElement('div'), last = document.activeElement;
+  el.className = 'nt-pop';
+  el.style.setProperty('--c', NT_TONE[n.tone] || NT_TONE.gold);
+  const btn = n.btn && n.href ? `<a class="nt-pop-go" href="${esc(n.href)}"${/^https:/.test(n.href) ? ' target="_blank" rel="noopener"' : ''}>${esc(n.btn)}</a>` : '';
+  el.innerHTML = `<div class="nt-pop-card${n.img ? ' has-img' : ''}" role="dialog" aria-modal="true" aria-labelledby="nt-pop-t">
+    <button class="nt-pop-x" aria-label="Đóng thông báo">✕</button>
+    ${n.img ? `<img class="nt-pop-img" src="${esc(n.img)}" alt="">` : ''}
+    <div class="nt-pop-b"><span class="nt-pop-tag">Thông báo</span>
+      <h2 id="nt-pop-t">${esc(n.title || 'Thông báo từ MetaCoVN')}</h2>
+      <p>${esc(n.text).replace(/\n/g, '<br>')}</p>
+      <div class="nt-pop-acts">${btn}<button class="nt-pop-close">${btn ? 'Để sau' : 'Đã hiểu'}</button></div>
+      ${n.freq === 'once' ? '' : '<label class="nt-pop-never"><input type="checkbox"> Không hiện lại thông báo này</label>'}
+    </div></div>`;
+  document.body.append(el); document.documentElement.classList.add('nt-lock');
+  const close = () => { if ($('.nt-pop-never input', el)?.checked) remember(); el.remove(); document.documentElement.classList.remove('nt-lock'); document.removeEventListener('keydown', key); last?.focus?.(); };
+  const key = e => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', key);
+  el.onclick = e => { if (e.target === el || e.target.closest('.nt-pop-x,.nt-pop-close,.nt-pop-go')) close(); };
+  $('.nt-pop-x', el).focus({ preventScroll: true });
 }
 function bellItems() {
-  const list = (D.notices || []).filter(n => n.kind === 'bell' || n.kind === 'popup').map(n => ({ id: n.id, at: n.at, tone: n.tone, icon: '!', title: n.text, href: n.href, btn: n.btn }));
+  const list = (D.notices || []).filter(n => n.kind === 'bell' || n.kind === 'popup').map(n => ({ id: n.id, at: n.at, tone: n.tone, icon: '!', title: n.title || n.text, sub: n.title ? n.text : '', href: n.href, btn: n.btn }));
   const A = D.noticeAuto || {};
   if (A.data !== false && D.meta.updatedAt && !D.meta.demo) list.push({ id: `data-${D.meta.updatedAt}`, at: D.meta.updatedAt, tone: 'gold', icon: '↻', title: 'Số liệu vừa cập nhật', sub: `${num(D.meta.matches)} trận · bản ${pv() || '–'}. Tier list đã tính lại.`, href: '/comps/' });
   if (A.posts !== false) for (const p of (typeof newsPosts === 'function' ? newsPosts() : D.posts).slice(0, 3)) {

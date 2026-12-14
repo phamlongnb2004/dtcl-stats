@@ -126,7 +126,7 @@ const VIEWS = {
   'tong-quan': ['Tổng quan', 'Tình trạng số liệu đang hiện trên web.', overview],
   'thong-ke': ['Thống kê truy cập', 'Ai đang xem web, xem trang nào, đến từ đâu. Đếm bằng công cụ riêng của web, không cookie, không lưu IP.', statsView],
   'gop-y': ['Góp ý & báo cáo', 'Thư người xem gửi ở trang Góp ý / Báo lỗi. Đọc, ghi chú và trả lời qua email.', feedbackView],
-  'thong-bao': ['Thông báo', 'Thanh ghim đầu trang, thông báo trong chuông hoặc hộp nổi. Hẹn giờ hiện, hẹn giờ gỡ hoặc để mãi.', notice],
+  'thong-bao': ['Thông báo', 'Thanh ghim đầu trang, thông báo trong chuông hoặc cửa sổ lớn giữa màn hình. Hẹn giờ hiện, hẹn giờ gỡ hoặc để mãi.', notice],
   'chan-trang': ['Chân trang & mùa', 'Tên mùa ở banner trang chủ và link mạng xã hội ở chân trang.', footerView],
   'bai-viet': ['Bài viết & trang', 'Bài soạn ở đây hiện trên web sau 1–2 phút, không cần đẩy code lại.', posts],
   'doi-hinh': ['Đội hình', 'Ghim đội hình lên mục Đề cử hoặc ẩn đội hình có số liệu lỗi. Số liệu không bị sửa.', comps],
@@ -190,7 +190,7 @@ function palette() {
   const items = [
     ...Object.entries(VIEWS).filter(([k]) => allowed(k)).map(([k, [t, d]]) => ({ kind: 'Mục', t, d, run: () => go(k) })),
     ...(allowed('tu-dong') ? [{ kind: 'Lệnh', t: 'Cập nhật số liệu ngay', d: 'Báo Cloudflare lấy trận và build lại', run: async () => { if (!confirm('Cập nhật số liệu ngay (mất khoảng 15–20 phút)?')) return; try { const r = await api('auto/run', { method: 'POST' }); toast(r.run.msg, !r.ok); } catch (e) { toast(e.message, true); } } }] : []),
-    ...(allowed('thong-bao') ? [{ kind: 'Lệnh', t: 'Gửi thông báo mới', d: 'Thanh ghim, chuông hoặc hộp nổi', run: () => { S.nEdit = null; go('thong-bao'); } }] : []),
+    ...(allowed('thong-bao') ? [{ kind: 'Lệnh', t: 'Gửi thông báo mới', d: 'Thanh ghim, chuông hoặc cửa sổ lớn', run: () => { S.nEdit = null; go('thong-bao'); } }] : []),
     { kind: 'Lệnh', t: 'Xem web', d: 'Mở trang chủ ở tab mới', run: () => window.open('/', '_blank', 'noopener') },
     ...(allowed('bai-viet') ? (S.posts || []).map(p => ({ kind: 'Bài', t: p.title || p.slug, d: p.published ? 'Đã đăng · mở trên web' : 'Bản nháp', run: () => p.published ? window.open(`/${p.slug}/`, '_blank', 'noopener') : go('bai-viet') })) : []),
     ...(S.dataComps || []).map(c => ({ kind: 'Đội', t: c.name, d: `Hạng ${c.tier || '–'} · mở trang đội trên web`, run: () => window.open(`/comps/${c.id}/`, '_blank', 'noopener') })),
@@ -247,7 +247,7 @@ function overview(el) {
     ['Bài viết từ trang này', `${pub} đã đăng · ${S.posts.length - pub} bản nháp`],
   ];
   const go = t => { if (!allowed(t)) return; S.tab = t; S.edit = null; render(); window.scrollTo(0, 0); };
-  const quick = [['bai-viet', 'Viết bài mới', 'Có chèn đội hình', 'doc'], ['thong-bao', 'Gửi thông báo', 'Thanh ghim, chuông, hộp nổi', 'bell'], ['doi-hinh', 'Ghim đội hình', 'Lên mục Đề cử trang chủ', 'grid'], ['huong-dan', 'Viết hướng dẫn', 'Cho từng đội hình', 'doc'], ['thong-ke', 'Xem lượt truy cập', 'Hôm nay, 7 ngày', 'chart'], ['tu-dong', 'Dán key Riot', 'Tự cập nhật mỗi 6 giờ', 'chart']].filter(([k]) => allowed(k));
+  const quick = [['bai-viet', 'Viết bài mới', 'Có chèn đội hình', 'doc'], ['thong-bao', 'Gửi thông báo', 'Thanh ghim, chuông, cửa sổ lớn', 'bell'], ['doi-hinh', 'Ghim đội hình', 'Lên mục Đề cử trang chủ', 'grid'], ['huong-dan', 'Viết hướng dẫn', 'Cho từng đội hình', 'doc'], ['thong-ke', 'Xem lượt truy cập', 'Hôm nay, 7 ngày', 'chart'], ['tu-dong', 'Dán key Riot', 'Tự cập nhật mỗi 6 giờ', 'chart']].filter(([k]) => allowed(k));
   el.innerHTML = `<div class="alert ${health[0]}"><span class="status ${health[0]}">${health[1]}</span><span>${esc(health[2])}</span></div>
     <div class="ov-kpis">
       <div class="ov-kpi"><span>Trận đã tính</span><b>${nf(m.matches)}</b><small>${nf(m.boards)} đội · bản ${esc(m.patchLabel || m.patch || '–')}</small></div>
@@ -291,7 +291,8 @@ function overview(el) {
 }
 
 // ---------- thông báo: thanh ghim / chuông / hộp nổi
-const N_KIND = { bar: ['Thanh ghim', 'Dải ngang đầu trang'], bell: ['Chuông', 'Vào danh sách thông báo'], popup: ['Hộp nổi', 'Hiện một lần khi vào web'] };
+const N_KIND = { bar: ['Thanh ghim', 'Dải ngang đầu trang'], bell: ['Chuông', 'Vào danh sách thông báo'], popup: ['Cửa sổ lớn', 'Hiện to giữa màn hình khi mở web'] };
+const N_FREQ = { once: ['Một lần', 'Mỗi máy chỉ thấy một lần'], day: ['Mỗi ngày', 'Mỗi ngày hiện lại một lần'], visit: ['Mỗi lần mở web', 'Tới khi người xem tick “Không hiện lại”'] };
 const N_TONE = { gold: ['Vàng', '#f0b23e'], blue: ['Xanh', '#6cc7ff'], green: ['Lục', '#5ee39a'], red: ['Đỏ', '#C1272C'] };
 const N_PAGES = { home: 'Trang chủ', comps: 'Đội hình', units: 'Tướng', items: 'Trang bị', augments: 'Lõi', traits: 'Tộc hệ', posts: 'Bài viết', tools: 'Công cụ' };
 const nState = n => { const now = Date.now(); if (n.status === 'draft') return ['Nháp', '']; if (n.status === 'off') return ['Đã gỡ', '']; if (n.start && n.start > now) return ['Hẹn giờ', 'blue']; if (n.end != null && n.end <= now) return ['Hết hạn', '']; return [n.kind === 'bar' ? 'Đang ghim' : 'Đang hiện', 'good']; };
@@ -302,7 +303,7 @@ async function notice(el) {
   let st;
   try { st = await api('notices'); } catch (e) { el.innerHTML = `<div class="alert bad">${esc(e.message)}</div>`; return; }
   const draw = () => {
-    const ed = S.nEdit || { kind: 'bar', tone: 'gold', text: '', btn: '', href: '', start: null, end: null, pages: [], closable: true };
+    const ed = { title: '', img: '', freq: 'once', ...(S.nEdit || { kind: 'bar', tone: 'gold', text: '', btn: '', href: '', start: null, end: null, pages: [], closable: true }) };
     const legacy = S.site.announcement;
     el.innerHTML = `<div class="nt-grid">
       <form class="card" id="f-nt">
@@ -310,14 +311,21 @@ async function notice(el) {
         <div class="card-b form">
           <div class="field"><span>Kiểu hiển thị</span><div class="nt-kinds">${Object.entries(N_KIND).map(([k, [t, d]]) => `<label class="nt-kind"><input type="radio" name="kind" value="${k}" ${ed.kind === k ? 'checked' : ''}><b>${t}</b><small>${d}</small></label>`).join('')}</div></div>
           <div class="field"><span>Màu</span><div class="nt-tones">${Object.entries(N_TONE).map(([k, [t, c]]) => `<label class="nt-tone"><input type="radio" name="tone" value="${k}" ${ed.tone === k ? 'checked' : ''}><i style="background:${c}"></i>${t}</label>`).join('')}</div></div>
-          <label class="field"><span>Nội dung</span><textarea class="textarea" name="text" maxlength="300" rows="3" placeholder="Ví dụ: Bản 19.2 đã ra! Số liệu đang được làm mới…">${esc(ed.text)}</textarea><small id="nt-cnt"></small></label>
+          <div class="nt-big" id="nt-big" ${ed.kind === 'popup' ? '' : 'hidden'}>
+            <label class="field"><span>Tiêu đề lớn</span><input class="input" name="title" maxlength="90" value="${esc(ed.title)}" placeholder="Ví dụ: Bản 19.2 đã ra mắt!"></label>
+            <div class="field"><span>Ảnh trên cùng (không bắt buộc)</span><div class="nt-img"><div class="nt-img-pv" id="nt-img-pv">${ed.img ? `<img src="${esc(ed.img)}" alt="">` : '<em>Chưa có ảnh</em>'}</div>
+              <div class="cover-acts"><label class="btn" id="nt-img-pick">Chọn ảnh<input type="file" id="nt-img-file" accept="image/png,image/jpeg,image/webp" hidden></label><button type="button" class="btn link danger" id="nt-img-clear" ${ed.img ? '' : 'hidden'}>Bỏ ảnh</button></div>
+              <small>Ảnh ngang tỉ lệ 2:1 đẹp nhất, web tự cắt cho vừa.</small></div><input type="hidden" name="img" value="${esc(ed.img)}"></div>
+            <div class="field"><span>Hiện lại khi nào</span><div class="nt-kinds">${Object.entries(N_FREQ).map(([k, [t, d]]) => `<label class="nt-kind"><input type="radio" name="freq" value="${k}" ${ed.freq === k ? 'checked' : ''}><b>${t}</b><small>${d}</small></label>`).join('')}</div></div>
+          </div>
+          <label class="field"><span>Nội dung</span><textarea class="textarea" name="text" maxlength="${ed.kind === 'popup' ? 600 : 300}" rows="${ed.kind === 'popup' ? 4 : 3}" placeholder="Ví dụ: Bản 19.2 đã ra! Số liệu đang được làm mới…">${esc(ed.text)}</textarea><small id="nt-cnt"></small></label>
           <div class="row2"><label class="field"><span>Chữ trên nút (không bắt buộc)</span><input class="input" name="btn" maxlength="40" value="${esc(ed.btn)}" placeholder="Xem chi tiết"></label>
             <label class="field"><span>Dẫn tới</span><input class="input" name="href" maxlength="300" value="${esc(ed.href)}" placeholder="/bai-viet-moi/ hoặc https://…"></label></div>
           <div class="row2"><label class="field"><span>Bắt đầu</span><input class="input" type="datetime-local" name="start" value="${dtLocal(ed.start)}"><small>Để trống = hiện ngay</small></label>
             <div class="field"><span>Khi nào gỡ</span><div class="seg" id="nt-endmode"><button type="button" data-m="never" class="${ed.end == null ? 'on' : ''}">Không tự gỡ</button><button type="button" data-m="at" class="${ed.end != null ? 'on' : ''}">Hẹn ngày gỡ</button></div>
               <input class="input" type="datetime-local" name="end" value="${dtLocal(ed.end)}" ${ed.end == null ? 'hidden' : ''} style="margin-top:6px"><small id="nt-endhint">${ed.end == null ? 'Hiện mãi tới khi bạn bấm Gỡ ở danh sách bên phải' : ''}</small></div></div>
           <div class="field"><span>Hiện ở trang</span><div class="nt-pages"><label class="check"><input type="checkbox" name="allp" ${ed.pages.length ? '' : 'checked'}> Mọi trang</label>${Object.entries(N_PAGES).map(([k, t]) => `<label class="check"><input type="checkbox" name="pg" value="${k}" ${ed.pages.includes(k) ? 'checked' : ''} ${ed.pages.length ? '' : 'disabled'}> ${t}</label>`).join('')}</div></div>
-          <label class="check"><input type="checkbox" name="closable" ${ed.closable ? 'checked' : ''}> Cho người xem bấm ✕ để ẩn</label>
+          <label class="check" id="nt-closable" ${ed.kind === 'popup' ? 'hidden' : ''}><input type="checkbox" name="closable" ${ed.closable ? 'checked' : ''}> Cho người xem bấm ✕ để ẩn</label>
           <div class="field"><span>Xem trước</span><div id="nt-pv"></div></div>
         </div>
         <div class="card-f"><button type="button" class="btn" id="nt-draft">Lưu nháp</button><button class="btn primary" id="nt-pub">${ed.id && ed.status === 'live' ? 'Lưu thay đổi' : 'Đăng'}</button></div>
@@ -326,7 +334,7 @@ async function notice(el) {
         <section class="card"><div class="card-h"><h2>Danh sách</h2><span class="muted">${st.notices.length} thông báo</span></div>
           ${legacy ? `<div class="nt-row"><i class="nt-dot" style="background:#f0b23e"></i><div class="nt-main"><b>${esc(legacy)}</b><small>Dải thông báo kiểu cũ</small></div><div class="nt-acts"><span class="pill good">Đang ghim</span><button class="btn link" id="nt-legacy">Gỡ</button></div></div>` : ''}
           ${st.notices.length ? st.notices.map(n => { const [lab, cls] = nState(n); return `<div class="nt-row${S.nEdit?.id === n.id ? ' on' : ''}"><i class="nt-dot" style="background:${N_TONE[n.tone]?.[1] || '#f0b23e'}"></i>
-            <div class="nt-main"><b>${esc(n.text)}</b><small>${N_KIND[n.kind]?.[0] || ''} · ${n.end == null ? 'không tự gỡ' : `gỡ lúc ${dtShow(n.end)}`}${n.start ? ` · từ ${dtShow(n.start)}` : ''}${n.pages?.length ? ` · ${n.pages.map(x => N_PAGES[x]).join(', ')}` : ''}</small></div>
+            <div class="nt-main"><b>${esc(n.kind === 'popup' && n.title ? n.title : n.text)}</b><small>${N_KIND[n.kind]?.[0] || ''} · ${n.end == null ? 'không tự gỡ' : `gỡ lúc ${dtShow(n.end)}`}${n.start ? ` · từ ${dtShow(n.start)}` : ''}${n.pages?.length ? ` · ${n.pages.map(x => N_PAGES[x]).join(', ')}` : ''}</small></div>
             <div class="nt-acts"><span class="pill ${cls}">${lab}</span><span><button class="btn link" data-ed="${n.id}">Sửa</button>${n.status === 'live' ? `<button class="btn link danger" data-off="${n.id}">${lab === 'Hẹn giờ' ? 'Huỷ hẹn' : 'Gỡ'}</button>` : `<button class="btn link" data-on="${n.id}">Đăng lại</button>`}<button class="btn link danger" data-del="${n.id}" title="Xoá hẳn">Xoá</button></span></div></div>`; }).join('') : (legacy ? '' : '<div class="empty">Chưa có thông báo nào.</div>')}
         </section>
         <section class="card"><div class="card-h"><h2>Thông báo tự động</h2><span class="muted">Hiện trong chuông</span></div><div class="card-b">
@@ -338,13 +346,21 @@ async function notice(el) {
     const read = status => ({
       id: ed.id, status, kind: f.kind.value, tone: f.tone.value, text: f.text.value.trim(), btn: f.btn.value.trim(), href: f.href.value.trim(),
       start: f.start.value ? new Date(f.start.value).toISOString() : null, end: endMode === 'at' && f.end.value ? new Date(f.end.value).toISOString() : null,
-      pages: f.allp.checked ? [] : $$('input[name=pg]:checked', f).map(x => x.value), closable: f.closable.checked,
+      pages: f.allp.checked ? [] : $$('input[name=pg]:checked', f).map(x => x.value), closable: f.kind.value === 'popup' ? true : f.closable.checked,
+      title: f.title.value.trim(), img: f.img.value, freq: f.freq.value || 'once',
     });
     const pv = () => {
       const v = read('live'), c = N_TONE[v.tone][1];
-      $('#nt-cnt').textContent = `${v.text.length}/300`;
-      $('#nt-pv').innerHTML = `<div class="nt-pv ${v.kind}" style="--c:${c}"><i>!</i><span>${esc(v.text || 'Nội dung thông báo')}</span>${v.btn && v.href ? `<a>${esc(v.btn)} →</a>` : ''}${v.closable ? '<em>✕</em>' : ''}</div>`;
+      const big = v.kind === 'popup';
+      $('#nt-big').hidden = !big; $('#nt-closable').hidden = big; f.text.maxLength = big ? 600 : 300;
+      $('#nt-cnt').textContent = `${v.text.length}/${big ? 600 : 300}`;
+      $('#nt-pv').innerHTML = big ? `<div class="nt-pv-stage"><div class="nt-pv-big" style="--c:${c}"><em class="x">✕</em>${v.img ? `<img src="${esc(v.img)}" alt="">` : ''}<div class="b"><span class="tag">Thông báo</span><b>${esc(v.title || 'Thông báo từ MetaCoVN')}</b><p>${esc(v.text || 'Nội dung thông báo')}</p><div class="acts">${v.btn && v.href ? `<a>${esc(v.btn)}</a>` : ''}<span>${v.btn && v.href ? 'Để sau' : 'Đã hiểu'}</span></div>${v.freq === 'once' ? '' : '<small>☐ Không hiện lại thông báo này</small>'}</div></div></div>`
+        : `<div class="nt-pv ${v.kind}" style="--c:${c}"><i>!</i><span>${esc(v.text || 'Nội dung thông báo')}</span>${v.btn && v.href ? `<a>${esc(v.btn)} →</a>` : ''}${v.closable ? '<em>✕</em>' : ''}</div>`;
     };
+    const imgPv = () => { $('#nt-img-pv').innerHTML = f.img.value ? `<img src="${esc(f.img.value)}" alt="">` : '<em>Chưa có ảnh</em>'; $('#nt-img-clear').hidden = !f.img.value; pv(); };
+    $('#nt-img-file').onchange = async e => { const file = e.target.files[0]; e.target.value = ''; if (!file) return; const pick = $('#nt-img-pick'); pick.classList.add('busy');
+      try { const r = await uploadImage(file, { crop: [1120, 560] }); f.img.value = r.url; imgPv(); toast(`Đã tải ảnh (${r.kb} KB)`); } catch (err) { toast(err.message, true); } finally { pick.classList.remove('busy'); } };
+    $('#nt-img-clear').onclick = () => { f.img.value = ''; imgPv(); };
     f.oninput = pv; f.onchange = pv; pv();
     f.allp.onchange = () => { $$('input[name=pg]', f).forEach(x => { x.disabled = f.allp.checked; if (f.allp.checked) x.checked = false; }); };
     $$('#nt-endmode button').forEach(b => b.onclick = () => { endMode = b.dataset.m; $$('#nt-endmode button').forEach(x => x.classList.toggle('on', x === b)); f.end.hidden = endMode === 'never'; $('#nt-endhint').textContent = endMode === 'never' ? 'Hiện mãi tới khi bạn bấm Gỡ ở danh sách bên phải' : ''; });
