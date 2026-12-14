@@ -24,3 +24,8 @@ Web thống kê meta Đấu Trường Chân Lý (TFT) tiếng Việt, máy chủ
 
 ## Cấu trúc
 - `scripts/aggregate.js` tính thống kê → `public/data/*.json`; `public/assets/app.js` giao diện (SPA); `public/admin/` trang quản trị; `worker/index.js` + `lib/admin-core.js` API admin; `scripts/seo.js` trang tĩnh SEO.
+
+## Thông báo, theo dõi đội, admin tổng quan (12/2026)
+- Thông báo lưu ở KV `notices` (mảng), bật/tắt tự động ở `notices:auto`. /api/live trả `notices` (chỉ cái đang hiện) + `noticeAuto`. Kiểu: bar (thanh ghim, #notice), bell (chuông ở .header-top), popup (hiện 1 lần, nhớ bằng localStorage `nt-pop`). `end: null` = không tự gỡ.
+- Theo dõi đội hình lưu trên trình duyệt (localStorage `follow` {id: hạng}); đổi hạng → mục trong chuông (`follow-log`).
+- Build Cloudflare ghi thêm `auto:crawl-log` (40 lần gần nhất) qua `cf-kv.js push` → biểu đồ ở admin Tổng quan. Admin có bảng lệnh Ctrl K.

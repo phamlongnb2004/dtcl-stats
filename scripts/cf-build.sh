@@ -31,6 +31,7 @@ if [ -n "${RIOT_API_KEY:-}" ]; then
   node scripts/backup.js || true
   # báo kết quả lấy trận cho trang admin
   [ -f data/crawl-last.json ] && node scripts/cf-kv.js put auto:crawl data/crawl-last.json || true
+  [ -f data/crawl-last.json ] && node scripts/cf-kv.js push auto:crawl-log data/crawl-last.json || true
 else
   echo "Chưa có RIOT_API_KEY → bỏ qua bước lấy trận, dùng trận trên B2"
 fi

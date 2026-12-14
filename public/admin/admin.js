@@ -55,6 +55,7 @@ const I = {
   aug: '<path d="M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z"/><path d="M12 8v8M8.5 10l7 4M15.5 10l-7 4"/>',
   plus: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8.5v7M8.5 12h7"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M3.5 6.5 12 13l8.5-6.5"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',
 };
 const ico = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
 
@@ -165,8 +166,9 @@ function render() {
 }
 function head({ title, desc = '', crumb = '', acts = '' }) {
   $('#head').innerHTML = `<button class="adm-menu" id="menu" aria-label="Mở menu">${ico('menu')}</button>
-    <div>${crumb ? `<div class="crumb">${crumb}</div>` : ''}<h1>${esc(title)}</h1>${desc ? `<p>${esc(desc)}</p>` : ''}</div><div class="acts">${acts}</div>`;
+    <div>${crumb ? `<div class="crumb">${crumb}</div>` : ''}<h1>${esc(title)}</h1>${desc ? `<p>${esc(desc)}</p>` : ''}</div><div class="acts">${acts}<button class="btn cmdk-btn" id="cmdk-open" title="Tìm hoặc gõ lệnh (Ctrl K)">${ico('search')}<span>Tìm hoặc gõ lệnh</span><kbd>Ctrl K</kbd></button></div>`;
   $('#menu').onclick = () => app.classList.toggle('nav-open');
+  $('#cmdk-open').onclick = palette;
 }
 // Điện thoại: chọn đội hình xong thì cuộn tới phần soạn, giữ dải đội hình đang chọn trong tầm nhìn
 function mobileFocus() {
@@ -179,17 +181,59 @@ async function saveSite(patch, okMsg) {
   S.site = r.site; toast(okMsg || 'Đã lưu. Web cập nhật sau 1–2 phút.');
 }
 
+
+// ---------- Ctrl K: tìm mục, bài viết, đội hình và chạy lệnh nhanh
+function palette() {
+  if ($('#cmdk') || !S.me) return;
+  const go = t => { S.tab = t; S.edit = null; render(); window.scrollTo(0, 0); };
+  const norm = x => String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
+  const items = [
+    ...Object.entries(VIEWS).filter(([k]) => allowed(k)).map(([k, [t, d]]) => ({ kind: 'Mục', t, d, run: () => go(k) })),
+    ...(allowed('tu-dong') ? [{ kind: 'Lệnh', t: 'Cập nhật số liệu ngay', d: 'Báo Cloudflare lấy trận và build lại', run: async () => { if (!confirm('Cập nhật số liệu ngay (mất khoảng 15–20 phút)?')) return; try { const r = await api('auto/run', { method: 'POST' }); toast(r.run.msg, !r.ok); } catch (e) { toast(e.message, true); } } }] : []),
+    ...(allowed('thong-bao') ? [{ kind: 'Lệnh', t: 'Gửi thông báo mới', d: 'Thanh ghim, chuông hoặc hộp nổi', run: () => { S.nEdit = null; go('thong-bao'); } }] : []),
+    { kind: 'Lệnh', t: 'Xem web', d: 'Mở trang chủ ở tab mới', run: () => window.open('/', '_blank', 'noopener') },
+    ...(allowed('bai-viet') ? (S.posts || []).map(p => ({ kind: 'Bài', t: p.title || p.slug, d: p.published ? 'Đã đăng · mở trên web' : 'Bản nháp', run: () => p.published ? window.open(`/${p.slug}/`, '_blank', 'noopener') : go('bai-viet') })) : []),
+    ...(S.dataComps || []).map(c => ({ kind: 'Đội', t: c.name, d: `Hạng ${c.tier || '–'} · mở trang đội trên web`, run: () => window.open(`/comps/${c.id}/`, '_blank', 'noopener') })),
+  ];
+  const box = document.createElement('div');
+  box.id = 'cmdk'; box.className = 'cmdk';
+  box.innerHTML = `<div class="cmdk-card" role="dialog" aria-modal="true" aria-label="Tìm hoặc gõ lệnh"><input class="cmdk-in" placeholder="Tìm mục, bài viết, đội hình hoặc lệnh…" aria-label="Tìm"><div class="cmdk-list" role="listbox"></div><div class="cmdk-foot">↑ ↓ chọn · Enter mở · Esc đóng</div></div>`;
+  document.body.append(box);
+  const inp = $('.cmdk-in', box), list = $('.cmdk-list', box);
+  let sel = 0, shown = [];
+  const draw = () => {
+    const q = norm(inp.value).trim();
+    shown = (q ? items.filter(x => norm(`${x.t} ${x.d}`).includes(q)) : items.filter(x => x.kind !== 'Đội' && x.kind !== 'Bài')).slice(0, 12);
+    sel = Math.min(sel, Math.max(0, shown.length - 1));
+    list.innerHTML = shown.length ? shown.map((x, i) => `<button role="option" aria-selected="${i === sel}" data-i="${i}"><span class="cmdk-k">${x.kind}</span><b>${esc(x.t)}</b><small>${esc(x.d || '')}</small></button>`).join('') : '<p class="muted">Không thấy gì khớp.</p>';
+    $('[aria-selected=true]', list)?.scrollIntoView({ block: 'nearest' });
+  };
+  const close = () => box.remove();
+  const run = i => { const x = shown[i]; if (!x) return; close(); x.run(); };
+  inp.oninput = () => { sel = 0; draw(); };
+  inp.onkeydown = e => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); sel = Math.min(shown.length - 1, sel + 1); draw(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(0, sel - 1); draw(); }
+    else if (e.key === 'Enter') { e.preventDefault(); run(sel); }
+    else if (e.key === 'Escape') close();
+  };
+  list.onclick = e => { const b = e.target.closest('button[data-i]'); if (b) run(+b.dataset.i); };
+  box.onclick = e => { if (e.target === box) close(); };
+  draw(); inp.focus();
+}
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); palette(); } });
+
 // ---------- tổng quan
 function ago(ts) {
   if (!ts) return '–';
   const m = Math.round((Date.now() - ts) / 60000);
-  return m < 60 ? `${m} phút trước` : m < 48 * 60 ? `${Math.round(m / 60)} giờ trước` : `${Math.round(m / 1440)} ngày trước`;
+  return m < 1 ? 'vừa xong' : m < 60 ? `${m} phút trước` : m < 48 * 60 ? `${Math.round(m / 60)} giờ trước` : `${Math.round(m / 1440)} ngày trước`;
 }
 function overview(el) {
   const m = S.meta, age = m.updatedAt ? (Date.now() - m.updatedAt) / 3600e3 : null;
   const health = m.demo ? ['bad', 'Dữ liệu giả lập', 'Web đang hiện số liệu mẫu. Chạy 3-LAY-SO-LIEU-THAT.bat trên máy có Riot API key để lấy số liệu thật.']
     : age == null ? ['bad', 'Chưa có số liệu', 'Chưa có lần cập nhật nào.']
-      : age > 13 ? ['warn', 'Số liệu cũ', `Lần cập nhật cuối ${ago(m.updatedAt)}. Kiểm tra máy tính chạy cập nhật tự động mỗi 6 giờ.`]
+      : age > 13 ? ['warn', 'Số liệu cũ', `Lần cập nhật cuối ${ago(m.updatedAt)}. Kiểm tra key Riot ở mục Tự động cập nhật (key dev hết hạn sau 24 giờ).`]
         : ['good', 'Bình thường', `Cập nhật ${ago(m.updatedAt)}, lần tiếp theo trong vòng 6 giờ.`];
   const pub = S.posts.filter(p => p.published).length;
   const rows = [
@@ -202,16 +246,48 @@ function overview(el) {
     ['Đội hình ghim / ẩn', `${(S.site.pinned || []).length} / ${(S.site.hidden || []).length}`],
     ['Bài viết từ trang này', `${pub} đã đăng · ${S.posts.length - pub} bản nháp`],
   ];
+  const go = t => { if (!allowed(t)) return; S.tab = t; S.edit = null; render(); window.scrollTo(0, 0); };
+  const quick = [['bai-viet', 'Viết bài mới', 'Có chèn đội hình', 'doc'], ['thong-bao', 'Gửi thông báo', 'Thanh ghim, chuông, hộp nổi', 'bell'], ['doi-hinh', 'Ghim đội hình', 'Lên mục Đề cử trang chủ', 'grid'], ['huong-dan', 'Viết hướng dẫn', 'Cho từng đội hình', 'doc'], ['thong-ke', 'Xem lượt truy cập', 'Hôm nay, 7 ngày', 'chart'], ['tu-dong', 'Dán key Riot', 'Tự cập nhật mỗi 6 giờ', 'chart']].filter(([k]) => allowed(k));
   el.innerHTML = `<div class="alert ${health[0]}"><span class="status ${health[0]}">${health[1]}</span><span>${esc(health[2])}</span></div>
-    <section class="card"><dl class="stats">
-      <div><dt>Mùa</dt><dd>${esc(m.set ?? '–')}</dd></div>
-      <div><dt>Bản cập nhật</dt><dd>${esc(m.patchLabel || m.patch || '–')}</dd></div>
-      <div><dt>Trận đã tính</dt><dd>${nf(m.matches)}<small>${nf(m.boards)} đội</small></dd></div>
-      <div><dt>Đội hình</dt><dd>${nf(S.dataComps.length)}${Object.keys(S.custom || {}).length ? ` + ${Object.keys(S.custom).length} tự soạn` : ''}</dd></div>
-    </dl></section>
-    <section class="card"><div class="card-h"><h2>Chi tiết</h2><span class="muted">Số liệu do máy tính của bạn đẩy lên, trang này chỉ xem</span></div>
-      <table class="kv">${rows.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</table></section>
-    <p class="muted" style="font-size:12.5px;margin:0">Dòng miễn trừ trách nhiệm của Riot Games luôn hiện ở chân mọi trang và không sửa được từ đây.</p>`;
+    <div class="ov-kpis">
+      <div class="ov-kpi"><span>Trận đã tính</span><b>${nf(m.matches)}</b><small>${nf(m.boards)} đội · bản ${esc(m.patchLabel || m.patch || '–')}</small></div>
+      <div class="ov-kpi"><span>Cập nhật số liệu</span><b>${m.updatedAt ? new Date(m.updatedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '–'}</b><small>${ago(m.updatedAt)}</small></div>
+      <div class="ov-kpi" id="ov-key"><span>Key Riot</span><b>…</b><small>&nbsp;</small></div>
+      <div class="ov-kpi"><span>Đội hình</span><b>${nf(S.dataComps.length)}</b><small>${(S.site.pinned || []).length} ghim · ${(S.site.hidden || []).length} ẩn${Object.keys(S.custom || {}).length ? ` · ${Object.keys(S.custom).length} tự soạn` : ''}</small></div>
+    </div>
+    <div class="ov-row">
+      <section class="card ov-chart"><div class="card-h"><h2>Trận mới mỗi lần lấy</h2><span class="ov-legend"><i class="vn"></i>Việt Nam <i class="kr"></i>Hàn</span></div><div class="card-b" id="ov-chart"><div class="muted">Đang tải…</div></div></section>
+      <section class="card"><div class="card-h"><h2>Tự động cập nhật</h2>${allowed('tu-dong') ? '<button class="btn link" data-go="tu-dong">Mở ›</button>' : ''}</div><div class="card-b" id="ov-auto"><div class="muted">Đang tải…</div></div></section>
+    </div>
+    <div class="ov-row">
+      <section class="card"><div class="card-h"><h2>Hoạt động gần đây</h2>${allowed('nhat-ky') ? '<button class="btn link" data-go="nhat-ky">Xem hết ›</button>' : ''}</div><div id="ov-log"><div class="card-b muted">${allowed('nhat-ky') ? 'Đang tải…' : 'Chỉ chủ web xem được nhật ký.'}</div></div></section>
+      <section class="card"><div class="card-h"><h2>Việc nhanh</h2><span class="muted">Hoặc bấm Ctrl K</span></div><div class="card-b ov-quick">${quick.map(([k, t, d, i]) => `<button data-go="${k}">${ico(i)}<b>${t}</b><small>${d}</small></button>`).join('')}<a href="/" target="_blank" rel="noopener">${ico('ext')}<b>Xem web</b><small>Mở tab mới</small></a></div></section>
+    </div>
+    <details class="card ov-more"><summary class="card-h"><h2>Chi tiết số liệu</h2><span class="muted">Bấm để mở</span></summary>
+      <table class="kv">${rows.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</table></details>`;
+  $$('[data-go]', el).forEach(b => b.onclick = () => go(b.dataset.go));
+  if (allowed('tu-dong')) api('auto').then(st => {
+    const left = st.keyExpiresAt ? st.keyExpiresAt - Date.now() : 0;
+    const k = $('#ov-key'); if (k) { k.classList.toggle('bad', !st.keyFresh); k.innerHTML = `<span>Key Riot</span><b>${!st.hasKey ? 'Chưa có' : st.keyFresh ? `${Math.floor(left / 3600e3)}g ${Math.floor(left % 3600e3 / 60000)}p` : 'Hết hạn'}</b><small>${st.keyFresh ? `còn lại · hết lúc ${new Date(st.keyExpiresAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}` : 'Dán key mới để web tự cập nhật'}</small>`; }
+    const next = (() => { const d = new Date(); d.setUTCMinutes(0, 0, 0); do d.setUTCHours(d.getUTCHours() + 1); while (d.getUTCHours() % 6); return d; })();
+    const a = $('#ov-auto'); if (a) a.innerHTML = `<div class="ov-keybar ${st.keyFresh ? '' : 'bad'}"><i style="width:${st.keyFresh ? Math.max(3, Math.round(left / 864e5 * 100)) : 0}%"></i></div>
+      <table class="kv ov-kv"><tr><th>Lần chạy tới</th><td>${st.keyFresh ? next.toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : `<span class="txt-bad">${st.hasKey ? 'Tạm dừng vì key hết hạn' : 'Chưa có key Riot'}</span>`}</td></tr>
+      <tr><th>Lịch</th><td>Mỗi 6 giờ: 1h · 7h · 13h · 19h</td></tr>
+      <tr><th>Lần báo build</th><td>${st.last ? `${esc(st.last.msg)} <span class="muted">(${ago(st.last.at)})</span>` : '–'}</td></tr>
+      <tr><th>Lần lấy trận</th><td>${st.crawl ? `${ago(st.crawl.at)} · VN +${nf(st.crawl.servers?.vn2?.saved || 0)}${st.crawl.servers?.kr ? ` · Hàn +${nf(st.crawl.servers.kr.saved)}` : ''}${st.crawl.servers?.vn2?.left ? ` · còn ${nf(st.crawl.servers.vn2.left)} trận chờ` : ''}` : 'Chưa có'}</td></tr></table>
+      <button class="btn primary" id="ov-run" ${st.hasHook ? '' : 'disabled'}>Cập nhật số liệu ngay</button>`;
+    $('#ov-run')?.addEventListener('click', e => { if (!confirm('Báo Cloudflare lấy trận và build lại ngay (mất khoảng 15–20 phút, tốn phút build)?')) return; busy(e.currentTarget, async () => { try { const r = await api('auto/run', { method: 'POST' }); toast(r.run.msg, !r.ok); } catch (err) { toast(err.message, true); } }); });
+    const log = st.crawlLog || [], c = $('#ov-chart');
+    if (!c) return;
+    if (!log.length) { c.innerHTML = '<div class="muted">Chưa có lần lấy trận nào trên Cloudflare. Biểu đồ hiện sau lần chạy tự động đầu tiên.</div>'; return; }
+    const max = Math.max(1, ...log.map(x => (x.s.vn2 || 0) + (x.s.kr || 0)));
+    c.innerHTML = `<div class="ov-bars">${log.map(x => { const vn = x.s.vn2 || 0, kr = x.s.kr || 0, d = new Date(x.at); return `<div class="ov-bar" title="${d.toLocaleString('vi-VN')}: VN +${vn}, Hàn +${kr}${x.ok ? '' : ' (lỗi)'}"><small>${vn + kr}</small><span><i class="kr" style="height:${kr / max * 100}%"></i><i class="vn${x.ok ? '' : ' err'}" style="height:${vn / max * 100}%"></i></span><em>${d.getDate()}/${d.getMonth() + 1}<br>${d.getHours()}h</em></div>`; }).join('')}</div>`;
+  }).catch(() => { $('#ov-auto') && ($('#ov-auto').innerHTML = '<div class="muted">Không tải được.</div>'); });
+  else { $('#ov-key').innerHTML = '<span>Key Riot</span><b>–</b><small>Cần quyền cài đặt web</small>'; $('#ov-chart').innerHTML = '<div class="muted">Cần quyền cài đặt web.</div>'; $('#ov-auto').innerHTML = '<div class="muted">Cần quyền cài đặt web.</div>'; }
+  if (allowed('nhat-ky')) api('audit').then(({ audit }) => {
+    const box = $('#ov-log'); if (!box) return;
+    box.innerHTML = audit.length ? audit.slice(0, 7).map(a => `<div class="ov-log"><i class="${/lỗi|xoá|khoá/i.test(a.a) ? 'bad' : /key|cập nhật/i.test(a.a) ? 'gold' : /đăng|tạo|lưu/i.test(a.a) ? 'good' : ''}"></i><span><b>${esc(a.u)}</b> ${esc(a.a)}${a.d ? ` <small>${esc(String(a.d).slice(0, 80))}</small>` : ''}</span><em>${ago(Date.parse(a.t))}</em></div>`).join('') : '<div class="card-b muted">Chưa có thao tác nào.</div>';
+  }).catch(() => {});
 }
 
 // ---------- thông báo: thanh ghim / chuông / hộp nổi
@@ -316,7 +392,7 @@ async function autoView(el) {
   try { st = await api('auto'); } catch (e) { el.innerHTML = `<div class="alert bad">${esc(e.message)}</div>`; return; }
   const when = ts => ts ? new Date(ts).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '–';
   const left = st.keyExpiresAt ? Math.max(0, st.keyExpiresAt - Date.now()) : 0;
-  const keyState = !st.hasKey ? ['bad', 'Chưa có key'] : st.keyFresh ? ['ok', `Còn khoảng ${Math.floor(left / 3600e3)} giờ ${Math.round(left % 3600e3 / 60000)} phút`] : ['bad', 'Đã hết hạn, dán key mới'];
+  const keyState = !st.hasKey ? ['bad', 'Chưa có key'] : st.keyFresh ? ['ok', `Còn khoảng ${Math.floor(left / 3600e3)} giờ ${Math.floor(left % 3600e3 / 60000)} phút`] : ['bad', 'Đã hết hạn, dán key mới'];
   const c = st.crawl, cs = c?.servers || {};
   const crawlTxt = !c ? 'Chưa có lần lấy trận nào trên Cloudflare.'
     : c.ok === false ? `Lỗi lúc ${when(c.at)}: ${esc(c.error || '')}`
