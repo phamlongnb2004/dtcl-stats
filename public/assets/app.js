@@ -442,8 +442,8 @@ function pageComp(id) {
   const carry = c.units.find(u => u.carry);
   const related = (c.related || []).map(r => by.comp[r]).filter(Boolean);
   return `${crumb([['Đội Hình DTCL', '/comps/'], [esc(c.name)]])}
-  <div class="h1-row"><h1>${esc(c.name)}</h1><span class="h1-actions">${copyBtn(c, 'primary')}<a class="btn ghost" href="/team-builder/?comp=${encodeURIComponent(c.id)}">Team Builder</a><button class="btn ghost" onclick="__share('comp','${esc(c.id)}')"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></svg>Tạo ảnh chia sẻ</button></span></div>
-  <p class="intro">Cập nhật lần cuối: ${dateVN(D.meta.updatedAt)} · Bản ${esc(pv())}</p>
+  ${c.editor ? `<div class="h1-row"><h1>${esc(c.name)}</h1><span class="h1-actions">${copyBtn(c, 'primary')}<a class="btn ghost" href="/team-builder/?comp=${encodeURIComponent(c.id)}">Team Builder</a><button class="btn ghost" onclick="__share('comp','${esc(c.id)}')"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></svg>Tạo ảnh chia sẻ</button></span></div>` : compHero(c, `<span class="h1-actions">${copyBtn(c, 'primary')}<a class="btn ghost" href="/team-builder/?comp=${encodeURIComponent(c.id)}">Team Builder</a><button class="btn ghost" onclick="__share('comp','${esc(c.id)}')"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></svg>Tạo ảnh chia sẻ</button></span>`)}
+  ${c.editor ? `<p class="intro">Cập nhật lần cuối: ${dateVN(D.meta.updatedAt)} · Bản ${esc(pv())}</p>` : ''}
   ${needAugWarn(c)}
   ${c.editor ? editorNote(c) : `${demoFlag()}${dataNote(`Đội hình này: <b>${num(c.games)} trận</b>`)}`}
   <h2 class="sec-h">Triển Khai Đội Hình</h2>
@@ -455,7 +455,7 @@ function pageComp(id) {
   ${c.editor ? `<div class="grid2">${stylePanel(c)}<div class="panel"><h3>Tộc Hệ</h3><div class="traits" style="gap:8px">${c.traits.map(t => `${traitChip(t)} <span style="margin-right:8px">${esc(t.name)}</span>`).join('')}</div>
       <p style="margin-top:14px">Chủ lực: ${carry ? `<a href="${unitHref(carry)}"><b>${esc(carry.name)}</b></a>` : '–'} · Độ khó: ${diffBadge(c.difficulty)}</p></div></div>` : `
   <h2 class="sec-h">Số Liệu</h2>
-  ${statCards(c)}
+  ${buildPanel(c)}
   <div class="grid2">
     <div class="panel"><h3>Phân Bố Thứ Hạng</h3>${distChart(c.placements)}</div>
     <div class="panel"><h3>Tộc Hệ</h3><div class="traits" style="gap:8px">${c.traits.map(t => `${traitChip(t)} <span style="margin-right:8px">${esc(t.name)}</span>`).join('')}</div>
@@ -465,6 +465,54 @@ function pageComp(id) {
   ${contestPanel(c)}
   ${histPanel('comps', c.id, c.name)}`}
   ${related.length ? `<h2 class="sec-h">Đội Hình Liên Quan</h2>${related.map(compRow).join('')}` : ''}`;
+}
+
+
+// ---------- Đầu trang chi tiết đội hình: hạng, nhãn, 5 ô số có so sánh
+function compHero(c, acts = '') {
+  const pool = D.comps.filter(x => !x.editor && x.games >= 100).sort((a, b) => a.avg - b.avg);
+  const rank = pool.indexOf(c) + 1;
+  const ct = c.contest, drop = ct?.solo && ct?.shared ? ct.shared.avg - ct.solo.avg : null;
+  const boards = D.meta.boards || 0;
+  const cell = (label, val, sub, cls = '') => `<div class="ch-kpi"><span>${label}</span><b>${val}</b><small class="${cls}">${sub}</small></div>`;
+  const tags = [c.style?.label, c.difficulty ? `Độ khó: ${c.difficulty}` : '', c.traits.filter(t => t.style >= 2).slice(0, 5).map(t => `${t.num} ${t.name}`).join(' · ')].filter(Boolean);
+  return `<section class="ch">
+    <div class="ch-top">
+      <span class="ch-tier t-${esc(c.tier || 'C')}">${esc(c.tier || '–')}</span>
+      <div class="ch-title"><h1>${esc(c.name)}</h1>
+        <div class="ch-tags">${tags.map(t => `<span>${esc(t)}</span>`).join('')}<span class="ch-tag-line">Bản ${esc(pv())} · ${num(c.games)} trận ${esc(((D.meta.tiers || []).map(t => TIER_VN[t] || t).slice(-1)[0]) || 'cao')}+</span></div></div>
+      ${acts}
+    </div>
+    <div class="ch-kpis">
+      ${cell('Vị trí trung bình', fmt(c.avg), rank ? (rank === 1 ? `Tốt nhất trong ${pool.length} đội nhiều trận` : `Hạng ${rank} / ${pool.length} đội nhiều trận`) : 'Chưa đủ 100 trận để xếp hạng', rank && rank <= 3 ? 'good' : '')}
+      ${cell('Top 4', pctf(c.top4), c.top4 >= 50 ? `+${(c.top4 - 50).toFixed(1)} điểm so với mức 50%` : `Dưới mức 50% chung`, c.top4 >= 60 ? 'good' : c.top4 < 50 ? 'bad' : '')}
+      ${cell('Top 1', pctf(c.win), c.win > 0 ? `Cứ khoảng ${Math.max(1, Math.round(100 / c.win))} trận về nhất 1 lần` : 'Chưa có trận về nhất', c.win >= 20 ? 'good' : '')}
+      ${cell('Tỉ lệ chọn', pctf(c.pick), boards ? `${num(c.games)} / ${num(boards)} đội` : `${num(c.games)} trận`)}
+      ${ct ? cell('Đụng hàng', `${ct.rate.toFixed(1)}%`, drop == null ? 'Số trận có người cùng chủ lực' : drop > 0.05 ? `Tụt ${drop.toFixed(2)} bậc khi bị tranh` : 'Bị tranh vẫn giữ được phong độ', drop > 0.4 ? 'bad' : drop != null && drop <= 0.05 ? 'good' : '') : cell('Số trận', num(c.games), 'Trong bản hiện tại')}
+    </div>
+  </section>`;
+}
+// Bộ đồ cho chủ lực: bộ 3 món tốt nhất (đủ trận) và món lẻ tốt nhất, lấy từ số liệu của tướng
+function buildPanel(c) {
+  const holders = c.units.filter(u => u.items?.length).slice(0, 3).map(u => by.unit[u.id]).filter(Boolean);
+  const rows = [];
+  for (const u of holders) {
+    const bs = (u.builds || []).filter(b => b.games >= 10).sort((a, b) => a.avg - b.avg).slice(0, 2);
+    for (const b of bs) rows.push({ u, items: b.items, avg: b.avg, games: b.games, kind: 'Bộ 3 món' });
+    const one = (u.items || []).filter(i => i.games >= 40).sort((a, b) => a.avg - b.avg).slice(0, 2);
+    for (const i of one) rows.push({ u, items: [i], avg: i.avg, games: i.games, kind: 'Một món' });
+  }
+  if (!rows.length) return '';
+  const lo = Math.min(...rows.map(r => r.avg)), hi = Math.max(...rows.map(r => r.u.avg), ...rows.map(r => r.avg));
+  rows.sort((a, b) => a.avg - b.avg).splice(7);
+  return `<div class="panel bp"><div class="bp-h"><h3>Bộ Đồ Cho Chủ Lực</h3><small>Xếp theo vị trí trung bình khi tướng cầm đồ đó (mọi đội hình). Bộ 3 món tính từ 10 trận, món lẻ từ 40 trận.</small></div>
+    <div class="bp-rows">${rows.map(r => { const d = r.avg - r.u.avg; return `<div class="bp-row">
+      <span class="bp-u">${champ(r.u, { showName: false })}<b>${esc(r.u.name)}</b></span>
+      <span class="bp-it">${r.items.map(i => itemIcon(i)).join('')}<small>${r.items.length === 1 ? esc(r.items[0].name) : r.kind}</small></span>
+      <span class="bp-bar"><i style="width:${Math.max(6, Math.round((hi + 0.3 - r.avg) / (hi + 0.3 - lo + 0.3) * 100))}%" class="${d < -0.3 ? 'good' : ''}"></i></span>
+      <b class="num ${avgClass(r.avg)}">${fmt(r.avg)}</b>
+      <small class="bp-d ${d < 0 ? 'good' : 'bad'}">${d < 0 ? '▲' : '▼'} ${Math.abs(d).toFixed(2)} so với ${esc(r.u.name)} nói chung</small>
+      <small class="bp-g">${num(r.games)} trận</small></div>`; }).join('')}</div></div>`;
 }
 
 // ---------- Biểu đồ qua các bản (tải history.json khi cần)
