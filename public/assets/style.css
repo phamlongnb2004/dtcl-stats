@@ -51,7 +51,7 @@ code{background:rgba(255,255,255,.08);padding:1px 5px;border-radius:4px;font-siz
 .main-nav a.active{color:var(--white);box-shadow:inset 0 -2px 0 var(--accent)}
 .main-nav svg{width:15px;height:15px;fill:currentColor;opacity:.85}
 
-.notice{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);color:var(--text2);border-radius:6px;padding:8px 14px;margin-top:16px;font-size:13px}
+.notice:empty{display:none}
 main{padding:18px 18px 48px}
 .breadcrumb{font-size:12.5px;margin:6px 0 10px;color:var(--text)}
 .breadcrumb a{color:var(--text)}
@@ -1048,3 +1048,40 @@ article.post .cover{border-radius:12px;margin:12px 0;width:100%}
 .pt-units{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}.pt-u{display:flex;flex-direction:column;align-items:center;gap:2px;width:72px;text-decoration:none!important;color:inherit}.pt-u a{text-decoration:none;color:inherit;text-align:center}.pt-u b{font-size:12px;text-align:center;line-height:1.2}.pt-u small{font-size:11px;opacity:.7}
 .trait-guide p{margin:0 0 12px;line-height:1.6}.guide-chip{font-size:11px;padding:2px 7px;border-radius:999px;border:1px solid currentColor;opacity:.8;margin-left:6px;white-space:nowrap}
 @media(max-width:420px){.pt-u{width:62px}.trait-guide .btn{display:block;text-align:center;white-space:normal}}
+/* ===== Thông báo: thanh ghim, hộp nổi, chuông ===== */
+.header-top .search{margin-left:auto}
+.nt-bars{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.nt-bars[hidden]{display:none}
+.nt-bar{display:flex;align-items:center;gap:12px;padding:9px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--c) 40%,transparent);background:color-mix(in srgb,var(--c) 12%,var(--panel));color:var(--white);font-size:13.5px}
+.nt-bar>i,.nt-pop-card>i{width:24px;height:24px;border-radius:7px;background:var(--c);color:#14100a;font-style:normal;font-weight:800;display:grid;place-items:center;flex:none}
+.nt-bar>span{flex:1;min-width:0}
+.nt-btn{color:var(--c)!important;font-weight:700;white-space:nowrap}
+.nt-btn:hover{text-decoration:underline}
+.nt-x{background:none;border:0;color:var(--text);font-size:14px;cursor:pointer;padding:4px 6px;border-radius:6px;line-height:1}
+.nt-x:hover{color:var(--white);background:var(--panel3)}
+.nt-pop{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:16px;animation:ntIn .18s ease}
+.nt-pop-card{position:relative;width:min(420px,100%);background:var(--panel);border:1px solid var(--line2);border-top:3px solid var(--c);border-radius:16px;padding:22px 20px 18px;box-shadow:0 30px 70px rgba(0,0,0,.6)}
+.nt-pop-card .nt-x{position:absolute;top:10px;right:10px}
+.nt-pop-card p{color:var(--white);font-size:15px;margin:12px 0 10px}
+@keyframes ntIn{from{opacity:0}to{opacity:1}}
+.nt-bell-wrap{position:relative;flex:none}
+.nt-bell{position:relative;width:40px;height:40px;border-radius:10px;background:var(--panel);border:1px solid var(--line2);display:grid;place-items:center;cursor:pointer;color:var(--text2)}
+.nt-bell:hover,.nt-bell[aria-expanded=true]{border-color:var(--accent);color:var(--white)}
+.nt-bell svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
+.nt-bell b{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:99px;background:var(--accent);color:#1b1406;font-size:11px;font-weight:800;display:grid;place-items:center}
+.nt-menu{position:absolute;right:0;top:calc(100% + 8px);width:min(380px,calc(100vw - 24px));max-height:70vh;overflow:auto;background:var(--panel);border:1px solid var(--line2);border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.6);z-index:80}
+.nt-menu-h{padding:12px 16px;border-bottom:1px solid var(--line);color:var(--white)}
+.nt-item{display:flex;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.nt-item:last-child{border-bottom:0}
+.nt-item:hover{background:var(--panel2)}
+.nt-item.new{background:var(--panel2)}
+.nt-item>i{width:34px;height:34px;border-radius:10px;background:color-mix(in srgb,var(--c) 16%,var(--panel3));color:var(--c);font-style:normal;font-weight:800;display:grid;place-items:center;flex:none}
+.nt-item b{display:block;color:var(--white);font-size:13px;font-weight:600;line-height:1.4}
+.nt-item small{display:block;font-size:12px;color:var(--text)}
+.nt-item em{font-style:normal;font-size:11px;color:var(--text)}
+.nt-empty{padding:16px;margin:0}
+@media (max-width:700px){
+  .header-top .search{order:3;margin-left:0}
+  .nt-bell-wrap{margin-left:auto}
+  .nt-bar{flex-wrap:wrap;font-size:13px}
+}

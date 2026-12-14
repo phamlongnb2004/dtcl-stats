@@ -125,7 +125,7 @@ const VIEWS = {
   'tong-quan': ['Tổng quan', 'Tình trạng số liệu đang hiện trên web.', overview],
   'thong-ke': ['Thống kê truy cập', 'Ai đang xem web, xem trang nào, đến từ đâu. Đếm bằng công cụ riêng của web, không cookie, không lưu IP.', statsView],
   'gop-y': ['Góp ý & báo cáo', 'Thư người xem gửi ở trang Góp ý / Báo lỗi. Đọc, ghi chú và trả lời qua email.', feedbackView],
-  'thong-bao': ['Thông báo', 'Dải chữ ngắn ở đầu mọi trang.', notice],
+  'thong-bao': ['Thông báo', 'Thanh ghim đầu trang, thông báo trong chuông hoặc hộp nổi. Hẹn giờ hiện, hẹn giờ gỡ hoặc để mãi.', notice],
   'chan-trang': ['Chân trang & mùa', 'Tên mùa ở banner trang chủ và link mạng xã hội ở chân trang.', footerView],
   'bai-viet': ['Bài viết & trang', 'Bài soạn ở đây hiện trên web sau 1–2 phút, không cần đẩy code lại.', posts],
   'doi-hinh': ['Đội hình', 'Ghim đội hình lên mục Đề cử hoặc ẩn đội hình có số liệu lỗi. Số liệu không bị sửa.', comps],
@@ -214,22 +214,79 @@ function overview(el) {
     <p class="muted" style="font-size:12.5px;margin:0">Dòng miễn trừ trách nhiệm của Riot Games luôn hiện ở chân mọi trang và không sửa được từ đây.</p>`;
 }
 
-// ---------- thông báo
-function notice(el) {
-  const a = S.site.announcement;
-  el.innerHTML = `<form class="card" id="f-notice">
-    <div class="card-h"><h2>Dải thông báo</h2><span class="muted" id="cnt"></span></div>
-    <div class="card-b form">
-      <label class="check"><input type="checkbox" name="useEnv" ${a == null ? 'checked' : ''}> Dùng nội dung trong file .env (ANNOUNCEMENT)</label>
-      <label class="field"><span>Nội dung</span><textarea class="textarea" name="text" maxlength="500" rows="3" ${a == null ? 'disabled' : ''}>${esc(a || '')}</textarea><small>Tối đa 500 ký tự. Để trống thì không hiện dải thông báo.</small></label>
-      <div class="field"><span>Xem trước</span><div class="preview-bar" id="pv"></div></div>
-    </div>
-    <div class="card-f"><button class="btn primary">Lưu</button></div></form>`;
-  const f = $('#f-notice');
-  const upd = () => { $('#cnt').textContent = `${f.text.value.length}/500`; $('#pv').textContent = f.useEnv.checked ? '(lấy từ .env)' : (f.text.value.trim() || '(không hiện)'); };
-  f.useEnv.onchange = () => { f.text.disabled = f.useEnv.checked; upd(); };
-  f.text.oninput = upd; upd();
-  f.onsubmit = e => { e.preventDefault(); busy($('button.primary', f), async () => { try { await saveSite({ announcement: f.useEnv.checked ? null : f.text.value }); } catch (err) { toast(err.message, true); } }); };
+// ---------- thông báo: thanh ghim / chuông / hộp nổi
+const N_KIND = { bar: ['Thanh ghim', 'Dải ngang đầu trang'], bell: ['Chuông', 'Vào danh sách thông báo'], popup: ['Hộp nổi', 'Hiện một lần khi vào web'] };
+const N_TONE = { gold: ['Vàng', '#f0b23e'], blue: ['Xanh', '#6cc7ff'], green: ['Lục', '#5ee39a'], red: ['Đỏ', '#C1272C'] };
+const N_PAGES = { home: 'Trang chủ', comps: 'Đội hình', units: 'Tướng', items: 'Trang bị', augments: 'Lõi', traits: 'Tộc hệ', posts: 'Bài viết', tools: 'Công cụ' };
+const nState = n => { const now = Date.now(); if (n.status === 'draft') return ['Nháp', '']; if (n.status === 'off') return ['Đã gỡ', '']; if (n.start && n.start > now) return ['Hẹn giờ', 'blue']; if (n.end != null && n.end <= now) return ['Hết hạn', '']; return [n.kind === 'bar' ? 'Đang ghim' : 'Đang hiện', 'good']; };
+const dtLocal = ts => { if (!ts) return ''; const d = new Date(ts - new Date().getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); };
+const dtShow = ts => ts ? new Date(ts).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '';
+async function notice(el) {
+  el.innerHTML = '<div class="card"><div class="card-b muted">Đang tải…</div></div>';
+  let st;
+  try { st = await api('notices'); } catch (e) { el.innerHTML = `<div class="alert bad">${esc(e.message)}</div>`; return; }
+  const draw = () => {
+    const ed = S.nEdit || { kind: 'bar', tone: 'gold', text: '', btn: '', href: '', start: null, end: null, pages: [], closable: true };
+    const legacy = S.site.announcement;
+    el.innerHTML = `<div class="nt-grid">
+      <form class="card" id="f-nt">
+        <div class="card-h"><h2>${ed.id ? 'Sửa thông báo' : 'Soạn thông báo'}</h2>${ed.id ? '<button type="button" class="btn link" id="nt-new">+ Thông báo mới</button>' : ''}</div>
+        <div class="card-b form">
+          <div class="field"><span>Kiểu hiển thị</span><div class="nt-kinds">${Object.entries(N_KIND).map(([k, [t, d]]) => `<label class="nt-kind"><input type="radio" name="kind" value="${k}" ${ed.kind === k ? 'checked' : ''}><b>${t}</b><small>${d}</small></label>`).join('')}</div></div>
+          <div class="field"><span>Màu</span><div class="nt-tones">${Object.entries(N_TONE).map(([k, [t, c]]) => `<label class="nt-tone"><input type="radio" name="tone" value="${k}" ${ed.tone === k ? 'checked' : ''}><i style="background:${c}"></i>${t}</label>`).join('')}</div></div>
+          <label class="field"><span>Nội dung</span><textarea class="textarea" name="text" maxlength="300" rows="3" placeholder="Ví dụ: Bản 19.2 đã ra! Số liệu đang được làm mới…">${esc(ed.text)}</textarea><small id="nt-cnt"></small></label>
+          <div class="row2"><label class="field"><span>Chữ trên nút (không bắt buộc)</span><input class="input" name="btn" maxlength="40" value="${esc(ed.btn)}" placeholder="Xem chi tiết"></label>
+            <label class="field"><span>Dẫn tới</span><input class="input" name="href" maxlength="300" value="${esc(ed.href)}" placeholder="/bai-viet-moi/ hoặc https://…"></label></div>
+          <div class="row2"><label class="field"><span>Bắt đầu</span><input class="input" type="datetime-local" name="start" value="${dtLocal(ed.start)}"><small>Để trống = hiện ngay</small></label>
+            <div class="field"><span>Khi nào gỡ</span><div class="seg" id="nt-endmode"><button type="button" data-m="never" class="${ed.end == null ? 'on' : ''}">Không tự gỡ</button><button type="button" data-m="at" class="${ed.end != null ? 'on' : ''}">Hẹn ngày gỡ</button></div>
+              <input class="input" type="datetime-local" name="end" value="${dtLocal(ed.end)}" ${ed.end == null ? 'hidden' : ''} style="margin-top:6px"><small id="nt-endhint">${ed.end == null ? 'Hiện mãi tới khi bạn bấm Gỡ ở danh sách bên phải' : ''}</small></div></div>
+          <div class="field"><span>Hiện ở trang</span><div class="nt-pages"><label class="check"><input type="checkbox" name="allp" ${ed.pages.length ? '' : 'checked'}> Mọi trang</label>${Object.entries(N_PAGES).map(([k, t]) => `<label class="check"><input type="checkbox" name="pg" value="${k}" ${ed.pages.includes(k) ? 'checked' : ''} ${ed.pages.length ? '' : 'disabled'}> ${t}</label>`).join('')}</div></div>
+          <label class="check"><input type="checkbox" name="closable" ${ed.closable ? 'checked' : ''}> Cho người xem bấm ✕ để ẩn</label>
+          <div class="field"><span>Xem trước</span><div id="nt-pv"></div></div>
+        </div>
+        <div class="card-f"><button type="button" class="btn" id="nt-draft">Lưu nháp</button><button class="btn primary" id="nt-pub">${ed.id && ed.status === 'live' ? 'Lưu thay đổi' : 'Đăng'}</button></div>
+      </form>
+      <div class="stack">
+        <section class="card"><div class="card-h"><h2>Danh sách</h2><span class="muted">${st.notices.length} thông báo</span></div>
+          ${legacy ? `<div class="nt-row"><i class="nt-dot" style="background:#f0b23e"></i><div class="nt-main"><b>${esc(legacy)}</b><small>Dải thông báo kiểu cũ</small></div><div class="nt-acts"><span class="pill good">Đang ghim</span><button class="btn link" id="nt-legacy">Gỡ</button></div></div>` : ''}
+          ${st.notices.length ? st.notices.map(n => { const [lab, cls] = nState(n); return `<div class="nt-row${S.nEdit?.id === n.id ? ' on' : ''}"><i class="nt-dot" style="background:${N_TONE[n.tone]?.[1] || '#f0b23e'}"></i>
+            <div class="nt-main"><b>${esc(n.text)}</b><small>${N_KIND[n.kind]?.[0] || ''} · ${n.end == null ? 'không tự gỡ' : `gỡ lúc ${dtShow(n.end)}`}${n.start ? ` · từ ${dtShow(n.start)}` : ''}${n.pages?.length ? ` · ${n.pages.map(x => N_PAGES[x]).join(', ')}` : ''}</small></div>
+            <div class="nt-acts"><span class="pill ${cls}">${lab}</span><span><button class="btn link" data-ed="${n.id}">Sửa</button>${n.status === 'live' ? `<button class="btn link danger" data-off="${n.id}">${lab === 'Hẹn giờ' ? 'Huỷ hẹn' : 'Gỡ'}</button>` : `<button class="btn link" data-on="${n.id}">Đăng lại</button>`}<button class="btn link danger" data-del="${n.id}" title="Xoá hẳn">Xoá</button></span></div></div>`; }).join('') : (legacy ? '' : '<div class="empty">Chưa có thông báo nào.</div>')}
+        </section>
+        <section class="card"><div class="card-h"><h2>Thông báo tự động</h2><span class="muted">Hiện trong chuông</span></div><div class="card-b">
+          ${[['data', 'Báo khi số liệu vừa cập nhật', 'Sau mỗi lần web lấy trận mới'], ['posts', 'Báo khi có bài viết mới', 'Bài hướng dẫn tộc hệ không tính']].map(([k, t, d]) => `<div class="nt-auto"><span><b>${t}</b><small>${d}</small></span><label class="switch"><input type="checkbox" data-auto="${k}" ${st.auto[k] ? 'checked' : ''}><i></i></label></div>`).join('')}
+        </div></section>
+      </div></div>`;
+    const f = $('#f-nt');
+    let endMode = ed.end == null ? 'never' : 'at';
+    const read = status => ({
+      id: ed.id, status, kind: f.kind.value, tone: f.tone.value, text: f.text.value.trim(), btn: f.btn.value.trim(), href: f.href.value.trim(),
+      start: f.start.value ? new Date(f.start.value).toISOString() : null, end: endMode === 'at' && f.end.value ? new Date(f.end.value).toISOString() : null,
+      pages: f.allp.checked ? [] : $$('input[name=pg]:checked', f).map(x => x.value), closable: f.closable.checked,
+    });
+    const pv = () => {
+      const v = read('live'), c = N_TONE[v.tone][1];
+      $('#nt-cnt').textContent = `${v.text.length}/300`;
+      $('#nt-pv').innerHTML = `<div class="nt-pv ${v.kind}" style="--c:${c}"><i>!</i><span>${esc(v.text || 'Nội dung thông báo')}</span>${v.btn && v.href ? `<a>${esc(v.btn)} →</a>` : ''}${v.closable ? '<em>✕</em>' : ''}</div>`;
+    };
+    f.oninput = pv; f.onchange = pv; pv();
+    f.allp.onchange = () => { $$('input[name=pg]', f).forEach(x => { x.disabled = f.allp.checked; if (f.allp.checked) x.checked = false; }); };
+    $$('#nt-endmode button').forEach(b => b.onclick = () => { endMode = b.dataset.m; $$('#nt-endmode button').forEach(x => x.classList.toggle('on', x === b)); f.end.hidden = endMode === 'never'; $('#nt-endhint').textContent = endMode === 'never' ? 'Hiện mãi tới khi bạn bấm Gỡ ở danh sách bên phải' : ''; });
+    const save = async (status, btn) => busy(btn, async () => {
+      try { const r = await api('notices', { method: 'PUT', body: read(status) }); st.notices = r.notices; S.nEdit = null; toast(status === 'draft' ? 'Đã lưu nháp.' : 'Đã đăng. Web hiện sau khoảng 1 phút.'); draw(); } catch (e) { toast(e.message, true); }
+    });
+    f.onsubmit = e => { e.preventDefault(); save('live', $('#nt-pub')); };
+    $('#nt-draft').onclick = e => save('draft', e.currentTarget);
+    $('#nt-new')?.addEventListener('click', () => { S.nEdit = null; draw(); });
+    $('#nt-legacy')?.addEventListener('click', e => busy(e.currentTarget, async () => { try { await saveSite({ announcement: '' }, 'Đã gỡ dải thông báo cũ.'); draw(); } catch (err) { toast(err.message, true); } }));
+    $$('[data-ed]').forEach(b => b.onclick = () => { S.nEdit = st.notices.find(n => n.id === b.dataset.ed); draw(); window.scrollTo(0, 0); });
+    const setStatus = (id, status, btn) => busy(btn, async () => { const n = st.notices.find(x => x.id === id); try { const r = await api('notices', { method: 'PUT', body: { ...n, status, start: n.start ? new Date(n.start).toISOString() : null, end: n.end != null && n.end > Date.now() ? new Date(n.end).toISOString() : null } }); st.notices = r.notices; toast(status === 'off' ? 'Đã gỡ khỏi web.' : 'Đã đăng lại.'); draw(); } catch (e) { toast(e.message, true); } });
+    $$('[data-off]').forEach(b => b.onclick = () => setStatus(b.dataset.off, 'off', b));
+    $$('[data-on]').forEach(b => b.onclick = () => setStatus(b.dataset.on, 'live', b));
+    $$('[data-del]').forEach(b => b.onclick = () => { if (!confirm('Xoá hẳn thông báo này?')) return; busy(b, async () => { try { const r = await api(`notices?id=${encodeURIComponent(b.dataset.del)}`, { method: 'DELETE' }); st.notices = r.notices; if (S.nEdit?.id === b.dataset.del) S.nEdit = null; draw(); } catch (e) { toast(e.message, true); } }); });
+    $$('[data-auto]').forEach(x => x.onchange = async () => { const body = { ...st.auto, [x.dataset.auto]: x.checked }; try { st.auto = (await api('notices/auto', { method: 'PUT', body })).auto; toast('Đã lưu.'); } catch (e) { x.checked = !x.checked; toast(e.message, true); } });
+  };
+  draw();
 }
 
 // ---------- chân trang & tên mùa

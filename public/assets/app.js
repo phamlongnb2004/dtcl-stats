@@ -63,7 +63,7 @@ async function load() {
     applyStyle(c, live.styles?.[c.key]);
     comps.push(c);
   }
-  Object.assign(D, { meta, comps: comps.filter(c => !hidden.has(c.id)), units, items, traits, posts: allPosts, pages: allPages, movers, regions, odds: site.odds || odds, site, augments: augments || [], boards: live.boards || {}, guides: live.guides || {}, augpicks: live.augpicks || {} });
+  Object.assign(D, { meta, comps: comps.filter(c => !hidden.has(c.id)), units, items, traits, posts: allPosts, pages: allPages, movers, regions, odds: site.odds || odds, site, augments: augments || [], notices: live.notices || [], noticeAuto: live.noticeAuto || { data: true, posts: true }, boards: live.boards || {}, guides: live.guides || {}, augpicks: live.augpicks || {} });
   // Tên do ban biên tập đặt trong admin (vd. "Zeri Exodia") thay tên tự đặt
   // Lõi chủ đạo do ban biên tập chọn; chưa đặt tên thì gọi "<tướng của lõi / chủ lực> <tên lõi>" (vd. "Renekton Cứu Hộ Sẵn Sàng")
   const augById = Object.fromEntries((augments || []).map(a => [a.id, a]));
@@ -1904,6 +1904,7 @@ function route() {
   else if (a === 'category' && b) html = pageCategory(b);
   else { const p = D.posts.find(x => x.slug === a) || D.pages.find(x => x.slug === a); html = p ? pagePost(p) : page404(); }
   $('#main').innerHTML = html;
+  noticesFor(a);
   $$('#nav-items a').forEach(l => l.classList.toggle('active', l.dataset.sec === a || (!a && l.dataset.sec === '')));
   $('#main-nav').classList.remove('open');
   if (!url.hash) window.scrollTo(0, 0);
@@ -1922,6 +1923,63 @@ document.addEventListener('click', e => {
 // Nút mở rộng đội hình (danh sách đội hình, đội hình liên quan, trang tướng/tộc hệ…)
 document.addEventListener('click', e => { const t = e.target.closest('.comp .toggle'); if (t) t.closest('.comp').classList.toggle('open'); });
 window.addEventListener('popstate', route);
+
+
+// ---------- THÔNG BÁO: thanh ghim đầu trang, hộp nổi, chuông (soạn ở admin → Thông báo)
+const NT_TONE = { gold: '#f0b23e', blue: '#6cc7ff', green: '#5ee39a', red: '#C1272C' };
+const ntStore = { get: k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* bỏ qua */ } } };
+const ntPage = a => !a ? 'home' : ({ comps: 'comps', units: 'units', items: 'items', augments: 'augments', traits: 'traits', category: 'posts', 'team-builder': 'tools', 'may-tinh-roll': 'tools', 'tao-tier-list': 'tools', 'luyen-tap': 'tools', 'ai-len-ai-xuong': 'tools', 'so-sanh-server': 'tools', 'mo-khoa-tuong': 'tools', table: 'tools' })[a] || (D.posts.some(p => p.slug === a) ? 'posts' : 'other');
+const ntLink = n => n.btn && n.href ? `<a class="nt-btn" href="${esc(n.href)}"${/^https:/.test(n.href) ? ' target="_blank" rel="noopener"' : ''}>${esc(n.btn)} →</a>` : '';
+function noticesFor(a) {
+  const page = ntPage(a), closed = new Set(ntStore.get('nt-closed') || []);
+  const fits = n => (!n.pages?.length || n.pages.includes(page)) && !closed.has(n.id);
+  const bars = (D.notices || []).filter(n => n.kind === 'bar' && fits(n));
+  const legacy = D.site?.announcement != null ? D.site.announcement : D.meta.announcement;
+  const box = $('#notice');
+  box.className = 'nt-bars'; box.hidden = !bars.length && !legacy;
+  box.innerHTML = (legacy ? `<div class="nt-bar" style="--c:${NT_TONE.gold}"><i aria-hidden="true">!</i><span>${esc(legacy)}</span></div>` : '')
+    + bars.map(n => `<div class="nt-bar" style="--c:${NT_TONE[n.tone] || NT_TONE.gold}" data-nt="${esc(n.id)}"><i aria-hidden="true">!</i><span>${esc(n.text)}</span>${ntLink(n)}${n.closable ? '<button class="nt-x" aria-label="Ẩn thông báo">✕</button>' : ''}</div>`).join('');
+  $$('.nt-x', box).forEach(b => b.onclick = () => { const id = b.closest('[data-nt]').dataset.nt; ntStore.set('nt-closed', [...closed, id].slice(-80)); b.closest('.nt-bar').remove(); if (!$('.nt-bar', box)) box.hidden = true; });
+  const seenPop = new Set(ntStore.get('nt-pop') || []);
+  const pop = (D.notices || []).find(n => n.kind === 'popup' && fits(n) && !seenPop.has(n.id));
+  if (pop && !$('.nt-pop')) {
+    ntStore.set('nt-pop', [...seenPop, pop.id].slice(-80));
+    const el = document.createElement('div');
+    el.className = 'nt-pop'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Thông báo');
+    el.style.setProperty('--c', NT_TONE[pop.tone] || NT_TONE.gold);
+    el.innerHTML = `<div class="nt-pop-card"><button class="nt-x" aria-label="Đóng">✕</button><i aria-hidden="true">!</i><p>${esc(pop.text)}</p>${ntLink(pop)}</div>`;
+    document.body.append(el);
+    const close = () => el.remove();
+    el.onclick = e => { if (e.target === el || e.target.closest('.nt-x') || e.target.closest('a')) close(); };
+  }
+}
+function bellItems() {
+  const list = (D.notices || []).filter(n => n.kind === 'bell' || n.kind === 'popup').map(n => ({ id: n.id, at: n.at, tone: n.tone, icon: '!', title: n.text, href: n.href, btn: n.btn }));
+  const A = D.noticeAuto || {};
+  if (A.data !== false && D.meta.updatedAt && !D.meta.demo) list.push({ id: `data-${D.meta.updatedAt}`, at: D.meta.updatedAt, tone: 'gold', icon: '↻', title: 'Số liệu vừa cập nhật', sub: `${num(D.meta.matches)} trận · bản ${pv() || '–'}. Tier list đã tính lại.`, href: '/comps/' });
+  if (A.posts !== false) for (const p of (typeof newsPosts === 'function' ? newsPosts() : D.posts).slice(0, 3)) {
+    const at = Date.parse(p.date); if (Number.isFinite(at)) list.push({ id: `post-${p.slug}`, at, tone: 'green', icon: 'B', title: `Bài mới: ${p.title}`, href: `/${p.slug}/` });
+  }
+  return list.filter(x => Date.now() - x.at < 30 * 864e5).sort((a, b) => b.at - a.at).slice(0, 12);
+}
+const agoVN = ts => { const m = Math.max(1, Math.round((Date.now() - ts) / 60000)); return m < 60 ? `${m} phút trước` : m < 1440 ? `${Math.round(m / 60)} giờ trước` : m < 2880 ? 'Hôm qua' : `${Math.round(m / 1440)} ngày trước`; };
+function bellInit() {
+  const top = $('.header-top');
+  if (!top || $('#nt-bell')) return;
+  const items = bellItems();
+  const seen = ntStore.get('nt-seen') || 0;
+  const unread = items.filter(x => x.at > seen).length;
+  const wrap = document.createElement('div');
+  wrap.className = 'nt-bell-wrap';
+  wrap.innerHTML = `<button id="nt-bell" class="nt-bell" aria-haspopup="true" aria-expanded="false" aria-label="Thông báo${unread ? `, ${unread} mục mới` : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>${unread ? `<b>${unread > 9 ? '9+' : unread}</b>` : ''}</button>
+    <div class="nt-menu" hidden><div class="nt-menu-h"><b>Thông báo</b></div>${items.length ? items.map(x => `<a class="nt-item${x.at > seen ? ' new' : ''}" href="${esc(x.href || '#')}"${/^https:/.test(x.href || '') ? ' target="_blank" rel="noopener"' : ''} style="--c:${NT_TONE[x.tone] || NT_TONE.gold}"><i aria-hidden="true">${x.icon}</i><span><b>${esc(x.title)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ''}<em>${agoVN(x.at)}</em></span></a>`).join('') : '<p class="nt-empty">Chưa có thông báo nào.</p>'}</div>`;
+  top.append(wrap);
+  const btn = $('#nt-bell', wrap), menu = $('.nt-menu', wrap);
+  const setOpen = open => { menu.hidden = !open; btn.setAttribute('aria-expanded', String(open)); if (open && items.length) { ntStore.set('nt-seen', Math.max(...items.map(x => x.at))); $('b', btn)?.remove(); } };
+  btn.onclick = e => { e.stopPropagation(); setOpen(menu.hidden); };
+  document.addEventListener('click', e => { if (!menu.hidden && !wrap.contains(e.target)) setOpen(false); if (e.target.closest('.nt-item')) setOpen(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { setOpen(false); btn.focus(); } });
+}
 
 // ---------- KHUNG: nav, footer, tìm kiếm
 const ICONS = {
@@ -1950,7 +2008,7 @@ function frame() {
     ['trend', 'Ai Lên Ai Xuống', '/ai-len-ai-xuong/', 'ai-len-ai-xuong'], ['globe', `VN vs ${D.meta.comparePlatform ? serverName(D.meta.comparePlatform).replace('Hàn Quốc', 'Hàn') : 'Hàn'}`, '/so-sanh-server/', 'so-sanh-server'],
     ...(D.meta.hasLeaderboard ? [['trophy', 'Bảng Xếp Hạng', '/bang-xep-hang/', 'bang-xep-hang']] : []), ['calc', 'Máy Tính Roll', '/may-tinh-roll/', 'may-tinh-roll'], ['list', 'Tạo Tier List', '/tao-tier-list/', 'tao-tier-list'], ['target', 'Luyện Tập', '/luyen-tap/', 'luyen-tap'], ['table', 'Bảng Tỷ Lệ', '/table/', 'table'], ['sync', `Cập Nhật TFT ${pv()}`, patchPost ? `/${patchPost.slug}/` : '/category/cap-nhat/', patchPost?.slug || 'category']];
   $('#nav-items').innerHTML = nav.map(([i, t, h, s]) => `<a href="${h}" data-sec="${s}"><svg viewBox="0 0 24 24"><path d="${ICONS[i]}"/></svg>${esc(t)}</a>`).join('');
-  if (m.announcement) { $('#notice').hidden = false; $('#notice').textContent = m.announcement; }
+  bellInit();
   const cats = [...new Set(D.posts.map(p => p.category).filter(Boolean))];
   const so = D.site?.social || {};
   const SOC = {
