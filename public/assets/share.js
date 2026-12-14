@@ -10,17 +10,23 @@ const C = { bg: '#121110', panel: '#1c1a17', line: '#3d3832', text: '#dcd6cc', m
 const FONT = '"Be Vietnam Pro", "Segoe UI", system-ui, sans-serif';
 
 const cache = new Map();
-function loadImg(src) {
-  if (!src) return Promise.resolve(null);
-  if (cache.has(src)) return cache.get(src);
-  const p = new Promise(res => {
+// Hình ddragon đã nằm trong bộ nhớ đệm của trình duyệt (tải bằng <img> thường) có thể bị chặn khi vẽ lên canvas.
+// Lỗi thì tải lại bằng địa chỉ khác một chút (?cors=1) để trình duyệt lấy bản mới có quyền vẽ.
+function tryImg(src, ms) {
+  return new Promise(res => {
     const im = new Image();
     im.crossOrigin = 'anonymous';
-    const t = setTimeout(() => res(null), 6000);
+    im.decoding = 'async';
+    const t = setTimeout(() => res(null), ms);
     im.onload = () => { clearTimeout(t); res(im); };
     im.onerror = () => { clearTimeout(t); res(null); };
     im.src = src;
   });
+}
+function loadImg(src) {
+  if (!src) return Promise.resolve(null);
+  if (cache.has(src)) return cache.get(src);
+  const p = tryImg(src, 8000).then(im => im || tryImg(`${src}${src.includes('?') ? '&' : '?'}cors=1`, 8000));
   cache.set(src, p);
   return p;
 }
@@ -156,6 +162,8 @@ export async function drawTierList(canvas, comps, info, fmt = 'doc', useImages =
 export async function render(kind, canvas, data, info, fmt) {
   const fn = kind === 'tier' ? drawTierList : drawComp;
   try { await document.fonts?.load?.(`700 40px "Be Vietnam Pro"`); } catch { /* bỏ qua */ }
+  const srcs = kind === 'tier' ? [] : (data.units || []).flatMap(u => [u.icon, ...(u.items || []).map(i => i.icon)]);
+  await Promise.all(srcs.map(loadImg));
   await fn(canvas, data, info, fmt, true);
   try { canvas.toDataURL('image/png').slice(0, 10); return true; } catch { await fn(canvas, data, info, fmt, false); return false; }
 }
