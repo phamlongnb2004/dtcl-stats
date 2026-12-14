@@ -115,6 +115,12 @@ h1,h2,h3{color:var(--white);margin:0;font-weight:600;letter-spacing:0}
 .input:disabled,.textarea:disabled{opacity:.5}
 .input.num{width:70px;height:30px;text-align:right;font-variant-numeric:tabular-nums;padding:4px 8px}
 .row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+/* ô ngày giờ: iPhone (Safari) bỏ qua width nếu không đặt lại, làm ô tràn sang cột bên */
+input[type=date],input[type=time],input[type=datetime-local]{-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;text-align:left}
+input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value,input[type=datetime-local]::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
+#f-nt .textarea{min-height:96px;overflow:hidden}
+#f-nt .seg button{white-space:nowrap}
+@media(max-width:560px){#f-nt .row2{grid-template-columns:1fr;gap:14px}#f-nt .seg{display:flex}#f-nt .seg button{flex:1}}
 .row5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
 .check{display:inline-flex;align-items:center;gap:8px;cursor:pointer;color:var(--text);font-size:13.5px}
 .check input{width:16px;height:16px;accent-color:var(--accent);margin:0}

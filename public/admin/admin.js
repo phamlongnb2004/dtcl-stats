@@ -368,7 +368,7 @@ async function notice(el) {
             <label class="field"><span>Dẫn tới</span><input class="input" name="href" maxlength="300" value="${esc(ed.href)}" placeholder="/bai-viet-moi/ hoặc https://…"></label></div>
           <div class="row2"><label class="field"><span>Bắt đầu</span><input class="input" type="datetime-local" name="start" value="${dtLocal(ed.start)}"><small>Để trống = hiện ngay</small></label>
             <div class="field"><span>Khi nào gỡ</span><div class="seg" id="nt-endmode"><button type="button" data-m="never" class="${ed.end == null ? 'on' : ''}">Không tự gỡ</button><button type="button" data-m="at" class="${ed.end != null ? 'on' : ''}">Hẹn ngày gỡ</button></div>
-              <input class="input" type="datetime-local" name="end" value="${dtLocal(ed.end)}" ${ed.end == null ? 'hidden' : ''} style="margin-top:6px"><small id="nt-endhint">${ed.end == null ? 'Hiện mãi tới khi bạn bấm Gỡ ở danh sách bên phải' : ''}</small></div></div>
+              <input class="input" type="datetime-local" name="end" value="${dtLocal(ed.end)}" ${ed.end == null ? 'hidden' : ''} style="margin-top:6px"><small id="nt-endhint">${ed.end == null ? 'Hiện mãi tới khi bạn bấm Gỡ ở mục Danh sách' : ''}</small></div></div>
           <div class="field"><span>Hiện ở trang</span><div class="nt-pages"><label class="check"><input type="checkbox" name="allp" ${ed.pages.length ? '' : 'checked'}> Mọi trang</label>${Object.entries(N_PAGES).map(([k, t]) => `<label class="check"><input type="checkbox" name="pg" value="${k}" ${ed.pages.includes(k) ? 'checked' : ''} ${ed.pages.length ? '' : 'disabled'}> ${t}</label>`).join('')}</div></div>
           <label class="check" id="nt-closable" ${ed.kind === 'popup' ? 'hidden' : ''}><input type="checkbox" name="closable" ${ed.closable ? 'checked' : ''}> Cho người xem bấm ✕ để ẩn</label>
           <div class="field"><span>Xem trước</span><div id="nt-pv"></div></div>
@@ -409,14 +409,15 @@ async function notice(el) {
     $('#nt-img-clear').onclick = () => { f.img.value = ''; imgPv(); };
     $$('[data-tpl]').forEach(b => b.onclick = () => {
       const [, v] = N_TPL(S.site.social || {})[+b.dataset.tpl];
-      f.title.value = v.title; f.text.value = v.text; f.btn.value = v.btn; f.href.value = v.href;
+      f.title.value = v.title; f.text.value = v.text; requestAnimationFrame(() => f.text.dispatchEvent(new Event('input', { bubbles: true }))); f.btn.value = v.btn; f.href.value = v.href;
       for (const [name, val] of [['tone', v.tone], ['icon', v.icon], ['freq', v.freq]]) { const r = f.querySelector(`input[name=${name}][value="${val}"]`); if (r) r.checked = true; }
       $$('[data-tpl]').forEach(x => x.classList.toggle('on', x === b)); pv();
       if (/ma-nhom|ten-fanpage|ten-kenh|ma-form/.test(v.href)) toast('Nhớ thay link mẫu bằng link thật của bạn ở ô "Dẫn tới"');
     });
-    f.oninput = pv; f.onchange = pv; pv();
+    const grow = () => { const t = f.text; t.style.height = 'auto'; t.style.height = `${t.scrollHeight + 2}px`; };
+    f.oninput = () => { pv(); grow(); }; f.onchange = pv; pv(); requestAnimationFrame(grow);
     f.allp.onchange = () => { $$('input[name=pg]', f).forEach(x => { x.disabled = f.allp.checked; if (f.allp.checked) x.checked = false; }); };
-    $$('#nt-endmode button').forEach(b => b.onclick = () => { endMode = b.dataset.m; $$('#nt-endmode button').forEach(x => x.classList.toggle('on', x === b)); f.end.hidden = endMode === 'never'; $('#nt-endhint').textContent = endMode === 'never' ? 'Hiện mãi tới khi bạn bấm Gỡ ở danh sách bên phải' : ''; });
+    $$('#nt-endmode button').forEach(b => b.onclick = () => { endMode = b.dataset.m; $$('#nt-endmode button').forEach(x => x.classList.toggle('on', x === b)); f.end.hidden = endMode === 'never'; $('#nt-endhint').textContent = endMode === 'never' ? 'Hiện mãi tới khi bạn bấm Gỡ ở mục Danh sách' : ''; });
     const save = async (status, btn) => busy(btn, async () => {
       try { const r = await api('notices', { method: 'PUT', body: read(status) }); st.notices = r.notices; S.nEdit = null; toast(status === 'draft' ? 'Đã lưu nháp.' : 'Đã đăng. Web hiện sau khoảng 1 phút.'); draw(); } catch (e) { toast(e.message, true); }
     });
