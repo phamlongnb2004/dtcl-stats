@@ -2121,12 +2121,12 @@ function ntPledgeNums(n) {
 function ntPledgeBox(n) {
   if (!n.pledge) return '';
   const { p, auto, c, unit, done, pct } = ntPledgeNums(n), num = x => x.toLocaleString('vi-VN');
+  const proof = p.imgs?.length ? `<button type="button" class="nt-pl-gal">Xem chứng từ (${p.imgs.length} ảnh)</button>` : p.proof ? `<a href="${esc(p.proof)}" target="_blank" rel="noopener">Xem chứng từ ↗</a>` : '';
   return `<div class="nt-pl">
-    <div class="nt-pl-h">${NT_HEART}<span>${auto ? `Mỗi lượt bấm “${esc(n.btn)}”` : `Mỗi ${esc(p.unit)}`}, MetaCoVN ủng hộ <b>${vnd(p.per)}</b> cho <b>${esc(p.cause)}</b></span></div>
+    <div class="nt-pl-h">${NT_HEART}<span>${auto ? 'Mỗi lượt bấm' : `Mỗi ${esc(p.unit)}`} = <b>${vnd(p.per)}</b> MetaCoVN ủng hộ ${esc(p.cause)}</span></div>
     <div class="nt-pl-bar" role="progressbar" aria-label="Tiến độ ủng hộ" aria-valuemin="0" aria-valuemax="${p.goal}" aria-valuenow="${done}"><i style="width:${pct}%"></i></div>
-    <div class="nt-pl-n"><span><b>${c == null ? '…' : num(c)}</b> / ${num(p.goal)} ${esc(unit)}</span><span><b>${vnd(done * p.per)}</b> / ${vnd(p.goal * p.per)}</span></div>
-    <small>${c != null && c >= p.goal ? '<b>Đã đạt mục tiêu, cảm ơn bạn!</b> ' : ''}Tiền do MetaCoVN tự bỏ ra, chuyển vào ngày ${ymdVN(p.pay)}. ${auto ? 'Mỗi người chỉ tính 1 lần.' : p.at ? `Số liệu cập nhật ngày ${new Date(p.at).toLocaleDateString('vi-VN')}.` : ''}</small>
-    ${p.imgs?.length || p.proof ? `<div class="nt-pl-proof">${p.imgs?.length ? `<button type="button" class="nt-pl-gal">${NT_RECEIPT}Xem chứng từ chuyển khoản <em>${p.imgs.length} ảnh</em></button>` : ''}${p.proof ? `<a href="${esc(p.proof)}" target="_blank" rel="noopener">${p.imgs?.length ? 'Bài đăng chứng từ ↗' : `${NT_RECEIPT}Xem chứng từ chuyển khoản ↗`}</a>` : ''}</div>` : ''}
+    <div class="nt-pl-n"><span><b>${c == null ? '…' : num(c)}</b>/${num(p.goal)} ${esc(unit)}</span><b>${vnd(done * p.per)}</b></div>
+    <div class="nt-pl-f"><span>${c != null && c >= p.goal ? 'Đã đạt mục tiêu · ' : ''}Chuyển ngày ${ymdVN(p.pay)}${auto ? ' · mỗi người 1 lần' : p.at ? ` · số ngày ${new Date(p.at).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })}` : ''}</span>${proof}</div>
   </div>`;
 }
 function ntPledgeLine(n) {
@@ -2143,7 +2143,7 @@ function ntPopShow(n) {
   el.className = 'nt-pop';
   el.style.setProperty('--c', NT_TONE[n.tone] || NT_TONE.gold);
   const btn = n.btn && n.href ? `<a class="nt-pop-go" href="${esc(n.href)}"${/^https:/.test(n.href) ? ' target="_blank" rel="noopener"' : ''}>${esc(n.btn)}</a>` : '';
-  el.innerHTML = `<div tabindex="-1" class="nt-pop-card${n.img ? ' has-img' : NT_ICON[n.icon] ? ' has-hero' : ''}" role="dialog" aria-modal="true" aria-labelledby="nt-pop-t">
+  el.innerHTML = `<div tabindex="-1" class="nt-pop-card${n.img ? ' has-img' : NT_ICON[n.icon] ? ' has-hero' : ''}${n.pledge ? ' has-pl' : ''}" role="dialog" aria-modal="true" aria-labelledby="nt-pop-t">
     <button class="nt-pop-x" aria-label="Đóng thông báo">✕</button>
     ${n.img ? `<img class="nt-pop-img" src="${esc(n.img)}" alt="">` : NT_ICON[n.icon] ? `<div class="nt-pop-hero${NT_BRAND.has(n.icon) ? ' brand' : ''}" aria-hidden="true"><span>${NT_ICON[n.icon]}</span></div>` : ''}
     <div class="nt-pop-b"><span class="nt-pop-tag">Thông báo</span>

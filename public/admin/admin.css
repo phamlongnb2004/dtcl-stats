@@ -818,11 +818,11 @@ tr.muted td{opacity:.6}
 .nt-pl-note{margin:0;font-size:12.5px;line-height:1.55;color:var(--muted);padding:10px 12px;border-left:3px solid var(--accent);background:rgba(240,178,62,.07);border-radius:0 8px 8px 0}
 .nt-pl-note b{color:var(--white)}.nt-pl-note b.bad{color:#ff8a80}
 .nt-mini.pl{color:#e9c27a}.nt-mini.pl em{color:#f0b23e}
-.nt-pv-big .pl{width:100%;text-align:left;margin-top:6px;padding:10px 11px;border-radius:11px;background:rgba(240,178,62,.06);border:1px solid rgba(240,178,62,.22)}
-.nt-pv-big .pl-h{font-size:12px;line-height:1.45;color:var(--text)}.nt-pv-big .pl-h b{font-size:12px;font-weight:600;color:#f3d9a4}
-.nt-pv-big .pl-bar{height:7px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin:8px 0 6px}.nt-pv-big .pl-bar i{display:block;height:100%;min-width:5px;background:linear-gradient(90deg,#f7d58c,#f0b23e);border-radius:inherit}
-.nt-pv-big .pl-n{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:11.5px;color:var(--text)}.nt-pv-big .pl-n b{font-size:13px}
-.nt-pv-big .pl small{display:block;margin-top:6px}
+.nt-pv-big .pl{width:100%;text-align:left;margin-top:6px;padding:8px 10px;border-radius:10px;background:rgba(240,178,62,.06);border:1px solid rgba(240,178,62,.18)}
+.nt-pv-big .pl-h{font-size:11.5px;line-height:1.4;color:var(--text)}.nt-pv-big .pl-h b{font-size:11.5px;color:#f3d9a4}
+.nt-pv-big .pl-bar{height:5px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin:7px 0 5px}.nt-pv-big .pl-bar i{display:block;height:100%;min-width:5px;background:linear-gradient(90deg,#f7d58c,#f0b23e);border-radius:inherit}
+.nt-pv-big .pl-n{display:flex;justify-content:space-between;gap:6px;font-size:11px;color:var(--text)}.nt-pv-big .pl-n b{font-size:12.5px}
+.nt-pv-big .pl-f{display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px 8px;margin-top:4px;font-size:10.5px;color:var(--muted)}.nt-pv-big .pl-f u{color:#f3c66b;font-weight:600}
 @media(max-width:560px){.nt-kinds.two{grid-template-columns:1fr}}
 .nt-plimgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-bottom:8px}
 .nt-plimgs em{grid-column:1/-1;color:var(--muted);font-size:12.5px;font-style:normal;padding:12px;border:1px dashed var(--line2);border-radius:10px;text-align:center}
