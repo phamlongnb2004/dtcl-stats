@@ -33,7 +33,7 @@ Web thống kê meta Đấu Trường Chân Lý (TFT) tiếng Việt, máy chủ
 
 ## Chia trận theo bản (12/2026)
 - Riot giấu số phiên bản trong trận ("TFT Unreal Version ?.?.?.?"), crawl ghi `dv` = bản Data Dragon lúc tải, mà Data Dragon báo bản mới chậm. Vì vậy `aggregate.js` chia cả bản lớn lẫn bản vá chữ theo **giờ đánh** (`m.t`) so với giờ ra mắt trong `data/ban-va.json` (`{"ban":"19.2","tu":"…"}` và `{"ban":"19.1C",…}`). Chưa có giờ ra mắt thì mới dùng `dv`.
-- `lib/hotfix-sync.js` (chạy trong static.js) tự lấy tên + ngày ra mắt cả bản lớn và bản vá chữ từ danh sách bài Cập Nhật; dòng tự nhập (không có `nguon`) được ưu tiên — sửa giờ ra mắt thật ở đó nếu cần.
+- `lib/hotfix-sync.js` (chạy trong static.js) tự lấy tên + ngày ra mắt cả bản lớn và bản vá chữ từ danh sách bài Cập Nhật; dòng tự nhập (không có `nguon`) được ưu tiên. Giờ ra mắt thật nhập tay ở `data/ban-va-tay.json` (file này lên Git, luôn thắng giờ tự lấy; 19.2 = 16/12/2026 08:00 giờ VN).
 - Data Dragon chưa có bản mới thì mã bản tạm = bản trước + 1 (vd 16.25); khi có mã thật khác, `fixProvisionalHistory` đổi tên file trong `patch-history/`.
 - Bản mới nhất chưa đủ `MIN_PATCH_MATCHES` (mặc định 500) trận thì web tạm hiện bản trước (meta.json có `pendingPatch`), đủ trận tự chuyển.
 - `cf-build.sh` sao lưu B2 lần cuối sau aggregate/content để ban-va.json, patch-labels.json, patch-history/ không bị mất.
