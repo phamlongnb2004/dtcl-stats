@@ -791,7 +791,11 @@ tr.muted td{opacity:.6}
 .ov-quick svg{width:18px;height:18px;stroke:var(--accent);fill:none;stroke-width:1.7;grid-row:span 2;margin-top:2px}
 .ov-quick b{font-size:13px}.ov-quick small{font-size:11.5px;color:var(--muted);grid-column:2}
 .ov-more summary{cursor:pointer;list-style:none}.ov-more summary::-webkit-details-marker{display:none}
-@media (max-width:1000px){.ov-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ov-row{grid-template-columns:1fr}}
+@media (max-width:1000px){.ov-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ov-row{grid-template-columns:minmax(0,1fr)}}
+/* Biểu đồ nhiều cột trên điện thoại: cuộn ngang trong thẻ (mới nhất ở bên phải), không đẩy cả trang rộng ra */
+#ov-chart{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}
+.ov-bar{min-width:24px}
+@media (max-width:560px){.ov-bars{height:180px;gap:4px}.ov-chart .card-h{flex-wrap:wrap;gap:4px}.ov-legend i:first-child{margin-left:0}}
 /* Ctrl K */
 .cmdk-btn kbd{font:11px var(--mono);border:1px solid var(--line2);border-radius:4px;padding:0 5px;color:var(--muted)}
 .cmdk-btn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8}

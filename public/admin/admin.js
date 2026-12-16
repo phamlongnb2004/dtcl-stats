@@ -282,6 +282,7 @@ function overview(el) {
     if (!log.length) { c.innerHTML = '<div class="muted">Chưa có lần lấy trận nào trên Cloudflare. Biểu đồ hiện sau lần chạy tự động đầu tiên.</div>'; return; }
     const max = Math.max(1, ...log.map(x => (x.s.vn2 || 0) + (x.s.kr || 0)));
     c.innerHTML = `<div class="ov-bars">${log.map(x => { const vn = x.s.vn2 || 0, kr = x.s.kr || 0, d = new Date(x.at); return `<div class="ov-bar" title="${d.toLocaleString('vi-VN')}: VN +${vn}, Hàn +${kr}${x.ok ? '' : ' (lỗi)'}"><small>${vn + kr}</small><span><i class="kr" style="height:${kr / max * 100}%"></i><i class="vn${x.ok ? '' : ' err'}" style="height:${vn / max * 100}%"></i></span><em>${d.getDate()}/${d.getMonth() + 1}<br>${d.getHours()}h</em></div>`; }).join('')}</div>`;
+    c.scrollLeft = c.scrollWidth; // điện thoại: mở ra thấy lần lấy trận mới nhất
   }).catch(() => { $('#ov-auto') && ($('#ov-auto').innerHTML = '<div class="muted">Không tải được.</div>'); });
   else { $('#ov-key').innerHTML = '<span>Key Riot</span><b>–</b><small>Cần quyền cài đặt web</small>'; $('#ov-chart').innerHTML = '<div class="muted">Cần quyền cài đặt web.</div>'; $('#ov-auto').innerHTML = '<div class="muted">Cần quyền cài đặt web.</div>'; }
   if (allowed('nhat-ky')) api('audit').then(({ audit }) => {
@@ -554,7 +555,7 @@ function releasesCard(meta) {
     <div class="scroll"><table class="tbl"><thead><tr><th>Bản</th><th>Từ (giờ VN)</th><th>Nguồn</th></tr></thead><tbody>
     ${list.map(r => { const s = REL_SRC[r.nguon] || ['bad', r.nguon]; return `<tr><td><b>${esc(r.ban)}</b></td><td>${fmt(r.tu)}</td><td class="txt-${s[0]}">${esc(s[1])}</td></tr>`; }).join('')}
     </tbody></table></div>
-    <div class="card-f"><span class="hint">Trận đánh trước giờ này tính vào bản trước. Web tự nhận giờ: Riot báo bảo trì, khoảng không ai đánh lúc bảo trì, hoặc trận có đồ/tướng của bản mới.${guess ? ' Dòng màu vàng/đỏ là chưa có bằng chứng, có thể lệch vài giờ.' : ''}</span></div></section>`;
+    <div class="card-b"><p class="hint" style="margin:0">Trận đánh trước giờ này tính vào bản trước. Web tự nhận giờ: Riot báo bảo trì, khoảng không ai đánh lúc bảo trì, hoặc trận có đồ/tướng của bản mới.${guess ? ' Dòng màu vàng/đỏ là chưa có bằng chứng, có thể lệch vài giờ.' : ''}</p></div></section>`;
 }
 
 async function autoView(el) {
