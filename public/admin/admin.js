@@ -536,6 +536,27 @@ function footerView(el) {
 
 
 // ---------- tự động cập nhật (key Riot + Deploy Hook lưu trên Cloudflare, không hiện lại)
+// Giờ ra mắt các bản trên máy chủ VN2 (scripts/aggregate.js tự nhận, xem lib/release-detect.js) để chia trận đúng bản
+const REL_SRC = {
+  'nhap-tay': ['ok', 'Nhập tay'],
+  'riot-status': ['ok', 'Riot báo bảo trì xong'],
+  'khoang-nghi': ['ok', 'Khoảng nghỉ bảo trì trong dữ liệu trận'],
+  'noi-dung': ['ok', 'Trận có nội dung bản mới'],
+  'chu': ['warn', 'Ước lượng theo buổi ghi trong bài cập nhật'],
+  'doan': ['bad', 'Đoán: chỉ biết ngày'],
+};
+function releasesCard(meta) {
+  const list = (meta?.releases || []).slice(-6).reverse();
+  if (!list.length) return '';
+  const fmt = iso => { const d = new Date(iso); return isNaN(d) ? esc(iso) : d.toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' }); };
+  const guess = list.some(r => (REL_SRC[r.nguon] || ['bad'])[0] !== 'ok');
+  return `<section class="card"><div class="card-h"><h2>Giờ ra mắt các bản</h2></div>
+    <div class="scroll"><table class="tbl"><thead><tr><th>Bản</th><th>Từ (giờ VN)</th><th>Nguồn</th></tr></thead><tbody>
+    ${list.map(r => { const s = REL_SRC[r.nguon] || ['bad', r.nguon]; return `<tr><td><b>${esc(r.ban)}</b></td><td>${fmt(r.tu)}</td><td class="txt-${s[0]}">${esc(s[1])}</td></tr>`; }).join('')}
+    </tbody></table></div>
+    <div class="card-f"><span class="hint">Trận đánh trước giờ này tính vào bản trước. Web tự nhận giờ: Riot báo bảo trì, khoảng không ai đánh lúc bảo trì, hoặc trận có đồ/tướng của bản mới.${guess ? ' Dòng màu vàng/đỏ là chưa có bằng chứng, có thể lệch vài giờ.' : ''}</span></div></section>`;
+}
+
 async function autoView(el) {
   el.innerHTML = '<div class="card"><div class="card-b muted">Đang tải…</div></div>';
   let st;
@@ -557,6 +578,7 @@ async function autoView(el) {
       </div>
       <p class="muted" style="margin:12px 0 0">Lịch tự động: 7h, 13h, 19h và 1h (giờ Việt Nam). Mỗi lần Cloudflare lấy thêm trận khoảng 11 phút, sao lưu B2 rồi cập nhật web. Hết hạn key thì lịch tự bỏ qua, web vẫn chạy với số liệu cũ.</p>
     </div></section>
+    ${releasesCard(S.meta)}
     <form class="card" id="f-key"><div class="card-h"><h2>Key Riot hằng ngày</h2></div><div class="card-b form">
       <label class="field"><span>Key mới</span><input class="input" name="riotKey" autocomplete="off" spellcheck="false" placeholder="RGAPI-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
       <small>Lấy ở <a href="https://developer.riotgames.com" target="_blank" rel="noopener">developer.riotgames.com</a> (bấm Regenerate API Key). Web thử key với Riot trước khi lưu. Key lưu kín trên Cloudflare, trang này không bao giờ hiện lại.</small></label>

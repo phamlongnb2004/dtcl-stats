@@ -688,7 +688,7 @@ tr.muted td{opacity:.6}
 
 /* Tự động cập nhật */
 .auto-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.auto-grid>div{display:flex;flex-direction:column;gap:3px;padding:12px;border:1px solid var(--line,#333);border-radius:10px;min-width:0}
-.auto-grid b{font-size:15px}.txt-ok{color:#22c55e}.txt-bad{color:#ef4444}.check{display:flex;gap:8px;align-items:center;font-size:14px;margin-top:4px}
+.auto-grid b{font-size:15px}.txt-ok{color:#22c55e}.txt-bad{color:#ef4444}.txt-warn{color:#f0b23e}.check{display:flex;gap:8px;align-items:center;font-size:14px;margin-top:4px}
 /* thông báo */
 .nt-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
 @media (max-width:1000px){.nt-grid{grid-template-columns:1fr}}

@@ -35,6 +35,8 @@ if [ -n "${RIOT_API_KEY:-}" ]; then
 else
   echo "Chưa có RIOT_API_KEY → bỏ qua bước lấy trận, dùng trận trên B2"
 fi
+# Nhật ký bảo trì máy chủ VN2 do Worker ghi 15 phút/lần → biết chính xác giờ lên bản mới (lib/release-detect.js)
+node scripts/cf-kv.js get riot:status-log data/riot-status-log.json || echo "Chưa có nhật ký bảo trì của Riot (Worker sẽ ghi dần)"
 node scripts/static.js
 node scripts/aggregate.js
 node scripts/content.js

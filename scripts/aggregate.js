@@ -4,7 +4,8 @@ import path from 'node:path';
 import { config, paths } from '../lib/env.js';
 import { readMatches } from '../lib/store.js';
 import { traitKey, unitKey, prettifyId, slugify, patchOf, cmpPatch, round, smoothAvg, assignTiers, chooseSet, platformOf } from '../lib/util.js';
-import { patchLabels, loadHotfixes, withHotfix, loadMainPatches, makeTimedPatch, fixProvisionalHistory } from '../lib/patch-label.js';
+import { patchLabels, loadHotfixes, withHotfix, loadMainPatches, makeTimedPatch, fixProvisionalHistory, readBanVa } from '../lib/patch-label.js';
+import { detectReleases, RANK } from '../lib/release-detect.js';
 
 // tên đội hình = tướng chủ lực + tộc chính, bỏ tộc nếu tên tướng đã có (vd. "Lux (Tiên Hắc Ám)")
 const joinCompName = (unit, trait, reroll) => {
@@ -75,6 +76,14 @@ async function main() {
   const setCount = {};
   for (const m of all.filter(isMain)) setCount[m.set] = (setCount[m.set] || 0) + 1;
   const curSet = config.setNumber || chooseSet(setCount) || S.set;
+  // Tự nhận giờ ra mắt từng bản (Riot báo bảo trì / khoảng nghỉ / nội dung trận đổi) trước khi chia trận theo bản.
+  // Chạy cả với bản đã nhập tay để so (giờ nhập tay vẫn thắng); chi tiết ghi public/data/ban-va-nhan-dien.json
+  if (!isDemo) {
+    let raw = {};
+    try { raw = JSON.parse(fs.readFileSync(path.join(paths.data, 'ban-va.json'), 'utf8')); } catch { raw = {}; }
+    try { fs.writeFileSync(path.join(paths.out, 'ban-va-nhan-dien.json'), JSON.stringify(detectReleases(raw, all, { platform: mainPf }))); }
+    catch (e) { console.log('! Không tự nhận được giờ ra mắt: ' + e.message); }
+  }
   all = all.filter(m => m.set === curSet);
   CUR_SET = +curSet;
   let matches = all.filter(isMain);
@@ -704,6 +713,10 @@ async function main() {
     sources: S.sources || null,
     set: curSet, setName: S.setName, seasonName: config.seasonName || ({ 17: 'Vũ Trụ Kỳ Ảo', 18: 'Đại Ngàn Kỳ Bí', 19: 'Nhạc Hội Muôn Màu' })[curSet] || '', patch, patches, pendingPatch, latestPatchOnly: config.latestPatchOnly,
     patchLabel: labels[patch] || patch, patchLabels: labels, comparePlatform: cmpPf || null,
+    releases: isDemo ? [] : (readBanVa()[curSet] || []).filter(h => Number.isFinite(Date.parse(h.tu))).map(h => ({
+      ban: String(h.ban).trim().toUpperCase(), tu: h.tu,
+      nguon: h.gio_nguon || (!h.nguon ? 'nhap-tay' : /T00:00/.test(h.tu) ? 'doan' : 'chu'),
+    })).filter(h => RANK[h.nguon] != null).sort((a, b) => Date.parse(a.tu) - Date.parse(b.tu)),
     hasMovers: !!movers, hasRegions: !!regions,
     platform: config.platform, tiers: config.tiers, matches: matches.length, boards,
     updatedAt: Date.now(), demo: fs.existsSync(path.join(paths.data, '.demo')),

@@ -41,7 +41,7 @@ async function main() {
   }
 
   // 2) Các file nhỏ khác
-  const extra = ['patch-history', 'patch-labels.json', 'ban-va.json', 'players.json', 'riot-ids.json', 'crawl-cursor.json', 'admin-posts.json', 'static.json'];
+  const extra = ['patch-history', 'patch-labels.json', 'ban-va.json', 'ban-va-gio.json', 'riot-status-log.json', 'players.json', 'riot-ids.json', 'crawl-cursor.json', 'admin-posts.json', 'static.json'];
   for (const x of extra) {
     const p = path.join(paths.data, x);
     if (!fs.existsSync(p)) continue;

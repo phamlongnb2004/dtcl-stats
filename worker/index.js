@@ -3,9 +3,11 @@
 // Cần (do 7-CAI-DAT-TRANG-ADMIN.bat cài): KV "ADMIN_KV", secret ADMIN_USERNAME, ADMIN_PASSWORD và ADMIN_SESSION_KEY.
 // Số liệu người xem + góp ý: Durable Object "SiteData" (SQLite, gói Free). Khoá gửi email / kiểm tra người thật là secret (xem GOP-Y-VA-THONG-KE.md).
 import { DurableObject } from 'cloudflare:workers';
+import { pollStatus } from '../lib/riot-status.js';
 import { handleApi, triggerBuild } from '../lib/admin-core.js';
 import { SiteData as Core } from '../lib/site-data.js';
 import { customRoutes, sitemapWithCustom, customCompPage } from '../lib/seo-live.js';
+const STATUS_CRON = '*/15 * * * *';
 
 export class SiteData extends DurableObject {
   constructor(ctx, env) {
@@ -86,7 +88,9 @@ async function seoRoute(request, env, url) {
 
 export default {
   // Lịch tự động (wrangler.toml › [triggers]): mỗi 6 giờ báo Cloudflare build lại nếu key Riot trong admin còn hạn
+  // Lịch 15 phút: ghi lại lúc Riot báo bảo trì máy chủ VN2 (để tự biết giờ lên bản mới, lib/riot-status.js)
   async scheduled(event, env, ctx) {
+    if (event.cron === STATUS_CRON) { ctx.waitUntil(pollStatus(env.ADMIN_KV).catch(() => null)); return; }
     const store = kvStore(env.ADMIN_KV);
     if (store) ctx.waitUntil(triggerBuild(store, 'lịch tự động'));
   },

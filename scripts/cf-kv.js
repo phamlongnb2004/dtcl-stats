@@ -1,6 +1,7 @@
 // Đọc / ghi KV của web trong lúc build trên Cloudflare Workers Builds.
 // Dùng token build Cloudflare tự cấp (có quyền Workers KV Storage). Không in giá trị bí mật ra log.
 //   node scripts/cf-kv.js riot-key        → in key Riot nếu còn hạn (để cf-build.sh dùng), không thì in rỗng
+//   node scripts/cf-kv.js get <key> <file> → tải giá trị KV về file
 //   node scripts/cf-kv.js put <key> <file> → ghi nội dung file vào KV
 //   node scripts/cf-kv.js push <key> <file> → thêm nội dung file (JSON) vào danh sách trong KV, giữ 40 bản
 import fs from 'node:fs';
@@ -21,6 +22,12 @@ if (cmd === 'riot-key') {
   if (!o?.key) { console.error('dữ liệu key trong KV không đọc được'); process.exit(3); }
   if (Date.now() - (o.savedAt || 0) > 24 * 3600e3) { console.error('key Riot trong admin đã quá 24 giờ'); process.exit(4); }
   process.stdout.write(o.key);
+} else if (cmd === 'get' && key && file) {
+  // tải một khoá KV về file (vd nhật ký bảo trì của Riot cho bước tự nhận giờ ra bản)
+  const r = await fetch(url(key), { headers: H });
+  if (r.status === 404) { console.error('KV chưa có ' + key); process.exit(3); }
+  if (!r.ok) { console.error(`đọc KV lỗi ${r.status}`); process.exit(3); }
+  fs.writeFileSync(file, await r.text());
 } else if (cmd === 'put' && key && file) {
   const r = await fetch(url(key), { method: 'PUT', headers: H, body: fs.readFileSync(file) });
   if (!r.ok) { console.error(`ghi KV lỗi ${r.status}`); process.exit(3); }
@@ -35,5 +42,5 @@ if (cmd === 'riot-key') {
   const r = await fetch(url(key), { method: 'PUT', headers: H, body: JSON.stringify(list) });
   if (!r.ok) { console.error(`ghi KV lỗi ${r.status}`); process.exit(3); }
 } else {
-  console.error('cách dùng: cf-kv.js riot-key | put <key> <file> | push <key> <file>'); process.exit(1);
+  console.error('cách dùng: cf-kv.js riot-key | get <key> <file> | put <key> <file> | push <key> <file>'); process.exit(1);
 }
