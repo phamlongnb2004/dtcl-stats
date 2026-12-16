@@ -30,3 +30,9 @@ Web thống kê meta Đấu Trường Chân Lý (TFT) tiếng Việt, máy chủ
 - Cửa sổ lớn có thể kèm `pledge` (ủng hộ từ thiện theo lượt: per, goal, cause, pay, source auto|manual, unit, manual, proof, since). auto = số mã người xem khác nhau bấm nút chính từ `since` (SiteData `ntGoCount`), /api/live trả sẵn `pledge.count`. Ghi đúng "lượt bấm", không gọi là lượt theo dõi.
 - Theo dõi đội hình lưu trên trình duyệt (localStorage `follow` {id: hạng}); đổi hạng → mục trong chuông (`follow-log`).
 - Build Cloudflare ghi thêm `auto:crawl-log` (40 lần gần nhất) qua `cf-kv.js push` → biểu đồ ở admin Tổng quan. Admin có bảng lệnh Ctrl K.
+
+## Chia trận theo bản (12/2026)
+- Riot giấu số phiên bản trong trận ("TFT Unreal Version ?.?.?.?"), crawl ghi `dv` = bản Data Dragon lúc tải, mà Data Dragon báo bản mới chậm. Vì vậy `aggregate.js` chia cả bản lớn lẫn bản vá chữ theo **giờ đánh** (`m.t`) so với giờ ra mắt trong `data/ban-va.json` (`{"ban":"19.2","tu":"…"}` và `{"ban":"19.1C",…}`). Chưa có giờ ra mắt thì mới dùng `dv`.
+- `lib/hotfix-sync.js` (chạy trong static.js) tự lấy tên + ngày ra mắt cả bản lớn và bản vá chữ từ danh sách bài Cập Nhật; dòng tự nhập (không có `nguon`) được ưu tiên — sửa giờ ra mắt thật ở đó nếu cần.
+- Data Dragon chưa có bản mới thì mã bản tạm = bản trước + 1 (vd 16.25); khi có mã thật khác, `fixProvisionalHistory` đổi tên file trong `patch-history/`.
+- `cf-build.sh` sao lưu B2 lần cuối sau aggregate/content để ban-va.json, patch-labels.json, patch-history/ không bị mất.

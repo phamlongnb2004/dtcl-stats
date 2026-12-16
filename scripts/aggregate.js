@@ -4,7 +4,7 @@ import path from 'node:path';
 import { config, paths } from '../lib/env.js';
 import { readMatches } from '../lib/store.js';
 import { traitKey, unitKey, prettifyId, slugify, patchOf, cmpPatch, round, smoothAvg, assignTiers, chooseSet, platformOf } from '../lib/util.js';
-import { patchLabels, loadHotfixes, withHotfix } from '../lib/patch-label.js';
+import { patchLabels, loadHotfixes, withHotfix, loadMainPatches, makeTimedPatch, fixProvisionalHistory } from '../lib/patch-label.js';
 
 // tên đội hình = tướng chủ lực + tộc chính, bỏ tộc nếu tên tướng đã có (vd. "Lux (Tiên Hắc Ám)")
 const joinCompName = (unit, trait, reroll) => {
@@ -84,16 +84,30 @@ async function main() {
   const mpBase = m => { const p = patchOf(m.v); return p !== 'unknown' ? p : (m.dv || ddNow || 'unknown'); };
   const baseLabels = patchLabels(curSet, [...new Set(matches.map(mpBase))], { persist: !isDemo, force: config.patchLabel });
   const hotfixes = isDemo ? [] : loadHotfixes(curSet);
+  // Bản lớn theo giờ đánh (khi biết giờ ra mắt), không theo ngày tải trận. Chưa biết giờ ra mắt thì giữ cách cũ.
+  const mains = isDemo ? [] : loadMainPatches(curSet);
+  let savedKeys = {};
+  if (!isDemo) { try { savedKeys = JSON.parse(fs.readFileSync(path.join(paths.data, 'patch-labels.json'), 'utf8'))[curSet] || {}; } catch { /* chưa có */ } }
+  const timed = makeTimedPatch(curSet, mains, { ...savedKeys, ...baseLabels });
+  const keyLabel = { ...baseLabels };
   const mpCache = new Map();
   const mp = m => {
     if (mpCache.has(m)) return mpCache.get(m);
-    const b = mpBase(m), r = withHotfix(b, baseLabels[b], m.t || 0, hotfixes);
+    const b0 = mpBase(m);
+    let b = b0, L = baseLabels[b0];
+    if (mains.length) {
+      const L2 = timed.labelOf(m.t || 0, L), k = L2 && timed.keyOf(L2);
+      if (k) { b = k; L = L2; keyLabel[k] ||= L2; }
+    }
+    const r = withHotfix(b, L, m.t || 0, hotfixes);
     mpCache.set(m, r); return r;
   };
+  if (mains.length) console.log(`Bản lớn chia theo giờ đánh: ${mains.map(r => `${r.ban} từ ${new Date(r.t + 7 * 3600e3).toISOString().slice(0, 16).replace('T', ' ')}`).join(', ')} (giờ VN)`);
   const patches = [...new Set(matches.map(mp))].sort(cmpPatch);
   const patch = patches[patches.length - 1];
   const prevPatch = patches.length > 1 ? patches[patches.length - 2] : null;
-  const labels = Object.fromEntries(patches.map(p => { const b = p.replace(/[a-z]$/, ''), suf = p.slice(b.length).toUpperCase(); return [p, baseLabels[b] ? baseLabels[b] + suf : p]; }));
+  const labels = Object.fromEntries(patches.map(p => { const b = p.replace(/[a-z]$/, ''), suf = p.slice(b.length).toUpperCase(); return [p, keyLabel[b] ? keyLabel[b] + suf : p]; }));
+  { const cnt = {}; for (const m of matches) { const p = mp(m); cnt[p] = (cnt[p] || 0) + 1; } console.log('Số trận theo bản: ' + patches.map(p => `${labels[p] || p} (${p}) ${cnt[p]}`).join(', ')); }
   const prevMatches = prevPatch ? matches.filter(m => mp(m) === prevPatch) : [];
   if (config.latestPatchOnly) matches = matches.filter(m => mp(m) === patch);
   const cmpMatches = cmpPf ? all.filter(m => platformOf(m.id) === cmpPf && (!config.latestPatchOnly || mp(m) === patch)) : [];
@@ -531,6 +545,7 @@ async function main() {
   // Dữ liệu trận chỉ giữ 14 ngày nên lưu lại bản tóm tắt mỗi bản cập nhật (data/patch-history/) để so sánh về sau
   const histDir = path.join(paths.data, isDemo ? 'patch-history-demo' : 'patch-history');
   fs.mkdirSync(histDir, { recursive: true });
+  if (!isDemo && mains.length) { const mv = fixProvisionalHistory(histDir, curSet, mains, { ...savedKeys, ...baseLabels }); if (mv.length) console.log('Lịch sử bản: đổi mã tạm sang mã thật ' + mv.join(', ')); }
   const curQ = quickStats(matches);
   fs.writeFileSync(path.join(histDir, `${curSet}-${patch}.json`), JSON.stringify(curQ));
   let prevQ = prevMatches.length ? quickStats(prevMatches) : null;

@@ -28,7 +28,7 @@ if [ -n "${RIOT_API_KEY:-}" ]; then
   export CRAWL_MINUTES="${CRAWL_MINUTES:-11}" CRAWL_SLICE="${CRAWL_SLICE:-300}"
   echo "=== Lấy trận mới (tối đa ${CRAWL_MINUTES} phút, ${CRAWL_SLICE} người/lần) ==="
   node scripts/crawl.js || echo "! Lấy trận lỗi (key Riot hết hạn?) → dùng trận đã có"
-  node scripts/backup.js || true
+  node scripts/backup.js || true   # lưu trận ngay, lỡ bước sau lỗi cũng không mất
   # báo kết quả lấy trận cho trang admin
   [ -f data/crawl-last.json ] && node scripts/cf-kv.js put auto:crawl data/crawl-last.json || true
   [ -f data/crawl-last.json ] && node scripts/cf-kv.js push auto:crawl-log data/crawl-last.json || true
@@ -38,4 +38,7 @@ fi
 node scripts/static.js
 node scripts/aggregate.js
 node scripts/content.js
+# Sao lưu lần cuối: giờ ra mắt các bản (ban-va.json), tên bản (patch-labels.json), lịch sử bản (patch-history/)
+# chỉ được ghi ở static.js/aggregate.js nên phải lưu sau hai bước đó, không thì lần build sau lại mất. File không đổi thì bỏ qua.
+node scripts/backup.js || true
 node -e "const m=require('./public/data/meta.json'); if(m.demo||!(m.matches>500)){console.error('Số liệu bất thường ('+m.matches+' trận) → dừng, không đẩy');process.exit(1)} console.log('Sẵn sàng đẩy: bản '+m.patchLabel+', '+m.matches+' trận')"
