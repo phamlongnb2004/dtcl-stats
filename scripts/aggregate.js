@@ -104,10 +104,20 @@ async function main() {
   };
   if (mains.length) console.log(`Bản lớn chia theo giờ đánh: ${mains.map(r => `${r.ban} từ ${new Date(r.t + 7 * 3600e3).toISOString().slice(0, 16).replace('T', ' ')}`).join(', ')} (giờ VN)`);
   const patches = [...new Set(matches.map(mp))].sort(cmpPatch);
-  const patch = patches[patches.length - 1];
-  const prevPatch = patches.length > 1 ? patches[patches.length - 2] : null;
   const labels = Object.fromEntries(patches.map(p => { const b = p.replace(/[a-z]$/, ''), suf = p.slice(b.length).toUpperCase(); return [p, keyLabel[b] ? keyLabel[b] + suf : p]; }));
-  { const cnt = {}; for (const m of matches) { const p = mp(m); cnt[p] = (cnt[p] || 0) + 1; } console.log('Số trận theo bản: ' + patches.map(p => `${labels[p] || p} (${p}) ${cnt[p]}`).join(', ')); }
+  const patchCount = {};
+  for (const m of matches) { const p = mp(m); patchCount[p] = (patchCount[p] || 0) + 1; }
+  console.log('Số trận theo bản: ' + patches.map(p => `${labels[p] || p} (${p}) ${patchCount[p]}`).join(', '));
+  // Bản mới ra chưa đủ trận (mặc định 500) thì vẫn hiện bản trước, tránh số liệu nhiễu; đủ trận sẽ tự chuyển
+  const minPatch = +(process.env.MIN_PATCH_MATCHES || 500);
+  let pi = patches.length - 1, pendingPatch = null;
+  if (config.latestPatchOnly && !isDemo && pi > 0 && (patchCount[patches[pi]] || 0) < minPatch && (patchCount[patches[pi - 1]] || 0) >= minPatch) {
+    pendingPatch = { v: patches[pi], label: labels[patches[pi]] || patches[pi], matches: patchCount[patches[pi]] || 0, need: minPatch };
+    console.log(`Bản ${pendingPatch.label} mới có ${pendingPatch.matches} trận (< ${minPatch}) → tạm hiện bản ${labels[patches[pi - 1]] || patches[pi - 1]}`);
+    pi--;
+  }
+  const patch = patches[pi];
+  const prevPatch = pi > 0 ? patches[pi - 1] : null;
   const prevMatches = prevPatch ? matches.filter(m => mp(m) === prevPatch) : [];
   if (config.latestPatchOnly) matches = matches.filter(m => mp(m) === patch);
   const cmpMatches = cmpPf ? all.filter(m => platformOf(m.id) === cmpPf && (!config.latestPatchOnly || mp(m) === patch)) : [];
@@ -692,7 +702,7 @@ async function main() {
     hasLeaderboard,
     siteName: config.siteName, tagline: config.siteTagline, announcement: config.announcement, contactEmail: config.contactEmail,
     sources: S.sources || null,
-    set: curSet, setName: S.setName, seasonName: config.seasonName || ({ 17: 'Vũ Trụ Kỳ Ảo', 18: 'Đại Ngàn Kỳ Bí', 19: 'Nhạc Hội Muôn Màu' })[curSet] || '', patch, patches, latestPatchOnly: config.latestPatchOnly,
+    set: curSet, setName: S.setName, seasonName: config.seasonName || ({ 17: 'Vũ Trụ Kỳ Ảo', 18: 'Đại Ngàn Kỳ Bí', 19: 'Nhạc Hội Muôn Màu' })[curSet] || '', patch, patches, pendingPatch, latestPatchOnly: config.latestPatchOnly,
     patchLabel: labels[patch] || patch, patchLabels: labels, comparePlatform: cmpPf || null,
     hasMovers: !!movers, hasRegions: !!regions,
     platform: config.platform, tiers: config.tiers, matches: matches.length, boards,
