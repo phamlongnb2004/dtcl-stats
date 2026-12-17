@@ -40,6 +40,11 @@ node scripts/cf-kv.js get riot:status-log data/riot-status-log.json || echo "Ch�
 node scripts/static.js
 node scripts/aggregate.js
 node scripts/content.js
+# Ảnh cho lệnh bot Discord (/doihinh, /tuong, /trangbi, /banva) vẽ sẵn thành file tĩnh public/dc/… (scripts/discord-images.js).
+# Thư viện vẽ cài riêng vào .cache, không thêm vào package.json. Lỗi ở đây không chặn build: bot vẫn trả lời bằng chữ.
+node scripts/cf-kv.js get site data/site-kv.json || true
+npm install --prefix .cache/dcimg --no-save --no-audit --no-fund --loglevel=error @napi-rs/canvas@1.2.1 @fontsource/be-vietnam-pro@5 || true
+DC_RENDER_DIR=.cache/dcimg DC_SITE_FILE=data/site-kv.json node scripts/discord-images.js || echo "Không vẽ được ảnh Discord → bot dùng chữ"
 # Sao lưu lần cuối: giờ ra mắt các bản (ban-va.json), tên bản (patch-labels.json), lịch sử bản (patch-history/)
 # chỉ được ghi ở static.js/aggregate.js nên phải lưu sau hai bước đó, không thì lần build sau lại mất. File không đổi thì bỏ qua.
 node scripts/backup.js || true

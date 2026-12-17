@@ -19,6 +19,8 @@ Làm được trên điện thoại. Chỗ nào điện thoại không có mục
 
 Gõ tên không dấu hay sai một chữ vẫn tìm được. Đội hình bạn đã ẩn trong admin cũng bị ẩn trong bot.
 
+Kèm ảnh lớn: `/doihinh ten:` có ảnh cả đội (tướng, trang bị, tộc hệ, số liệu), `/doihinh` và `/banva` có ảnh tier list, `/tuong` có thẻ tướng (trang bị hay dùng, bộ đồ hay dùng, đội hình có tướng), `/trangbi` có thẻ trang bị (tướng cầm hợp nhất). Ảnh vẽ sẵn mỗi lần build, nên luôn khớp số liệu đang hiện trên web. Ẩn/hiện đội trong admin sau khi build thì tier list tạm không kèm ảnh tới lần build sau, các ảnh khác vẫn hiện.
+
 ## Chống spam và giữ an toàn (đã có sẵn trong code)
 
 - Bot không kết nối liên tục và không đọc tin nhắn thường, chỉ nhận lệnh gạch chéo Discord gửi tới `https://metacovn.com/api/discord`.
@@ -104,6 +106,7 @@ Bot đã tự chống spam lệnh. Phần dưới chặn người lạ spam tin 
 
 - Mỗi lệnh bot tính 1 lượt vào giới hạn 100.000 lượt/ngày của tài khoản Cloudflare (dùng chung với metacovn.com). Webhook chạy trong lịch 15 phút có sẵn, không thêm lượt.
 - Bot đọc thẳng file số liệu của web, giữ 5 phút trong bộ nhớ, nên mỗi lệnh xử lý rất nhanh.
+- Ảnh kèm lệnh là file tĩnh vẽ lúc build (khoảng 200–300 file ~50–90 KB, giới hạn gói Free là 20.000 file). Discord tải ảnh thẳng từ web như mọi ảnh tĩnh: miễn phí, không tính vào 100.000 lượt/ngày, Worker không phải vẽ gì (gói Free chỉ cho 10 ms CPU mỗi lượt, không đủ để vẽ ảnh lúc gõ lệnh). Build dài thêm khoảng nửa phút, trong khi gói Free có 3.000 phút build mỗi tháng và mỗi lần build tối đa 20 phút.
 - Bot không gọi Riot API, chỉ hiện số liệu web đã tổng hợp. Khi gửi hoặc cập nhật mô tả app Riot (921568), nên ghi thêm là có bot Discord hiển thị cùng số liệu với web.
 
 ## Kỹ thuật (cho người sửa code)
@@ -114,3 +117,4 @@ Bot đã tự chống spam lệnh. Phần dưới chặn người lạ spam tin 
 - KV: `discord:last` (kết quả đăng tin gần nhất, hiện ở admin), `discord:cmd-err`, `discord:seen` (bài và bản đã đăng), `discord:cmdv` (phiên bản danh sách lệnh đã đăng ký), `discord:cmd-try` (đăng ký lỗi thì đợi 1 giờ mới thử lại).
 - Đổi lệnh: sửa `COMMANDS` trong `lib/discord.js`, lịch 15 phút tự đăng ký lại.
 - Chạy thử trên máy, không cần mạng: `node test/discord-test.js`.
+- Ảnh: `scripts/discord-images.js` (chạy trong `cf-build.sh` sau content.js, lỗi thì bỏ qua). Vẽ bằng `@napi-rs/canvas` + font Be Vietnam Pro, cài riêng vào `.cache/dcimg` (không nằm trong package.json). Ra `public/dc/c/<đội>.webp`, `public/dc/u/<tướng>.webp`, `public/dc/i/<trang bị>.webp`, `public/dc/tier.webp` (1200×630) và danh sách `public/data/dc-anh.json` (`v` = mã phiên bản để Discord không giữ ảnh cũ, `hid` = đội ẩn lúc vẽ). Bot chỉ gắn ảnh có trong danh sách; chưa có thì trả lời bằng chữ như cũ. Vẽ thử trên máy: `npm i --prefix .cache/dcimg @napi-rs/canvas@1.2.1 @fontsource/be-vietnam-pro@5` rồi `DC_RENDER_DIR=.cache/dcimg node scripts/discord-images.js` (thêm `DC_ICON_DIR=<thư mục icon>` nếu máy không tải được ảnh tướng).

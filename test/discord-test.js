@@ -104,6 +104,35 @@ await ok('Lệnh: tên hợp lệ, chỉ trong server', async () => {
   for (const c of COMMANDS) { assert.match(c.name, /^[a-z]{2,32}$/); assert.ok(c.description.length <= 100); assert.deepEqual(c.contexts, [0]); }
 });
 
+// ---------- ảnh vẽ sẵn (/dc/…)
+await ok('Ảnh: chưa có dc-anh.json → trả lời bằng chữ + ảnh nhỏ như cũ', async () => {
+  clearCache();
+  const e = (await send(cmd('doihinh', [{ name: 'ten', value: 'ahri phap su' }]))).json.data.embeds[0];
+  assert.equal(e.image, undefined); assert.equal(e.thumbnail.url, 'https://example.com/ahri.png');
+});
+await ok('Ảnh: có ảnh → gắn ảnh lớn, bỏ ảnh nhỏ (đội, tướng, trang bị, tier)', async () => {
+  DATA['dc-anh.json'] = { v: '12345678', hid: ['an-giau'], c: ['ahri-phap-su'], u: ['ahri'], i: ['cung-xanh'], tier: true }; clearCache();
+  const c = (await send(cmd('doihinh', [{ name: 'ten', value: 'ahri phap su' }]))).json.data.embeds[0];
+  assert.equal(c.image.url, 'https://metacovn.com/dc/c/ahri-phap-su.webp?v=12345678'); assert.equal(c.thumbnail, undefined);
+  const u = (await send(cmd('tuong', [{ name: 'ten', value: 'ahri' }]))).json.data.embeds[0];
+  assert.equal(u.image.url, 'https://metacovn.com/dc/u/ahri.webp?v=12345678'); assert.equal(u.thumbnail, undefined);
+  const i = (await send(cmd('trangbi', [{ name: 'ten', value: 'cung xanh' }]))).json.data.embeds[0];
+  assert.equal(i.image.url, 'https://metacovn.com/dc/i/cung-xanh.webp?v=12345678');
+  const top = (await send(cmd('doihinh'))).json.data.embeds[0];
+  assert.equal(top.image.url, 'https://metacovn.com/dc/tier.webp?v=12345678');
+  assert.equal((await send(cmd('banva'))).json.data.embeds[0].image.url, 'https://metacovn.com/dc/tier.webp?v=12345678');
+});
+await ok('Ảnh: tướng chưa vẽ ảnh → giữ ảnh nhỏ', async () => {
+  const e = (await send(cmd('tuong', [{ name: 'ten', value: 'kayle' }]))).json.data.embeds[0];
+  assert.equal(e.image, undefined);
+});
+await ok('Ảnh: admin ẩn/hiện đội sau khi build → bỏ ảnh tier list (ảnh cũ sai)', async () => {
+  kvMap.set('site', JSON.stringify({ hidden: ['an-giau', 'an-hien'] })); clearCache();
+  assert.equal((await send(cmd('doihinh'))).json.data.embeds[0].image, undefined);
+  kvMap.set('site', JSON.stringify({ hidden: ['an-giau'] })); clearCache();
+  delete DATA['dc-anh.json'];
+});
+
 // ---------- webhook
 const posted = [];
 const fakeFetch = async (url, init) => { posted.push({ url, body: JSON.parse(init.body) }); return new Response('{}', { status: 200 }); };
