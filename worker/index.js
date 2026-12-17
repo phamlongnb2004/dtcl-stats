@@ -130,6 +130,7 @@ export default {
       data: dataStub(env), ua: request.headers.get('User-Agent') || '', cf: { country: request.cf?.country, city: request.cf?.city },
       salt: env.ADMIN_SESSION_KEY || env.STATS_SALT || 'metacovn', waitUntil: p => ctx.waitUntil(p),
       turnstile: { site: env.TURNSTILE_SITE_KEY, secret: env.TURNSTILE_SECRET },
+      discordEnv: env, // mục Discord trong admin (lib/discord.js)
       mail: { key: env.RESEND_API_KEY, from: env.MAIL_FROM, notify: env.MAIL_NOTIFY, replyTo: env.MAIL_REPLY_TO },
     });
     if (cache && res.ok) { const copy = res.clone(); ctx?.waitUntil?.(cache.put(request, copy)); return res; }

@@ -38,6 +38,7 @@ const busy = async (btn, fn) => { btn.disabled = true; try { await fn(); } final
 const I = {
   home: '<path d="M3 10.5 12 4l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
   bell: '<path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+  chat: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>',
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>',
   doc: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',
   grid: '<rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/>',
@@ -113,15 +114,15 @@ const NAV = [
   ['Chung', [['tong-quan', 'Tổng quan', 'home']]],
   ['Người xem', [['thong-ke', 'Thống kê truy cập', 'chart'], ['gop-y', 'Góp ý & báo cáo', 'inbox']]],
   ['Biên tập đội hình', [['tu-soan', 'Đội hình tự soạn', 'plus'], ['huong-dan', 'Hướng dẫn & lối chơi', 'doc'], ['vi-tri', 'Xếp vị trí', 'hex'], ['goi-y-loi', 'Gợi ý đội hình cho lõi', 'aug']]],
-  ['Nội dung', [['thong-bao', 'Thông báo', 'bell'], ['chan-trang', 'Chân trang & mùa', 'globe'], ['bai-viet', 'Bài viết & trang', 'doc']]],
+  ['Nội dung', [['thong-bao', 'Thông báo', 'bell'], ['chan-trang', 'Chân trang & mùa', 'globe'], ['bai-viet', 'Bài viết & trang', 'doc'], ['discord', 'Discord', 'chat']]],
   ['Số liệu', [['tu-dong', 'Tự động cập nhật', 'chart'], ['doi-hinh', 'Ghim / ẩn đội hình', 'grid'], ['ti-le', 'Tỉ lệ cửa hàng', 'dice']]],
   ['Tài khoản', [['tai-khoan', 'Tài khoản của tôi', 'user'], ['bien-tap-vien', 'Biên tập viên', 'users'], ['nhat-ky', 'Nhật ký thao tác', 'list']]],
 ];
 // mục nào cần quyền gì (chủ web có tất cả)
 // Thanh mục chính dưới đáy màn hình điện thoại
 const TABBAR = [['tong-quan', 'Tổng quan', 'home'], ['huong-dan', 'Hướng dẫn', 'doc'], ['bai-viet', 'Bài viết', 'list'], ['thong-ke', 'Thống kê', 'chart'], ['gop-y', 'Góp ý', 'inbox']];
-const NEED = { 'tu-dong': 'site', 'chan-trang': 'site', 'tu-soan': 'comps', 'huong-dan': 'comps', 'vi-tri': 'comps', 'goi-y-loi': 'comps', 'thong-bao': 'site', 'bai-viet': 'posts', 'doi-hinh': 'site', 'ti-le': 'site', 'bien-tap-vien': 'users', 'nhat-ky': 'audit', 'thong-ke': 'stats', 'gop-y': 'feedback' };
-const allowed = k => !NEED[k] || (S.me?.perms || []).includes(NEED[k]);
+const NEED = { 'tu-dong': 'site', 'chan-trang': 'site', 'tu-soan': 'comps', 'huong-dan': 'comps', 'vi-tri': 'comps', 'goi-y-loi': 'comps', 'thong-bao': 'site', 'bai-viet': 'posts', 'doi-hinh': 'site', 'ti-le': 'site', 'bien-tap-vien': 'users', 'nhat-ky': 'audit', 'thong-ke': 'stats', 'gop-y': 'feedback', discord: 'owner' };
+const allowed = k => !NEED[k] || (NEED[k] === 'owner' ? !!S.me?.owner : (S.me?.perms || []).includes(NEED[k]));
 const VIEWS = {
   'tong-quan': ['Tổng quan', 'Tình trạng số liệu đang hiện trên web.', overview],
   'thong-ke': ['Thống kê truy cập', 'Ai đang xem web, xem trang nào, đến từ đâu. Đếm bằng công cụ riêng của web, không cookie, không lưu IP.', statsView],
@@ -138,6 +139,7 @@ const VIEWS = {
   'bien-tap-vien': ['Biên tập viên', 'Tạo tài khoản cho người viết hướng dẫn đội hình, bài viết… và chọn họ được làm gì.', usersView],
   'nhat-ky': ['Nhật ký thao tác', '300 thao tác gần nhất: ai làm gì, lúc nào, từ IP nào.', auditView],
   'tu-dong': ['Tự động cập nhật', 'Dán key Riot mới mỗi ngày (key dev hết hạn sau 24 giờ). Cloudflare tự lấy trận, sao lưu và cập nhật web mỗi 6 giờ, không cần mở máy tính.', autoView],
+  discord: ['Discord', 'Bot lệnh gạch chéo và webhook đăng tin mới vào server Discord. Chỉ chủ web thấy mục này. Khoá dán ở đây lưu kín trên Cloudflare, không bao giờ hiện lại.', discordView],
   'ti-le': ['Tỉ lệ cửa hàng', 'Dùng cho trang Máy Tính Roll (tỉ lệ ra tướng và vàng lên cấp).', odds],
 };
 function counts() {
@@ -601,6 +603,62 @@ async function autoView(el) {
   $('#run-now').onclick = e => busy(e.target, async () => {
     try { const r = await api('auto/run', { method: 'POST' }); toast(r.run.msg, !r.run.ok); autoView(el); } catch (err) { toast(err.message, true); }
   });
+}
+
+// ---------- Discord: bot lệnh gạch chéo + webhook tin mới (lib/discord.js). Khoá chỉ gửi lên, không bao giờ trả về.
+async function discordView(el) {
+  el.innerHTML = '<div class="card"><div class="card-b muted">Đang tải…</div></div>';
+  let st;
+  try { st = await api('discord'); } catch (e) { el.innerHTML = `<div class="alert bad">${esc(e.message)}</div>`; return; }
+  const when = ts => ts ? new Date(ts).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '–';
+  const src = k => st.src[k] === 'secret' ? ' <small class="muted">(secret Cloudflare)</small>' : '';
+  const cmd = { ok: ['txt-ok', `Đã đăng ký ${st.names.length} lệnh`], pending: ['txt-warn', 'Đang đăng ký (tối đa 15 phút)'], error: ['txt-bad', `Discord báo lỗi ${st.commandsError || ''}, thử lại sau 1 giờ`], off: ['txt-bad', 'Cần Application ID + token bot'] }[st.commands];
+  const last = st.last;
+  const lastTxt = !last ? 'Chưa đăng tin nào.' : last.err ? `Lỗi lúc ${when(last.at)}: ${esc(last.err)}` : last.seeded && !last.sent ? `${when(last.at)}: đã ghi nhớ các bài đang có, từ giờ chỉ đăng bài mới` : `${when(last.at)}: đã đăng ${last.sent} tin${last.titles?.length ? ` (${esc(last.titles.join(', '))})` : ''}`;
+  const row = (label, ok, okTxt, badTxt) => `<div><small class="muted">${label}</small><b class="${ok ? 'txt-ok' : 'txt-bad'}">${ok ? okTxt : badTxt}</b></div>`;
+  const field = (k, label, hint, has, pw) => `<label class="field"><span>${label}${src(k)}</span><input class="input" name="${k}" type="${pw ? 'password' : 'text'}" autocomplete="off" spellcheck="false" placeholder="${has ? 'Đã có, chỉ dán khi muốn thay' : ''}" ${st.src[k] === 'secret' ? 'disabled' : ''}><small>${hint}</small></label>`;
+  const copyRow = (label, value, open) => `<label class="field"><span>${label}</span><div style="display:flex;gap:8px;min-width:0"><input class="input" readonly value="${esc(value)}" style="min-width:0"><button class="btn" type="button" data-copy="${esc(value)}">Copy</button>${open ? `<a class="btn primary" href="${esc(value)}" target="_blank" rel="noopener">Mở</a>` : ''}</div></label>`;
+  el.innerHTML = `
+    <section class="card"><div class="card-h"><h2>Tình trạng</h2></div><div class="card-b">
+      <div class="auto-grid">
+        ${row('Bot', st.hasPublicKey, 'Đang bật', 'Chưa bật (thiếu Public Key)')}
+        <div><small class="muted">Lệnh gạch chéo</small><b class="${cmd[0]}">${cmd[1]}</b><small class="muted">${esc(st.names.join(' '))}</small></div>
+        ${row('Webhook tin mới', st.hasWebhook, 'Đã cài', 'Chưa cài')}
+        <div><small class="muted">Lần đăng tin gần nhất</small><small>${lastTxt}</small></div>
+      </div>
+      <div class="form" style="margin-top:14px">
+        ${copyRow('Interactions Endpoint URL (dán vào Discord Developer Portal › General Information)', st.endpoint, false)}
+        ${st.invite ? copyRow('Link mời bot vào server (chỉ xin quyền dùng lệnh, không đọc hay gửi tin)', st.invite, true) : ''}
+      </div>
+      <p class="muted" style="margin:12px 0 0">Mỗi người tối đa 5 lệnh mỗi phút, bot không bao giờ ping ai. Webhook kiểm tra 15 phút một lần, mỗi bài chỉ đăng một lần, tối đa 3 tin mỗi lượt. Lần đầu chỉ ghi nhớ các bài đang có, không đăng lại bài cũ.</p>
+    </div></section>
+    <form class="card" id="f-dc"><div class="card-h"><h2>Khoá Discord</h2></div><div class="card-b form">
+      ${field('publicKey', 'Public Key', 'Developer Portal › General Information › Public Key (64 ký tự).', st.hasPublicKey, false)}
+      ${field('appId', 'Application ID', 'Cùng chỗ với Public Key. Bỏ trống thì web tự lấy từ token.', !!st.appId, false)}
+      ${field('token', 'Token bot', 'Mục Bot › Reset Token. Chỉ dùng để đăng ký lệnh. Web thử token với Discord trước khi lưu.', st.hasToken, true)}
+      ${field('webhook', 'Link webhook', 'Discord › Cài đặt máy chủ › Tích hợp › Webhook › Sao chép URL webhook.', st.hasWebhook, true)}
+      <small class="muted">${st.savedAt ? `Lưu lần cuối ${when(st.savedAt)}. ` : ''}Ô để trống thì giữ khoá cũ.</small>
+    </div><div class="card-f"><button class="btn primary">Lưu khoá</button><button class="btn" type="button" id="dc-test" ${st.hasWebhook ? '' : 'disabled'}>Gửi tin thử</button><button class="btn danger" type="button" id="dc-off">Tắt Discord</button></div></form>`;
+  el.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); toast('Đã copy'); } catch { toast('Không copy được, hãy chép tay', true); } });
+  $('#f-dc').onsubmit = e => {
+    e.preventDefault();
+    const f = e.target, body = {};
+    for (const k of ['publicKey', 'appId', 'token', 'webhook']) { const v = f[k].value.trim(); if (v) body[k] = v; }
+    if (!Object.keys(body).length) return toast('Dán khoá vào trước', true);
+    busy($('button', f), async () => {
+      try {
+        const r = await api('discord', { method: 'PUT', body });
+        const bad = r.commands && r.commands.ok === false;
+        toast(bad ? 'Đã lưu, nhưng Discord chưa nhận lệnh. Web sẽ tự thử lại sau 1 giờ.' : 'Đã lưu khoá', bad);
+        discordView(el);
+      } catch (err) { toast(err.message, true); }
+    });
+  };
+  $('#dc-test').onclick = e => busy(e.currentTarget, async () => { try { toast((await api('discord/test', { method: 'POST' })).msg); } catch (err) { toast(err.message, true); } });
+  $('#dc-off').onclick = e => {
+    if (!confirm('Xoá các khoá Discord đã dán ở đây? Bot và webhook sẽ tắt (khoá đặt bằng secret Cloudflare vẫn giữ).')) return;
+    busy(e.currentTarget, async () => { try { await api('discord', { method: 'PUT', body: { clear: true } }); toast('Đã tắt Discord'); discordView(el); } catch (err) { toast(err.message, true); } });
+  };
 }
 
 // ---------- ghim / ẩn đội hình

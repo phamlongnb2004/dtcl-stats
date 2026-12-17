@@ -27,8 +27,8 @@ Gõ tên không dấu hay sai một chữ vẫn tìm được. Đội hình bạ
 - Bot không bao giờ ping ai (không @everyone, không @vai trò), chỉ chạy trong server, không chạy trong tin nhắn riêng.
 - Lỗi và "không tìm thấy" chỉ người gọi lệnh thấy, kênh không bị rác.
 - Webhook: lần chạy đầu chỉ ghi nhớ các bài đang có, **không đăng gì**. Sau đó mỗi bài chỉ đăng một lần, mỗi lượt (15 phút) tối đa 3 tin, bài cũ hơn 7 ngày không đăng. Bài nháp, trang tĩnh và bài hẹn ngày sau không đăng.
-- Token bot và link webhook chỉ nằm trong **Secret của Cloudflare**, không có trong code hay GitHub.
-- Thiếu secret nào thì phần đó tự tắt, web vẫn chạy bình thường.
+- Khoá dán ở **admin › Discord** (chỉ tài khoản chủ web thấy) và lưu kín trên Cloudflare, trang admin không bao giờ hiện lại, không có trong code hay GitHub.
+- Thiếu khoá nào thì phần đó tự tắt, web vẫn chạy bình thường.
 
 ## Bước 1. Tạo app và bot trên Discord
 
@@ -52,36 +52,29 @@ Gõ tên không dấu hay sai một chữ vẫn tìm được. Đội hình bạ
 
 Link webhook ai có cũng đăng được vào kênh của bạn, nên giữ kín như mật khẩu.
 
-## Bước 3. Đặt secret trên Cloudflare
+## Bước 3. Dán khoá ở trang admin
 
 Làm sau khi code bot đã lên trang thật.
 
-1. Mở https://dash.cloudflare.com › **Workers & Pages** › **metacovn** › **Settings** › **Variables and Secrets** (phần của Worker, **không phải** mục Build).
-2. Bấm **Add**, chọn **Type: Secret**, thêm lần lượt 4 dòng:
+1. Mở https://metacovn.com/admin, đăng nhập bằng **tài khoản chủ web**, vào mục **Discord** (nhóm Nội dung). Biên tập viên không thấy mục này.
+2. Dán **Public Key**, **Token bot** và **Link webhook** rồi bấm **Lưu khoá**. Application ID có thể bỏ trống, web tự lấy từ token.
+   - Web thử token và link webhook với Discord trước khi lưu, dán sai thì báo lỗi ngay.
+   - Khoá lưu kín trên Cloudflare. Lần sau mở lại, ô khoá để trống, ghi "Đã có". Muốn thay thì dán khoá mới, ô để trống thì giữ khoá cũ.
+   - Lưu xong, web đăng ký lệnh với Discord ngay, mục Tình trạng hiện "Đã đăng ký 5 lệnh".
+3. Bấm **Gửi tin thử**: kênh tin mới sẽ nhận một tin "Kết nối MetaCoVN thành công".
 
-| Tên (gõ đúng y hệt) | Giá trị |
-|---|---|
-| `DISCORD_PUBLIC_KEY` | Public Key ở Bước 1 |
-| `DISCORD_APPLICATION_ID` | Application ID ở Bước 1 |
-| `DISCORD_BOT_TOKEN` | Token bot ở Bước 1 |
-| `DISCORD_WEBHOOK_URL` | Link webhook ở Bước 2 |
+Chỉ muốn webhook mà chưa cần bot thì chỉ dán link webhook, và ngược lại.
 
-3. Bấm **Deploy** (hoặc **Save and deploy**). Secret vẫn giữ nguyên qua các lần Cloudflare build lại.
-
-Chỉ muốn webhook mà chưa cần bot thì chỉ đặt `DISCORD_WEBHOOK_URL`, và ngược lại.
+Cách khác (trên máy tính): đặt Secret ở Cloudflare › Workers & Pages › metacovn › Settings › Variables and Secrets với tên `DISCORD_PUBLIC_KEY`, `DISCORD_APPLICATION_ID`, `DISCORD_BOT_TOKEN`, `DISCORD_WEBHOOK_URL`. Secret thắng khoá dán ở admin, và ô tương ứng trong admin sẽ bị khoá.
 
 ## Bước 4. Nối bot với web và mời bot vào server
 
-1. Quay lại **Discord Developer Portal › General Information**, dán vào **Interactions Endpoint URL**:
-   `https://metacovn.com/api/discord`
-   rồi bấm **Save Changes**. Discord sẽ thử gọi địa chỉ này. Báo lỗi thì kiểm tra lại `DISCORD_PUBLIC_KEY` ở Bước 3.
-2. Mời bot vào server bằng link sau, thay `APP_ID` bằng Application ID của bạn:
-   `https://discord.com/oauth2/authorize?client_id=APP_ID&scope=applications.commands`
-   Link này chỉ xin quyền dùng lệnh gạch chéo, **không xin quyền đọc tin, gửi tin hay quản lý gì cả**.
-3. Lệnh tự đăng ký với Discord trong vòng 15 phút (lịch chạy sẵn của web). Muốn có ngay thì trên máy tính, thêm `DISCORD_APPLICATION_ID` và `DISCORD_BOT_TOKEN` vào file `.env` rồi chạy `node scripts/discord-commands.mjs`.
+1. Ở admin › Discord, bấm **Copy** cạnh **Interactions Endpoint URL** (`https://metacovn.com/api/discord`).
+2. Quay lại **Discord Developer Portal › General Information**, dán vào ô **Interactions Endpoint URL** rồi bấm **Save Changes**. Discord sẽ thử gọi địa chỉ này. Báo lỗi thì đợi 1 phút sau khi lưu khoá rồi bấm lại, vẫn lỗi thì kiểm tra Public Key.
+3. Ở admin › Discord, bấm **Mở** cạnh **Link mời bot**, chọn server rồi bấm **Uỷ quyền**. Link này chỉ xin quyền dùng lệnh gạch chéo, **không xin quyền đọc tin, gửi tin hay quản lý gì cả**.
 4. Gõ `/banva` trong server để thử. Chưa thấy lệnh thì thoát Discord rồi mở lại.
 
-Webhook lần đầu chỉ ghi nhớ bài đang có. Muốn thử, đăng một bài mới trong admin, khoảng 15 phút sau tin sẽ hiện ở kênh.
+Webhook lần đầu chỉ ghi nhớ bài đang có, không đăng lại bài cũ. Khi đăng bài mới trong admin, khoảng 15 phút sau tin sẽ hiện ở kênh.
 
 ## Bước 5. Chặn người lạ spam trong server (cài đặt của Discord)
 
@@ -100,9 +93,10 @@ Bot đã tự chống spam lệnh. Phần dưới chặn người lạ spam tin 
 
 ## Khi lộ khoá
 
-- **Lộ token bot:** Developer Portal › Bot › **Reset Token**, rồi sửa secret `DISCORD_BOT_TOKEN` trên Cloudflare.
-- **Lộ link webhook:** xoá webhook trong Discord, tạo webhook mới, sửa secret `DISCORD_WEBHOOK_URL`.
-- **Muốn tắt hẳn:** xoá các secret `DISCORD_*` trên Cloudflare. Bot báo "không tìm thấy", webhook ngừng đăng, web không ảnh hưởng.
+- **Lộ token bot:** Developer Portal › Bot › **Reset Token**, rồi dán token mới ở admin › Discord.
+- **Lộ link webhook:** xoá webhook trong Discord, tạo webhook mới, dán link mới ở admin › Discord.
+- **Muốn tắt hẳn:** admin › Discord › **Tắt Discord** (và xoá các secret `DISCORD_*` trên Cloudflare nếu đã đặt). Bot báo "không tìm thấy", webhook ngừng đăng, web không ảnh hưởng.
+- Mọi lần lưu khoá, tắt hay gửi tin thử đều ghi vào **Nhật ký thao tác** của admin.
 
 ## Giới hạn gói Free
 
@@ -114,6 +108,7 @@ Bot đã tự chống spam lệnh. Phần dưới chặn người lạ spam tin 
 
 - Code: `lib/discord.js`. Nối vào `worker/index.js` ở đường dẫn `/api/discord` và trong lịch `*/15 * * * *`.
 - Giới hạn tần suất dùng `rate()` của Durable Object `SiteData` (khoá `dc:u:<người>`, `dc:g:<server>`).
-- KV: `discord:seen` (bài và bản đã đăng), `discord:cmdv` (phiên bản danh sách lệnh đã đăng ký), `discord:cmd-try` (đăng ký lỗi thì đợi 1 giờ mới thử lại).
+- Khoá: KV `discord:cfg` (dán ở admin, API `/api/admin/discord` chỉ chủ web, không bao giờ trả khoá về) hoặc secret `DISCORD_*` (thắng).
+- KV: `discord:last` (kết quả đăng tin gần nhất, hiện ở admin), `discord:cmd-err`, `discord:seen` (bài và bản đã đăng), `discord:cmdv` (phiên bản danh sách lệnh đã đăng ký), `discord:cmd-try` (đăng ký lỗi thì đợi 1 giờ mới thử lại).
 - Đổi lệnh: sửa `COMMANDS` trong `lib/discord.js`, lịch 15 phút tự đăng ký lại.
 - Chạy thử trên máy, không cần mạng: `node test/discord-test.js`.

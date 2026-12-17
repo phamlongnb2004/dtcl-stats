@@ -179,3 +179,52 @@ await ok('Đăng ký lệnh: 1 lần mỗi phiên bản, lỗi thì đợi 1 gi�
   assert.equal((await syncCommands(senv, async () => { throw new Error('không được gọi'); })).current, true);
   assert.equal(calls.length, 2);
 });
+
+// ---------- khoá dán ở trang admin (KV), không đặt secret
+const { saveDiscordConfig, discordStatus, testWebhook, clearConfigCache } = await import('../lib/discord.js');
+const kv2 = new Map();
+const KV2 = { get: async k => kv2.get(k) ?? null, put: async (k, v) => { kv2.set(k, v); }, delete: async k => { kv2.delete(k); } };
+const aenv = { ASSETS, ADMIN_KV: KV2 };
+const TOKEN = ['MTIzNDU2Nzg5MDEyMzQ1Njc4', 'GabcDe', 'abcdefghijklmnopqrstuvwxyz0123456'].join('.'); // khoá giả để thử, ghép lúc chạy
+const discordApi = async (url, init = {}) => {
+  if (url.endsWith('/applications/@me')) return init.headers.Authorization === `Bot ${TOKEN}` ? new Response(JSON.stringify({ id: '123456789012345678' })) : new Response('', { status: 401 });
+  if (url.includes('/commands')) return new Response('[]');
+  if (url.includes('/webhooks/')) return new Response('{}');
+  return new Response('', { status: 404 });
+};
+await ok('Admin: khoá sai dạng bị từ chối, không lưu gì', async () => {
+  await assert.rejects(saveDiscordConfig(aenv, { publicKey: 'abc' }, discordApi), /Public Key/);
+  await assert.rejects(saveDiscordConfig(aenv, { webhook: 'https://evil.com/x' }, discordApi), /webhook/);
+  await assert.rejects(saveDiscordConfig(aenv, { token: TOKEN.replace('abc', 'zzz') }, discordApi), /từ chối token/);
+  await assert.rejects(saveDiscordConfig(aenv, {}, discordApi), /Chưa dán/);
+  assert.equal(kv2.get('discord:cfg'), undefined);
+});
+await ok('Admin: dán khoá → bot bật, tự lấy Application ID, đăng ký lệnh ngay', async () => {
+  const r = await saveDiscordConfig(aenv, { publicKey: pubHex, token: TOKEN, webhook: wenv.DISCORD_WEBHOOK_URL }, discordApi);
+  assert.deepEqual(r.changed.sort(), ['appId', 'publicKey', 'token', 'webhook']);
+  assert.equal(r.commands.ok, true);
+  const st = await discordStatus(aenv);
+  assert.equal(st.hasPublicKey && st.hasToken && st.hasWebhook, true);
+  assert.equal(st.commands, 'ok'); assert.equal(st.src.token, 'admin');
+  assert.ok(st.invite.includes('client_id=123456789012345678&scope=applications.commands'));
+  // trạng thái gửi về trình duyệt không chứa khoá
+  const text = JSON.stringify(st);
+  assert.ok(!text.includes(TOKEN) && !text.includes(pubHex) && !text.includes('abcdefghijklmnopqrstuvwxyz_ABC'));
+});
+await ok('Admin: bot chạy bằng khoá đã dán', async () => {
+  const body = JSON.stringify({ type: 1 }), ts = Math.floor(Date.now() / 1000);
+  const sig = Buffer.from(await wc.subtle.sign({ name: 'Ed25519' }, keys.privateKey, new TextEncoder().encode(ts + body))).toString('hex');
+  const res = await handleDiscord(new Request('https://metacovn.com/api/discord', { method: 'POST', body, headers: { 'X-Signature-Ed25519': sig, 'X-Signature-Timestamp': String(ts) } }), aenv, {});
+  assert.equal(res.status, 200);
+});
+await ok('Admin: gửi tin thử', async () => { const r = await testWebhook(aenv, discordApi); assert.equal(r.ok, true); });
+await ok('Admin: secret Cloudflare thắng khoá dán ở admin', async () => {
+  clearConfigCache();
+  const st = await discordStatus({ ...aenv, DISCORD_WEBHOOK_URL: 'https://discord.com/api/webhooks/111111111111111111/zzzzzzzzzzzzzzzzzzzzzzzz' });
+  assert.equal(st.src.webhook, 'secret');
+});
+await ok('Admin: Tắt Discord → bot trả 404', async () => {
+  await saveDiscordConfig(aenv, { clear: true });
+  const res = await handleDiscord(new Request('https://metacovn.com/api/discord', { method: 'POST', body: '{}' }), aenv, {});
+  assert.equal(res.status, 404);
+});
