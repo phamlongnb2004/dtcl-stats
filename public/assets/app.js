@@ -251,6 +251,42 @@ function zaloBand() {
   </section>`;
 }
 
+// Khung mời vào server Discord (trang chủ): chỉ hiện khi đã có link mời thật ở admin › Chân trang & mùa.
+// Bên phải là ô chat mô phỏng lệnh /doihinh của bot, dùng đúng 3 đội hình mạnh nhất đang hiện trên web.
+function discordBand(top) {
+  const d = discordLink(); if (!d) return '';
+  const rows = (top || []).slice(0, 3).map((c, i) => { const u = by.unit[c.carry] || {};
+    return `<li><span class="db-rank">${i + 1}</span><span class="mini-champ cost-${u.cost || 1}">${img(u.icon, u.name)}</span><b>${esc(c.name)}</b><em>TB ${fmt(c.avg)}</em></li>`; }).join('');
+  return `<section class="dc-band" aria-label="Server Discord MetaCoVN">
+    <div class="db-glow" aria-hidden="true"></div>
+    <div class="db-text">
+      <span class="db-kicker">${DC_GLYPH}Cộng đồng Discord</span>
+      <h2>Vào server Discord <span>MetaCoVN</span></h2>
+      <ul class="db-perks">
+        <li><i aria-hidden="true">⚡</i><span>Gõ <code>/doihinh</code> <code>/tuong</code> <code>/trangbi</code>, bot trả số liệu kèm ảnh</span></li>
+        <li><i aria-hidden="true">🔔</i><span>Báo bản mới, bài mới ở kênh <code>#tin-moi-metacovn</code></span></li>
+        <li><i aria-hidden="true">💬</i><span>Hỏi đội hình, khoe top 1 cùng người chơi VN2</span></li>
+      </ul>
+      <a class="db-btn" href="${esc(d)}" target="_blank" rel="noopener" data-dc-join="band">${DC_GLYPH}Tham gia miễn phí</a>
+    </div>
+    ${rows ? `<div class="db-demo" aria-hidden="true">
+      <div class="db-msg me"><span class="db-av u">B</span><div><b>Bạn</b><span class="db-cmd">/doihinh</span></div></div>
+      <div class="db-msg"><span class="db-av"><img src="/assets/brand/icon-192.png" alt=""></span><div><b>MetaCoVN <i>APP</i></b>
+        <div class="db-embed"><strong>Top đội hình bản ${esc(pv() || '')}</strong><ol>${rows}</ol></div></div></div>
+    </div>` : ''}
+  </section>`;
+}
+// Nút Discord nhỏ cạnh chuông thông báo, hiện ở mọi trang khi có link mời
+function dcHeadBtn() {
+  const d = discordLink(), top = $('.header-top');
+  if (!d || !top || $('#dc-head')) return;
+  const a = document.createElement('a');
+  a.id = 'dc-head'; a.className = 'dc-head'; a.href = d; a.target = '_blank'; a.rel = 'noopener';
+  a.setAttribute('aria-label', 'Vào server Discord MetaCoVN'); a.title = 'Vào server Discord MetaCoVN';
+  a.innerHTML = `${DC_GLYPH}<span>Discord</span>`;
+  const bell = $('.nt-bell-wrap', top); bell ? top.insertBefore(a, bell) : top.append(a);
+}
+
 // Lọc tier list trang chủ theo lối chơi / độ khó
 function tierFilter() {
   const bar = $('.tl-filter'); if (!bar) return;
@@ -371,6 +407,7 @@ function pageHome() {
   ${followPanel()}
   <div class="sec-head"><h2>Tier List Đội Hình</h2><div class="tl-filter" role="group" aria-label="Lọc đội hình">${[['', 'Tất cả'], ['fast9', 'Lên cấp 9'], ['fast8', 'Lên cấp 8'], ['reroll', 'Reroll'], ['easy', 'Dễ chơi']].map(([k, t], i) => `<button data-f="${k}" aria-pressed="${!i}">${t}</button>`).join('')}</div><span class="sec-actions"><button class="btn ghost sm" onclick="__share('tier')"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></svg>Tạo ảnh</button><a href="/comps/">Xem chi tiết ›</a></span></div>
   ${D.comps.length ? compTierList(D.comps) : '<div class="panel">Chưa có dữ liệu</div>'}
+  ${discordBand(top3)}
 
   <div class="sec-head"><h2>Chọn Lối Chơi</h2><span class="sec-actions"><small class="data-note" style="margin:0">Tự tính từ cấp cuối trận và số tướng 3 sao</small></span></div>
   <div class="style-cards">${styles.map(s => { const u = s.c && by.unit[s.c.carry]; return `<a class="style-card st-${s.k}" href="/comps/?tab=${s.tab}">
@@ -2045,7 +2082,7 @@ window.addEventListener('popstate', route);
 
 
 // ---------- THÔNG BÁO: thanh ghim đầu trang, hộp nổi, chuông (soạn ở admin → Thông báo)
-const NT_TONE = { gold: '#f0b23e', blue: '#6cc7ff', green: '#5ee39a', red: '#C1272C' };
+const NT_TONE = { gold: '#f0b23e', blue: '#6cc7ff', green: '#5ee39a', red: '#C1272C', discord: '#5865F2' };
 const ntStore = { get: k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* bỏ qua */ } } };
 const ntPage = a => !a ? 'home' : ({ comps: 'comps', units: 'units', items: 'items', augments: 'augments', traits: 'traits', category: 'posts', 'team-builder': 'tools', 'may-tinh-roll': 'tools', 'tao-tier-list': 'tools', 'luyen-tap': 'tools', 'ai-len-ai-xuong': 'tools', 'so-sanh-server': 'tools', 'mo-khoa-tuong': 'tools', table: 'tools' })[a] || (D.posts.some(p => p.slug === a) ? 'posts' : 'other');
 const ntLink = n => n.btn && n.href ? `<a class="nt-btn" href="${esc(n.href)}"${/^https:/.test(n.href) ? ' target="_blank" rel="noopener"' : ''}>${esc(n.btn)} →</a>` : '';
@@ -2074,7 +2111,22 @@ const NT_ICON = {
   trophy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2"/> <path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2"/> <path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3"/> <path d="M4 22h16"/> <path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z"/> <path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3"/></svg>',
   tool: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"/></svg>',
 };
-const NT_BRAND = new Set(["zalo", "facebook", "tiktok", "youtube"]);
+NT_ICON.discord = '<svg viewBox="-5 -5 34 34"><rect x="-5" y="-5" width="34" height="34" rx="8" fill="#5865F2"/><path fill="#fff" d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg>';
+const DC_GLYPH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg>';
+const NT_BRAND = new Set(["zalo", "facebook", "tiktok", "youtube", "discord"]);
+// Nội dung cửa sổ lớn: dòng bắt đầu bằng "- " thành danh sách có dấu tích; /lenh và #kenh thành nhãn nhỏ (dễ thấy lệnh bot, kênh Discord)
+function ntBody(text) {
+  const chip = h => h.replace(/(^|[\s(])(\/[a-z]{3,15})(?=[\s,.;:)]|$)/g, '$1<code class="nt-cmd">$2</code>').replace(/(^|[\s(])(#[a-z][a-z0-9-]{2,40})(?=[\s,.;:)]|$)/g, '$1<code class="nt-ch">$2</code>');
+  const out = []; let list = [];
+  const flush = () => { if (list.length) out.push(`<ul class="nt-pop-list">${list.map(x => `<li>${chip(x)}</li>`).join('')}</ul>`); list = []; };
+  for (const line of esc(text || '').split('\n')) {
+    const m = line.match(/^\s*[-•]\s+(.+)/);
+    if (m) list.push(m[1]); else { flush(); if (line.trim()) out.push(`<p>${chip(line)}</p>`); }
+  }
+  flush(); return out.join('');
+}
+// Link mời vào server Discord: đặt ở admin › Chân trang & mùa (ô Discord). Chỉ nhận link mời thật.
+const discordLink = () => { const d = D.site?.social?.discord || ''; return /^https:\/\/(www\.)?(discord\.gg\/[\w-]{2,40}|discord\.com\/invite\/[\w-]{2,40})\/?$/.test(d) ? d : ''; };
 let ntPopDone = false;
 function ntPopDue(n) {
   if (ntPopDone) return false; // chỉ một cửa sổ mỗi lần mở web
@@ -2142,13 +2194,18 @@ function ntPopShow(n) {
   const el = document.createElement('div'), last = document.activeElement;
   el.className = 'nt-pop';
   el.style.setProperty('--c', NT_TONE[n.tone] || NT_TONE.gold);
-  const btn = n.btn && n.href ? `<a class="nt-pop-go" href="${esc(n.href)}"${/^https:/.test(n.href) ? ' target="_blank" rel="noopener"' : ''}>${esc(n.btn)}</a>` : '';
-  el.innerHTML = `<div tabindex="-1" class="nt-pop-card${n.img ? ' has-img' : NT_ICON[n.icon] ? ' has-hero' : ''}${n.pledge ? ' has-pl' : ''}" role="dialog" aria-modal="true" aria-labelledby="nt-pop-t">
+  const dc = n.icon === 'discord' && !n.pledge;
+  const btn = n.btn && n.href ? `<a class="nt-pop-go" href="${esc(n.href)}"${/^https:/.test(n.href) ? ' target="_blank" rel="noopener"' : ''}>${dc ? DC_GLYPH : ''}${esc(n.btn)}</a>` : '';
+  // Discord: logo Discord + logo MetaCoVN, nền tím Discord pha vàng MetaCoVN
+  const hero = n.img ? `<img class="nt-pop-img" src="${esc(n.img)}" alt="">`
+    : dc ? `<div class="nt-pop-hero dc" aria-hidden="true"><i class="dc-spark s1"></i><i class="dc-spark s2"></i><i class="dc-spark s3"></i><span class="dc-l">${DC_GLYPH}</span><b class="dc-x">+</b><span class="dc-r"><img src="/assets/brand/icon-192.png" alt=""></span></div>`
+    : NT_ICON[n.icon] ? `<div class="nt-pop-hero${NT_BRAND.has(n.icon) ? ' brand' : ''}" aria-hidden="true"><span>${NT_ICON[n.icon]}</span></div>` : '';
+  el.innerHTML = `<div tabindex="-1" class="nt-pop-card${n.img ? ' has-img' : hero ? ' has-hero' : ''}${n.pledge ? ' has-pl' : ''}${dc ? ' is-dc' : ''}" role="dialog" aria-modal="true" aria-labelledby="nt-pop-t">
     <button class="nt-pop-x" aria-label="Đóng thông báo">✕</button>
-    ${n.img ? `<img class="nt-pop-img" src="${esc(n.img)}" alt="">` : NT_ICON[n.icon] ? `<div class="nt-pop-hero${NT_BRAND.has(n.icon) ? ' brand' : ''}" aria-hidden="true"><span>${NT_ICON[n.icon]}</span></div>` : ''}
-    <div class="nt-pop-b"><span class="nt-pop-tag">Thông báo</span>
+    ${hero}
+    <div class="nt-pop-b"><span class="nt-pop-tag">${dc ? 'Cộng đồng Discord' : 'Thông báo'}</span>
       <h2 id="nt-pop-t">${esc(n.title || 'Thông báo từ MetaCoVN')}</h2>
-      <p>${esc(n.text).replace(/\n/g, '<br>')}</p>
+      <div class="nt-pop-txt">${ntBody(n.text)}</div>
       ${ntPledgeBox(n)}
       <div class="nt-pop-acts">${btn}<button class="nt-pop-close">${btn ? 'Để sau' : 'Đã hiểu'}</button></div>
       ${n.freq === 'once' ? '' : '<label class="nt-pop-never"><input type="checkbox"> Không hiện lại thông báo này</label>'}
@@ -2216,7 +2273,7 @@ function frame() {
     ['trend', 'Ai Lên Ai Xuống', '/ai-len-ai-xuong/', 'ai-len-ai-xuong'], ['globe', `VN vs ${D.meta.comparePlatform ? serverName(D.meta.comparePlatform).replace('Hàn Quốc', 'Hàn') : 'Hàn'}`, '/so-sanh-server/', 'so-sanh-server'],
     ...(D.meta.hasLeaderboard ? [['trophy', 'Bảng Xếp Hạng', '/bang-xep-hang/', 'bang-xep-hang']] : []), ['calc', 'Máy Tính Roll', '/may-tinh-roll/', 'may-tinh-roll'], ['list', 'Tạo Tier List', '/tao-tier-list/', 'tao-tier-list'], ['target', 'Luyện Tập', '/luyen-tap/', 'luyen-tap'], ['table', 'Bảng Tỷ Lệ', '/table/', 'table'], ['sync', `Cập Nhật TFT ${pv()}`, patchPost ? `/${patchPost.slug}/` : '/category/cap-nhat/', patchPost?.slug || 'category']];
   $('#nav-items').innerHTML = nav.map(([i, t, h, s]) => `<a href="${h}" data-sec="${s}"><svg viewBox="0 0 24 24"><path d="${ICONS[i]}"/></svg>${esc(t)}</a>`).join('');
-  bellInit();
+  bellInit(); dcHeadBtn();
   const cats = [...new Set(D.posts.map(p => p.category).filter(Boolean))];
   const so = D.site?.social || {};
   const SOC = {

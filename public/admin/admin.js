@@ -306,11 +306,22 @@ const NT_ICON = {
   trophy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2"/> <path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2"/> <path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3"/> <path d="M4 22h16"/> <path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z"/> <path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3"/></svg>',
   tool: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"/></svg>',
 };
-const NT_BRAND = new Set(["zalo", "facebook", "tiktok", "youtube"]);
-const N_ICONS = { '': 'Không', zalo: 'Zalo', facebook: 'Facebook', tiktok: 'TikTok', youtube: 'YouTube', news: 'Bài viết', gift: 'Quà', trophy: 'Giải đấu', tool: 'Bảo trì' };
+NT_ICON.discord = '<svg viewBox="-5 -5 34 34"><rect x="-5" y="-5" width="34" height="34" rx="8" fill="#5865F2"/><path fill="#fff" d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg>';
+const NT_BRAND = new Set(["zalo", "facebook", "tiktok", "youtube", "discord"]);
+const DC_INVITE = /^https:\/\/(www\.)?(discord\.gg\/[\w-]{2,40}|discord\.com\/invite\/[\w-]{2,40})\/?$/;
+// Nội dung cửa sổ lớn (giống web): dòng "- " thành danh sách, /lenh và #kenh thành nhãn
+function ntBody(text) {
+  const chip = h => h.replace(/(^|[\s(])(\/[a-z]{3,15})(?=[\s,.;:)]|$)/g, '$1<code class="cmd">$2</code>').replace(/(^|[\s(])(#[a-z][a-z0-9-]{2,40})(?=[\s,.;:)]|$)/g, '$1<code class="ch">$2</code>');
+  const out = []; let list = [];
+  const flush = () => { if (list.length) out.push(`<ul>${list.map(x => `<li>${chip(x)}</li>`).join('')}</ul>`); list = []; };
+  for (const line of esc(text || '').split('\n')) { const m = line.match(/^\s*[-•]\s+(.+)/); if (m) list.push(m[1]); else { flush(); if (line.trim()) out.push(`<p>${chip(line)}</p>`); } }
+  flush(); return out.join('');
+}
+const N_ICONS = { '': 'Không', zalo: 'Zalo', facebook: 'Facebook', tiktok: 'TikTok', youtube: 'YouTube', discord: 'Discord', news: 'Bài viết', gift: 'Quà', trophy: 'Giải đấu', tool: 'Bảo trì' };
 // Mẫu có sẵn: bấm một cái là điền sẵn, sửa lại chữ và link cho đúng rồi đăng
 const N_TPL = (so = {}) => [
   ['Nhóm Zalo', { tone: 'blue', icon: 'zalo', freq: 'visit', title: 'Vào nhóm Zalo MetaCoVN', text: 'Nhóm Zalo để hỏi đội hình, khoe top 1 và nhận thông báo khi có bản cập nhật mới. Bấm vào là tham gia, miễn phí.', btn: 'Vào nhóm Zalo', href: so.zalo || 'https://zalo.me/g/ma-nhom-cua-ban' }],
+  ['Server Discord', { tone: 'discord', icon: 'discord', freq: 'day', title: 'Vào server Discord MetaCoVN', text: 'Nơi người chơi DTCL VN2 hỏi đáp và cập nhật meta, miễn phí:\n- Gõ /doihinh, /tuong, /trangbi là bot trả số liệu kèm ảnh\n- Báo bản mới, bài mới ở kênh #tin-moi-metacovn\n- Hỏi đội hình, khoe top 1 cùng người chơi VN2', btn: 'Vào Discord ngay', href: DC_INVITE.test(so.discord || '') ? so.discord : '' }],
   ['Fanpage Facebook', { tone: 'blue', icon: 'facebook', freq: 'day', title: 'Theo dõi fanpage MetaCoVN', text: 'Tier list mới, mẹo leo rank và video đội hình được đăng lên fanpage mỗi tuần. Bấm theo dõi để không bỏ lỡ.', btn: 'Theo dõi fanpage', href: so.facebook || 'https://facebook.com/ten-fanpage' }],
   ['Kênh TikTok', { tone: 'red', icon: 'tiktok', freq: 'day', title: 'Xem mẹo DTCL 1 phút trên TikTok', text: 'Mỗi ngày một video ngắn: đội hình đang mạnh, cách roll, lên đồ cho chủ lực.', btn: 'Mở kênh TikTok', href: so.tiktok || 'https://tiktok.com/@ten-kenh' }],
   ['Bài viết mới', { tone: 'gold', icon: 'news', freq: 'once', title: 'Bài mới: 5 đội hình leo rank dễ nhất', text: 'Tổng hợp những đội hình dễ chơi, ít tranh tướng và đang có tỉ lệ top 4 cao trên máy chủ VN2.', btn: 'Đọc ngay', href: '/doi-hinh-leo-rank-19-1c/' }],
@@ -325,7 +336,7 @@ const vnd = x => `${Math.round(x || 0).toLocaleString('vi-VN')}đ`;
 const plLine = (n, counts) => { const p = n.pledge; if (!p) return ''; const c = p.source === 'manual' ? p.manual : counts?.[n.id]; const k = Math.min(c || 0, p.goal);
   return `<span class="nt-mini pl">♥ ${c == null ? '…' : c.toLocaleString('vi-VN')}/${p.goal.toLocaleString('vi-VN')} ${p.source === 'manual' ? esc(p.unit) : 'lượt bấm'} · <em>${vnd(k * p.per)}</em> · chuyển ${p.pay.split('-').reverse().join('/')}${p.imgs?.length ? ` · ${p.imgs.length} ảnh chứng từ` : ''}</span>`; };
 const N_FREQ = { once: ['Một lần', 'Mỗi máy chỉ thấy một lần'], day: ['Mỗi ngày', 'Mỗi ngày hiện lại một lần'], visit: ['Mỗi lần mở web', 'Tới khi người xem tick “Không hiện lại”'] };
-const N_TONE = { gold: ['Vàng', '#f0b23e'], blue: ['Xanh', '#6cc7ff'], green: ['Lục', '#5ee39a'], red: ['Đỏ', '#C1272C'] };
+const N_TONE = { gold: ['Vàng', '#f0b23e'], blue: ['Xanh', '#6cc7ff'], green: ['Lục', '#5ee39a'], red: ['Đỏ', '#C1272C'], discord: ['Tím Discord', '#5865F2'] };
 const N_PAGES = { home: 'Trang chủ', comps: 'Đội hình', units: 'Tướng', items: 'Trang bị', augments: 'Lõi', traits: 'Tộc hệ', posts: 'Bài viết', tools: 'Công cụ' };
 const nState = n => { const now = Date.now(); if (n.status === 'draft') return ['Nháp', '']; if (n.status === 'off') return ['Đã gỡ', '']; if (n.start && n.start > now) return ['Hẹn giờ', 'blue']; if (n.end != null && n.end <= now) return ['Hết hạn', '']; return [n.kind === 'bar' ? 'Đang ghim' : 'Đang hiện', 'good']; };
 const dtLocal = ts => { if (!ts) return ''; const d = new Date(ts - new Date().getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16); };
@@ -443,7 +454,9 @@ async function notice(el) {
       $('#nt-big').hidden = !big; $('#nt-closable').hidden = big; f.text.maxLength = big ? 600 : 300;
       $('#nt-cnt').textContent = `${v.text.length}/${big ? 600 : 300}`;
       plForm(v);
-      $('#nt-pv').innerHTML = big ? `<div class="nt-pv-stage"><div class="nt-pv-big" style="--c:${c}"><em class="x">✕</em>${v.img ? `<img src="${esc(v.img)}" alt="">` : NT_ICON[v.icon] ? `<div class="hero${NT_BRAND.has(v.icon) ? ' brand' : ''}"><span>${NT_ICON[v.icon]}</span></div>` : ''}<div class="b"><span class="tag">Thông báo</span><b>${esc(v.title || 'Thông báo từ MetaCoVN')}</b><p>${esc(v.text || 'Nội dung thông báo')}</p>${plBox(v)}<div class="acts">${v.btn && v.href ? `<a>${esc(v.btn)}</a>` : ''}<span>${v.btn && v.href ? 'Để sau' : 'Đã hiểu'}</span></div>${v.freq === 'once' ? '' : '<small>☐ Không hiện lại thông báo này</small>'}</div></div></div>`
+      const dc = big && v.icon === 'discord' && !v.pledge;
+      const dcWarn = dc && !DC_INVITE.test(v.href) ? '<p class="nt-pv-warn">Chưa có link mời Discord thật ở ô "Dẫn tới", nên chưa đăng được. Lấy link: Discord › server › Mời mọi người › Sao chép link (nên chọn Không bao giờ hết hạn), hoặc dán vào ô Discord ở Chân trang &amp; mùa để mẫu tự điền.</p>' : '';
+      $('#nt-pv').innerHTML = big ? `<div class="nt-pv-stage"><div class="nt-pv-big${dc ? ' dc' : ''}" style="--c:${c}"><em class="x">✕</em>${v.img ? `<img src="${esc(v.img)}" alt="">` : dc ? `<div class="hero dc"><span class="l">${NT_ICON.discord}</span><i>+</i><span class="r"><img src="/assets/brand/icon-192.png" alt=""></span></div>` : NT_ICON[v.icon] ? `<div class="hero${NT_BRAND.has(v.icon) ? ' brand' : ''}"><span>${NT_ICON[v.icon]}</span></div>` : ''}<div class="b"><span class="tag">${dc ? 'Cộng đồng Discord' : 'Thông báo'}</span><b>${esc(v.title || 'Thông báo từ MetaCoVN')}</b><div class="txt">${ntBody(v.text || 'Nội dung thông báo')}</div>${dcWarn}${plBox(v)}<div class="acts">${v.btn && v.href ? `<a>${esc(v.btn)}</a>` : ''}<span>${v.btn && v.href ? 'Để sau' : 'Đã hiểu'}</span></div>${v.freq === 'once' ? '' : '<small>☐ Không hiện lại thông báo này</small>'}</div></div></div>`
         : `<div class="nt-pv ${v.kind}" style="--c:${c}"><i>!</i><span>${esc(v.text || 'Nội dung thông báo')}</span>${v.btn && v.href ? `<a>${esc(v.btn)} →</a>` : ''}${v.closable ? '<em>✕</em>' : ''}</div>`;
     };
     const plImgDraw = () => {
@@ -467,6 +480,7 @@ async function notice(el) {
       f.plOn.checked = !!v.pledge;
       $$('[data-tpl]').forEach(x => x.classList.toggle('on', x === b)); pv();
       if (/ma-nhom|ten-fanpage|ten-kenh|ma-form/.test(v.href)) toast('Nhớ thay link mẫu bằng link thật của bạn ở ô "Dẫn tới"');
+      else if (v.icon === 'discord' && !v.href) toast('Dán link mời Discord (https://discord.gg/…) vào ô "Dẫn tới" rồi đăng');
     });
     const grow = () => { const t = f.text; t.style.height = 'auto'; t.style.height = `${t.scrollHeight + 2}px`; };
     f.oninput = () => { pv(); grow(); }; f.onchange = pv; pv(); requestAnimationFrame(grow);
