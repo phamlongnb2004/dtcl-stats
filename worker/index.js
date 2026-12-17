@@ -7,6 +7,7 @@ import { pollStatus } from '../lib/riot-status.js';
 import { handleApi, triggerBuild } from '../lib/admin-core.js';
 import { SiteData as Core } from '../lib/site-data.js';
 import { customRoutes, sitemapWithCustom, customCompPage } from '../lib/seo-live.js';
+import { handleDiscord, discordCron } from '../lib/discord.js';
 const STATUS_CRON = '*/15 * * * *';
 
 export class SiteData extends DurableObject {
@@ -90,7 +91,12 @@ export default {
   // Lịch tự động (wrangler.toml › [triggers]): mỗi 6 giờ báo Cloudflare build lại nếu key Riot trong admin còn hạn
   // Lịch 15 phút: ghi lại lúc Riot báo bảo trì máy chủ VN2 (để tự biết giờ lên bản mới, lib/riot-status.js)
   async scheduled(event, env, ctx) {
-    if (event.cron === STATUS_CRON) { ctx.waitUntil(pollStatus(env.ADMIN_KV).catch(() => null)); return; }
+    if (event.cron === STATUS_CRON) {
+      ctx.waitUntil(pollStatus(env.ADMIN_KV).catch(() => null));
+      // Bot + webhook Discord (lib/discord.js): chỉ chạy khi đã đặt secret DISCORD_*, lỗi không ảnh hưởng web
+      ctx.waitUntil(discordCron(env).catch(() => null));
+      return;
+    }
     const store = kvStore(env.ADMIN_KV);
     if (store) ctx.waitUntil(triggerBuild(store, 'lịch tự động'));
   },
@@ -107,6 +113,12 @@ export default {
       return out;
     }
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
+    // Lệnh gạch chéo của bot Discord (kiểm tra chữ ký Discord, giới hạn số lần mỗi người / mỗi server)
+    if (url.pathname === '/api/discord') {
+      const data = dataStub(env);
+      return handleDiscord(request, env, { rate: data ? (k, max, sec) => data.call('rate', k, max, sec) : null })
+        .catch(() => new Response('{"error":"Lỗi"}', { status: 500, headers: { 'Content-Type': 'application/json' } }));
+    }
     if (url.pathname === '/api/live' && request.method === 'GET' && liveCache && liveCache.until > Date.now()) return new Response(liveCache.body, { headers: liveCache.headers });
     // Ảnh bìa: giữ ở bộ nhớ đệm của Cloudflare để không phải đọc KV mỗi lượt xem
     const isImg = request.method === 'GET' && url.pathname.startsWith('/api/img/');

@@ -38,3 +38,9 @@ Web thống kê meta Đấu Trường Chân Lý (TFT) tiếng Việt, máy chủ
 - Bản mới nhất chưa đủ `MIN_PATCH_MATCHES` (mặc định 500) trận thì web tạm hiện bản trước (meta.json có `pendingPatch`), đủ trận tự chuyển.
 - **Tự nhận giờ ra bản** (`lib/release-detect.js`, chạy trong aggregate.js, kết quả `data/ban-va-gio.json` + chi tiết công khai `public/data/ban-va-nhan-dien.json`, hiện ở admin › Tự động cập nhật): thứ tự tin cậy (1) Worker cron `*/15 * * * *` đọc trang trạng thái công khai của Riot VN2 (`lib/riot-status.js`, không cần key) và ghi mốc bảo trì vào KV `riot:status-log`, build tải về `data/riot-status-log.json`; (2) khoảng không ai đánh dài bất thường trong ngày ra mắt (so với 5 ngày trước) hoặc đồ/tướng/mốc tộc hệ chỉ có ở bản mới; (3) buổi ghi trong bài ("tối" → 18h) hoặc đoán 8h sáng, ghi rõ là đoán. Giờ nhập tay vẫn thắng. Trận mới lưu thêm `gl` (độ dài trận, giây) để biết giờ bắt đầu.
 - `cf-build.sh` sao lưu B2 lần cuối sau aggregate/content để ban-va.json, patch-labels.json, patch-history/ không bị mất.
+
+## Bot + webhook Discord (12/2026)
+- `lib/discord.js`, hướng dẫn cài ở `DISCORD-BOT.md`. Bot chỉ nhận lệnh gạch chéo qua HTTP ở `/api/discord` (kiểm tra chữ ký Ed25519, từ chối lệnh cũ hơn 5 phút), giới hạn 5 lệnh/phút mỗi người và 40/phút mỗi server bằng `rate()` của SiteData, `allowed_mentions` rỗng, chỉ trong server.
+- Lệnh: /doihinh, /tuong, /trangbi, /loi (chỉ mô tả, không số liệu lõi), /banva. Đọc `public/data/*.json` qua ASSETS (giữ 5 phút) + KV `site.hidden`, `posts`.
+- Lịch `*/15` gọi `discordCron`: tự đăng ký lệnh khi `COMMANDS` đổi (KV `discord:cmdv`), webhook đăng bài mới + bản mới (KV `discord:seen`; lần đầu chỉ ghi nhớ; tối đa 3 tin/lượt; bỏ bài cũ hơn 7 ngày). Không thêm cron mới (gói Free tối đa 5 lịch mỗi tài khoản).
+- Secret Worker: `DISCORD_PUBLIC_KEY`, `DISCORD_APPLICATION_ID`, `DISCORD_BOT_TOKEN`, `DISCORD_WEBHOOK_URL`. Thiếu thì phần đó tự tắt. Chạy thử: `node test/discord-test.js`.
