@@ -34,7 +34,7 @@ Gõ tên không dấu hay sai một chữ vẫn tìm được. Đội hình bạ
 
 1. Mở https://discord.com/developers/applications, đăng nhập Discord, bấm **New Application**, đặt tên `MetaCoVN`, đồng ý điều khoản của Discord rồi bấm **Create**.
 2. Mục **General Information**:
-   - Tải logo MetaCoVN vào **App Icon**, viết mô tả ngắn.
+   - Tải logo vào **App Icon** (dùng file `logo-vuong.png` trong thư mục logo đi kèm, hoặc `icon-512.png` của web), viết mô tả ngắn. Ảnh này cũng là ảnh đại diện của bot trong server.
    - Chép **Application ID** và **Public Key** (cất tạm vào ghi chú riêng trên điện thoại, không gửi cho ai).
 3. Mục **Bot**:
    - Bấm **Reset Token**, xác nhận, chép **Token** (chỉ hiện một lần). Đây là khoá quan trọng nhất, đừng dán vào chat, Discord hay GitHub.
@@ -48,7 +48,9 @@ Gõ tên không dấu hay sai một chữ vẫn tìm được. Đội hình bạ
 
 1. Trong server, tạo một kênh chỉ để đăng tin, ví dụ `#tin-moi-metacovn`. Nên để thành viên chỉ đọc, không gửi tin vào kênh này.
 2. Vào **Cài đặt máy chủ › Tích hợp (Integrations) › Webhook › Webhook mới**.
-3. Đặt tên `MetaCoVN`, chọn ảnh logo, chọn kênh `#tin-moi-metacovn`, rồi bấm **Sao chép URL webhook**.
+3. Đặt tên `MetaCoVN`, chọn kênh `#tin-moi-metacovn`, rồi bấm **Sao chép URL webhook**.
+
+Ảnh và tên của webhook không cần chọn: mỗi tin web tự gửi kèm tên MetaCoVN và logo của web.
 
 Link webhook ai có cũng đăng được vào kênh của bạn, nên giữ kín như mật khẩu.
 

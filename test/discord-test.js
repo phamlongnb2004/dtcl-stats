@@ -135,6 +135,9 @@ await ok('Webhook: bài mới trong admin → đăng 1 lần, màu vàng, không
   assert.equal(b.embeds[0].color, GOLD);
   assert.equal(b.embeds[0].image.url, 'https://metacovn.com/api/img/abc.webp');
   assert.deepEqual(b.allowed_mentions, { parse: [] });
+  assert.equal(b.username, 'MetaCoVN');
+  assert.equal(b.avatar_url, 'https://metacovn.com/assets/brand/icon-512.png');
+  assert.match(b.embeds[0].author?.icon_url || '', /^https:\/\/metacovn\.com\/assets\/brand\/icon-192\.png$/);
 });
 await ok('Webhook: nhiều bài cùng lúc → tối đa 3 tin mỗi lần, phần còn lại lần sau', async () => {
   posted.length = 0;
