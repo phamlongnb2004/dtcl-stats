@@ -283,8 +283,32 @@ function dcHeadBtn() {
   const a = document.createElement('a');
   a.id = 'dc-head'; a.className = 'dc-head'; a.href = d; a.target = '_blank'; a.rel = 'noopener';
   a.setAttribute('aria-label', 'Vào server Discord MetaCoVN'); a.title = 'Vào server Discord MetaCoVN';
+  a.dataset.dcJoin = 'head';
   a.innerHTML = `${DC_GLYPH}<span>Discord</span>`;
   const bell = $('.nt-bell-wrap', top); bell ? top.insertBefore(a, bell) : top.append(a);
+  dcEv('head', 'view');
+}
+// Đếm lượt thấy / lượt bấm nút mời vào Discord (cùng cách đếm với Thống kê: mã ngẫu nhiên trên máy, không đếm máy admin / Do Not Track).
+// "Thấy" chỉ ghi 1 lần mỗi ngày mỗi chỗ trên một máy (đỡ tốn lượt ghi); "bấm" ghi mỗi lần bấm.
+// Chỉ biết người xem đã bấm nút, không biết họ có vào server thật hay không.
+function dcEv(spot, ev) {
+  if (typeof trkOff === 'function' && trkOff()) return;
+  if (ev === 'view') {
+    const seen = ntStore.get('dc-seen') || {}, today = new Date().toDateString();
+    if (seen[spot] === today) return;
+    seen[spot] = today; ntStore.set('dc-seen', seen);
+  }
+  const body = JSON.stringify({ s: spot, e: ev, v: trkVid() });
+  try { if (!navigator.sendBeacon('/api/hit/dc', new Blob([body], { type: 'text/plain' }))) throw 0; }
+  catch { fetch('/api/hit/dc', { method: 'POST', body, keepalive: true }).catch(() => {}); }
+}
+document.addEventListener('click', e => { const a = e.target.closest('[data-dc-join]'); if (a) dcEv(a.dataset.dcJoin, 'go'); });
+// khung Discord ở trang chủ: tính "thấy" khi khung hiện được một nửa trên màn hình
+function dcBandWatch() {
+  const el = $('.dc-band'); if (!el) return;
+  if (!('IntersectionObserver' in window)) { dcEv('band', 'view'); return; }
+  const io = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) { io.disconnect(); dcEv('band', 'view'); } }, { threshold: 0.5 });
+  io.observe(el);
 }
 
 // Lọc tier list trang chủ theo lối chơi / độ khó
@@ -352,6 +376,7 @@ function legendTilt() {
 function pageHome() {
   setTimeout(legendTilt);
   setTimeout(tierFilter);
+  setTimeout(dcBandWatch);
   setSeo(SEO().home());
   const traits = D.traits.filter(t => t.comps > 0);
   const topUnits = D.units.filter(u => u.avg != null && (u.tier === 'S' || u.tier === 'A')).sort((a, b) => a.avg - b.avg).slice(0, 12);

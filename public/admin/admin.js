@@ -1896,6 +1896,7 @@ async function statsView(el) {
     </dl></section>
     <section class="card"><div class="card-h"><h2>Lượt xem theo ${d.unit === 'hour' ? 'giờ' : 'ngày'}</h2><span class="legend"><i class="lg-bar"></i>Lượt xem <i class="lg-ln"></i>Người xem</span></div>
       <div class="card-b chart-wrap">${chartSvg(d.series, d.unit, el.clientWidth - (innerWidth > 760 ? 34 : 30))}<p class="chart-cap muted" id="cap">Chạm vào cột để xem số liệu từng ${d.unit === 'hour' ? 'giờ' : 'ngày'}.</p></div></section>
+    <section class="card dcs" id="dc-st"><div class="card-h"><h2>${DC_ST_ICON}Lượt bấm tham gia Discord</h2><span class="muted">Chỉ đếm lượt bấm nút trên web</span></div><div class="card-b"><div class="empty sm">Đang tải…</div></div></section>
     <div class="st-grid">
       <section class="card"><div class="card-h"><h2>Giờ trong ngày</h2><span class="muted">Giờ Việt Nam</span></div><div class="card-b">${miniBars(d.hours, d.hours.map((_, i) => `${i}h`))}</div></section>
       <section class="card"><div class="card-h"><h2>Ngày trong tuần</h2></div><div class="card-b">${miniBars([1, 2, 3, 4, 5, 6, 0].map(i => d.wdays[i]), [1, 2, 3, 4, 5, 6, 0].map(i => WD[i]))}</div></section>
@@ -1920,6 +1921,7 @@ async function statsView(el) {
     <div class="alert good"><b>Không đếm máy của admin</b><span>Máy đã đăng nhập trang quản trị (như máy này) không được tính vào số liệu, kể cả sau khi đăng xuất. Người xem được nhận ra bằng một mã ngẫu nhiên lưu trên máy họ, nên đổi wifi sang 4G/5G vẫn tính là một người.</span></div>
     <div class="alert"><b>Từ khoá tìm kiếm</b><span>Google không cho web biết người xem đã gõ từ khoá gì. Xem từ khoá ở Google Search Console (hướng dẫn trong SEO-GOOGLE.md).${t.capped ? ' Khoảng thời gian này có quá nhiều lượt xem, chỉ 500.000 lượt đầu được tính.' : ''}</span></div>`;
   recentView($('#recent', el));
+  dcStatsCard($('#dc-st', el));
   $$('.bl-more', el).forEach(b => b.onclick = () => { $$('.xtra', b.previousElementSibling).forEach(x => { x.hidden = false; }); b.remove(); });
   const cap = $('#cap');
   const show = i => {
@@ -1930,6 +1932,38 @@ async function statsView(el) {
     $$('.chart .bar', el).forEach(r => r.classList.toggle('on', +r.dataset.i === i));
   };
   $$('.chart .hit', el).forEach(r => { r.onclick = () => show(+r.dataset.i); r.onmouseenter = () => show(+r.dataset.i); });
+}
+
+// Lượt bấm tham gia Discord ở 3 chỗ trên web. Chỉ biết người xem đã bấm nút mời, không biết họ có vào server thật không.
+const DC_ST_ICON = '<svg class="dcs-ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028 14.09 14.09 0 0 0 1.226-1.994.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>';
+const DC_SPOTS = [['pop', 'Cửa sổ thông báo', 'Nút "Vào Discord ngay"'], ['band', 'Khung trang chủ', 'Nút "Tham gia miễn phí"'], ['head', 'Nút đầu trang', 'Nút Discord cạnh quả chuông']];
+async function dcStatsCard(box) {
+  if (!box) return;
+  const b = $('.card-b', box);
+  let d;
+  try { d = await api(`stats/discord?range=${S.range}`); } catch (err) { b.innerHTML = `<div class="alert bad">${esc(err.message)}</div>`; return; }
+  if (d.off) { box.remove(); return; }
+  const pct = (a, n) => (n ? `${(Math.round((a / n) * 1000) / 10).toLocaleString('vi-VN')}%` : '–');
+  const hasLink = DC_INVITE.test(S.site.social?.discord || ''), livePop = (d.popups || []).some(p => p.status === 'live');
+  const total = ['pop', 'band', 'head'].reduce((a, k) => a + (d[k].go || 0), 0);
+  const notes = [];
+  if (!hasLink) notes.push('Chưa có link mời Discord ở Chân trang &amp; mùa, nên khung trang chủ và nút đầu trang đang ẩn.');
+  if (!livePop) notes.push(d.popups?.length ? 'Cửa sổ Discord đang tắt.' : 'Chưa có cửa sổ Discord. Tạo ở Thông báo › Cửa sổ lớn › mẫu "Server Discord".');
+  const mx = Math.max(1, ...d.series.map(x => x.pop + x.band + x.head));
+  const lbl = t => { const dd = new Date(t + 7 * 3600e3); return d.unit === 'hour' ? `${dd.getUTCHours()}h` : `${dd.getUTCDate()}/${dd.getUTCMonth() + 1}`; };
+  const every = Math.ceil(d.series.length / (innerWidth < 600 ? 7 : 15));
+  b.innerHTML = `
+    <dl class="stats kpi dcs-kpi">
+      <div><dt>Người bấm</dt><dd>${nf(d.clickers)}<small>người khác nhau</small></dd></div>
+      <div><dt>Lượt bấm</dt><dd>${nf(total)}<small>cả 3 chỗ</small></dd></div>
+    </dl>
+    <div class="dcs-spots">${DC_SPOTS.map(([k, t, sub]) => { const x = d[k]; return `<div class="dcs-spot ${k}"><b><i></i>${t}</b><small class="muted">${esc(sub)}</small>
+      <dl><div><dt>Người thấy</dt><dd>${nf(x.people)}</dd></div><div><dt>Lượt bấm</dt><dd>${nf(x.go)}</dd></div><div><dt>Người bấm</dt><dd>${nf(x.goPeople)}</dd></div><div><dt>Tỉ lệ bấm</dt><dd>${pct(x.goPeople, x.people)}</dd></div></dl>
+      ${k === 'pop' && (x.x || x.later || x.out || x.never) ? `<p class="muted dcs-more">Đóng ✕ ${nf(x.x)} · Để sau ${nf(x.later)} · Bấm ra ngoài ${nf(x.out)} · Không hiện lại ${nf(x.never)}</p>` : ''}</div>`; }).join('')}</div>
+    <div class="dcs-chart" role="img" aria-label="Lượt bấm theo ${d.unit === 'hour' ? 'giờ' : 'ngày'}">${d.series.map((x, i) => { const n = x.pop + x.band + x.head; return `<div class="dcs-col" title="${lbl(x.t)}: ${n} lượt bấm (cửa sổ ${x.pop}, khung ${x.band}, nút ${x.head})"><span class="dcs-stack" style="height:${(n / mx) * 100}%">${['head', 'band', 'pop'].map(k => (x[k] ? `<i class="${k}" style="flex:${x[k]}"></i>` : '')).join('')}</span><small>${i % every ? '' : lbl(x.t)}</small></div>`; }).join('')}</div>
+    <p class="legend dcs-legend"><i class="pop"></i>Cửa sổ<i class="band"></i>Khung trang chủ<i class="head"></i>Nút đầu trang</p>
+    ${notes.length ? `<p class="dcs-note warn">${notes.join(' ')}</p>` : ''}
+    <p class="dcs-note muted">"Người thấy" đếm mỗi người một lần mỗi ngày. Tỉ lệ bấm = người bấm / người thấy. Web chỉ biết ai đã bấm nút mời, không biết họ có vào server thật hay không; số thành viên thật xem trong Discord. Máy admin không được tính.</p>`;
 }
 
 // ==========================================================
