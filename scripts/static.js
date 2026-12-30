@@ -140,7 +140,9 @@ async function fromCDragon() {
   const items = {};
   for (const it of raw.items || []) {
     if (!it.apiName || !it.icon) continue;
-    if (!/(^TFT_Item_|^TFT\d+_Item_|Emblem|Artifact|Ornn|Radiant)/i.test(it.apiName)) continue;
+    // Mùa 19 trở đi Riot ghi đồ thường bằng mã DA_... (DA_Deathblade) cả trong trận lẫn CommunityDragon
+    if (!/(^TFT_Item_|^TFT\d+_Item_|^DA_|Emblem|Artifact|Ornn|Radiant)/i.test(it.apiName)) continue;
+    if (/^DA_/i.test(it.apiName) && (/Augment/i.test(it.apiName) || !(it.name || '').trim())) continue;
     items[it.apiName] = {
       id: it.apiName, name: (it.name || '').trim(), icon: icon(it.icon),
       desc: clean(subst(it.desc || '', it.effects || {})),
@@ -263,6 +265,28 @@ function ddIndex(file, keyFn, defGroup, version) {
 }
 
 
+// Trang bị và lõi mã DA_... mà Data Dragon có nhưng bản đang dựng chưa có: thêm vào (không ghi đè cái đã có).
+// Chạy mọi lần, kể cả khi CommunityDragon đã có mùa này: CommunityDragon có thể chưa đủ đồ/lõi theo mã DA_,
+// thiếu thì trang web hiện mã tiếng Anh ("DA Deathblade") và không có ảnh.
+function fillDDragonExtras(out, dd) {
+  const list = f => (Array.isArray(f?.data) ? f.data : Object.values(f?.data || {}));
+  const img = (group, file) => (file ? `${DD}/cdn/${dd.version}/img/${group}/${file}` : null);
+  const clean = t => String(t || '').replace(/\r/g, '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').replace(/%i:[^%]+%/g, '').replace(/@[^@]+@/g, '?').replace(/[ \t]+/g, ' ').trim();
+  let items = 0, augs = 0;
+  for (const it of list(dd.item)) {
+    if (!it?.id || out.items[it.id] || !/^DA_/.test(it.id) || !(it.name || '').trim()) continue;
+    out.items[it.id] = { id: it.id, name: it.name.trim(), icon: img(it.image?.group || 'tft-item', it.image?.full), desc: clean(it.description), from: [], tags: [], src: 'ddragon' };
+    items++;
+  }
+  out.augments = out.augments || {};
+  for (const a of list(dd.augment)) {
+    if (!a?.id || out.augments[a.id] || !/^DA_/.test(a.id) || !(a.name || '').trim()) continue;
+    out.augments[a.id] = { ...augmentRec(a.id, a.name, img(a.image?.group || 'tft-augment', a.image?.full), clean(a.description)), src: 'ddragon' };
+    augs++;
+  }
+  if (items || augs) console.log(`Data Dragon: thêm ${items} trang bị, ${augs} lõi mã DA_ còn thiếu`);
+}
+
 // Mùa mới mà CommunityDragon chưa cập nhật: dựng danh sách tướng/tộc hệ từ Data Dragon (Riot đã có tên + ảnh tiếng Việt),
 // còn "tướng thuộc tộc hệ nào" và mốc kích hoạt thì suy ra từ chính dữ liệu trận (lib/infer-traits.js).
 async function rebuildFromDDragon(out, dd, setNo) {
@@ -288,12 +312,6 @@ async function rebuildFromDDragon(out, dd, setNo) {
       icon: img(c.image?.group || 'tft-champion', c.image?.icon || c.image?.full), tile: img(c.image?.group || 'tft-champion', c.image?.full),
       stats: null, ability: null, aliases: [key], src: 'ddragon', inferredTraits: true,
     };
-  }
-  // Trang bị mùa mới (mã DA_...) chưa có trong CommunityDragon: thêm từ Data Dragon
-  for (const it of list(dd.item)) {
-    if (!it?.id || out.items[it.id] || !/^DA_/.test(it.id)) continue;
-    const desc = String(it.description || '').replace(/\r/g, '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').replace(/%i:[^%]+%/g, '').replace(/@[^@]+@/g, '?').replace(/[ \t]+/g, ' ').trim();
-    out.items[it.id] = { id: it.id, name: (it.name || '').trim(), icon: img(it.image?.group || 'tft-item', it.image?.full), desc, from: [], tags: [], src: 'ddragon' };
   }
   // Lõi nâng cấp mùa mới (mã DA_..., gồm cả lõi mùa trước còn dùng) — chỉ tên, ảnh, mô tả; Riot không trả lõi trong dữ liệu trận
   const augs = list(dd.augment).filter(a => a?.id && /^DA_/.test(a.id) && a.name);
@@ -326,6 +344,7 @@ async function overlayDDragon(out) {
     want = config.setNumber || chooseSet(count);
   }
   if (want && out.set !== want) await rebuildFromDDragon(out, dd, want);
+  fillDDragonExtras(out, dd);
   const lower = x => String(x || '').toLowerCase();
   const U = ddIndex(dd.champion, unitKey, 'tft-champion', dd.version);
   const T = ddIndex(dd.trait, traitKey, 'tft-trait', dd.version);
