@@ -142,7 +142,8 @@ async function fromCDragon() {
     if (!it.apiName || !it.icon) continue;
     // Mùa 19 trở đi Riot ghi đồ thường bằng mã DA_... (DA_Deathblade) cả trong trận lẫn CommunityDragon
     if (!/(^TFT_Item_|^TFT\d+_Item_|^DA_|Emblem|Artifact|Ornn|Radiant)/i.test(it.apiName)) continue;
-    if (/^DA_/i.test(it.apiName) && (/Augment/i.test(it.apiName) || !(it.name || '').trim())) continue;
+    // Lõi tộc hệ cũng mang mã DA_ (DA_Jazz19_DigOnThis) nhưng ảnh nằm trong thư mục augment: không phải trang bị
+    if (/^DA_/i.test(it.apiName) && (/Augment/i.test(it.apiName) || /augment/i.test(it.icon) || !(it.name || '').trim())) continue;
     items[it.apiName] = {
       id: it.apiName, name: (it.name || '').trim(), icon: icon(it.icon),
       desc: clean(subst(it.desc || '', it.effects || {})),
